@@ -22,7 +22,9 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-const cacheable = (r, allowOpaque) => r && (r.ok || (allowOpaque && r.type === 'opaque'));
+// 200 only: cache.put rejects 206 partial responses (e.g. <audio> range requests).
+const cacheable = (r, allowOpaque) =>
+  r && (r.status === 200 || (allowOpaque && r.type === 'opaque'));
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
@@ -35,7 +37,7 @@ self.addEventListener('fetch', (e) => {
         .then((res) => {
           if (cacheable(res)) {
             const copy = res.clone();
-            caches.open(VERSION).then((c) => c.put('/index.html', copy));
+            caches.open(VERSION).then((c) => c.put('/index.html', copy)).catch(() => {});
           }
           return res;
         })
@@ -53,7 +55,7 @@ self.addEventListener('fetch', (e) => {
         .then((res) => {
           if (cacheable(res)) {
             const copy = res.clone();
-            caches.open(VERSION).then((c) => c.put(req, copy));
+            caches.open(VERSION).then((c) => c.put(req, copy)).catch(() => {});
           }
           return res;
         })
@@ -67,7 +69,7 @@ self.addEventListener('fetch', (e) => {
       caches.match(req).then((hit) => hit || fetch(req).then((res) => {
         if (cacheable(res)) {
           const copy = res.clone();
-          caches.open(VERSION).then((c) => c.put(req, copy));
+          caches.open(VERSION).then((c) => c.put(req, copy)).catch(() => {});
         }
         return res;
       })),
@@ -76,11 +78,11 @@ self.addEventListener('fetch', (e) => {
   }
 
   if (url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com') {
-    const opaqueOk = url.origin === 'https://fonts.gstatic.com';
+    const opaqueOk = true; // <link rel=stylesheet> without crossorigin is no-cors → opaque
     e.respondWith(
       caches.open(FONTS).then((c) => c.match(req).then((hit) => {
         const net = fetch(req).then((res) => {
-          if (cacheable(res, opaqueOk)) c.put(req, res.clone());
+          if (cacheable(res, opaqueOk)) c.put(req, res.clone()).catch(() => {});
           return res;
         }).catch(() => hit);
         return hit || net;

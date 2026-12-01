@@ -949,10 +949,16 @@ export class GameEngine {
       this.phase !== 'AATHIRAM_CLIMAX' &&
       this.phase !== 'CLASH_2D' &&
       this.phase !== 'PAUSED' &&
+      this.phase !== 'RESUME_COUNTDOWN' &&
       this.phase !== 'WAVE_CHECKPOINT'
     ) {
       return;
     }
+    // The checkpoint wave is already won and rewarded: save it as the start of the
+    // next wave, or resuming would replay (and re-reward) the same clash.
+    const atCheckpoint =
+      this.phase === 'WAVE_CHECKPOINT' ||
+      (this.phase === 'PAUSED' && this.previousActivePhase === 'WAVE_CHECKPOINT');
     const snapshot: RunSnapshot = {
       schemaVersion: 1,
       savedAtIso: new Date().toISOString(),
@@ -960,9 +966,11 @@ export class GameEngine {
       character: this.player.character,
       seed: this.seed,
       prngState: this.prng.getState(),
-      wave: this.wave,
+      wave: atCheckpoint ? this.wave + 1 : this.wave,
       modifier: this.modifier,
-      distanceRemainingM: Number(this.distanceRemainingM.toFixed(2)),
+      distanceRemainingM: atCheckpoint
+        ? WAVE_START_DISTANCE_M
+        : Number(this.distanceRemainingM.toFixed(2)),
       totalDistanceM: Math.round(this.totalDistanceM),
       chaseElapsedMs: Math.round(this.chaseElapsedMs),
       hearts: this.player.hearts,
