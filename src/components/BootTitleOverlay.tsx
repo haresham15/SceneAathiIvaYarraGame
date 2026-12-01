@@ -191,14 +191,14 @@ export function BootTitleOverlay({
   return (
     <section
       aria-label="SCENE Boot and Title Screen"
-      className="safe-area-hud"
       style={{
         position: "relative",
         width: "100%",
         height: "100%",
         display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
+        padding:
+          "max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left))",
+        boxSizing: "border-box",
         background: `radial-gradient(circle at 50% 42%, ${PALETTE.HOT_MAGENTA} 0%, ${PALETTE.SYNTH_PURPLE} 46%, ${PALETTE.DARK_PURPLE} 100%)`,
         overflow: "hidden",
       }}
@@ -231,24 +231,22 @@ export function BootTitleOverlay({
         }}
       />
 
-      {/* Electric Cyan Rounded Window Border (Ref 01) */}
+      {/* Electric Cyan Full-Screen Viewport Border (Ref 01) */}
       <div
         style={{
           position: "relative",
           zIndex: 1,
           width: "100%",
-          maxWidth: "1080px",
           height: "100%",
-          maxHeight: "620px",
           boxSizing: "border-box",
           minWidth: 0,
           overflow: "hidden",
           border: `3px solid ${PALETTE.ELECTRIC_CYAN}`,
-          borderRadius: "18px",
+          borderRadius: "20px",
           boxShadow: `inset 0 0 0 2px ${PALETTE.INK_BLACK}, 0 0 24px rgba(0, 240, 255, 0.28)`,
           display: "grid",
           gridTemplateRows: "auto 1fr auto",
-          padding: "clamp(10px, 2vw, 20px)",
+          padding: "clamp(12px, 2.2vw, 26px)",
         }}
       >
         {/* Top Row: Segmented Cyan LOADING Bar (left) + Window Icons - □ × (right) */}
@@ -306,15 +304,14 @@ export function BootTitleOverlay({
             </span>
           </div>
 
-          {/* Top-right Window Controls (- □ ×) inside dark inset block */}
+          {/* Top-right Window Controls (- □ ×) matching Ref 01 corner bar */}
           <div
             style={{
               display: "flex",
               alignItems: "center",
-              gap: "6px",
-              backgroundColor: "rgba(13, 10, 20, 0.78)",
-              border: `1px solid ${PALETTE.DEEP_PURPLE}`,
-              padding: "4px 8px",
+              gap: "4px",
+              backgroundColor: "rgba(13, 10, 20, 0.72)",
+              padding: "3px 6px",
             }}
           >
             <button
@@ -326,13 +323,13 @@ export function BootTitleOverlay({
               aria-label="Boss Key Stealth Pause"
               title="Boss Key Stealth (B)"
               style={{
-                minWidth: "38px",
+                minWidth: "40px",
                 minHeight: "36px",
                 backgroundColor: "transparent",
-                border: `1px solid ${PALETTE.ELECTRIC_CYAN_DIM}`,
+                border: "none",
                 color: PALETTE.ELECTRIC_CYAN,
                 fontFamily: "var(--font-display)",
-                fontSize: "14px",
+                fontSize: "15px",
                 cursor: "pointer",
               }}
             >
@@ -344,13 +341,13 @@ export function BootTitleOverlay({
               aria-label="Toggle Fullscreen"
               title="Fullscreen"
               style={{
-                minWidth: "38px",
+                minWidth: "40px",
                 minHeight: "36px",
                 backgroundColor: "transparent",
-                border: `1px solid ${PALETTE.ELECTRIC_CYAN_DIM}`,
+                border: "none",
                 color: PALETTE.ELECTRIC_CYAN,
                 fontFamily: "var(--font-display)",
-                fontSize: "14px",
+                fontSize: "15px",
                 cursor: "pointer",
               }}
             >
@@ -365,13 +362,13 @@ export function BootTitleOverlay({
               aria-label="Controls and Quick Help"
               title="Controls & Class Mode"
               style={{
-                minWidth: "38px",
+                minWidth: "40px",
                 minHeight: "36px",
                 backgroundColor: "transparent",
-                border: `1px solid ${PALETTE.ELECTRIC_CYAN_DIM}`,
+                border: "none",
                 color: PALETTE.ELECTRIC_CYAN,
                 fontFamily: "var(--font-display)",
-                fontSize: "14px",
+                fontSize: "15px",
                 cursor: "pointer",
               }}
             >

@@ -7,27 +7,28 @@ import type { CharacterId } from "../types/game";
  * Teal upper bevel, Brick-Crimson deep extrusion, and dark Ink outline.
  */
 export function SceneHeroLogo() {
-  // Custom hand-brushed letter paths inside a 640x185 coordinate box matching Ref 01 flares.
+  // Sharp, angular geometric dry-brush glyph paths modeled directly on Ref 01
+  // (`01_Boot_Title_Screen_SCENE.jpg`) inside a 680x195 viewBox.
   const brushGlyphPaths = [
-    // S with jagged bottom-left bristle flare & sweeping upper hook
-    "M 118 42 L 72 44 C 46 46 34 60 32 76 C 30 92 44 102 68 106 L 94 110 C 102 112 103 118 92 121 L 34 123 L 16 136 L 38 135 L 22 146 L 44 144 L 30 154 L 106 149 C 130 146 142 132 143 114 C 144 96 128 86 102 82 L 76 78 C 68 76 68 69 78 68 L 132 65 L 148 52 L 130 53 L 142 41 Z",
-    // C with sharp sweeping upper crest & pointed lower serif
-    "M 252 44 L 194 46 C 164 48 148 68 144 98 C 140 128 154 148 184 148 L 244 145 L 260 130 L 240 132 L 252 118 L 196 120 C 181 120 175 110 177 96 C 179 81 187 72 203 71 L 258 69 L 274 54 L 254 55 Z",
-    // E with split right brush tail & tapered middle tongue
-    "M 284 44 L 376 42 L 394 29 L 374 33 L 388 21 L 298 25 L 270 146 L 372 143 L 388 128 L 368 130 L 382 116 L 308 119 L 312 97 L 362 95 L 372 79 L 316 81 L 321 60 L 378 58 Z",
-    // N with thick flared left anchor, bold diagonal bar & spiked upper right terminal
-    "M 398 42 L 434 42 L 456 98 L 468 41 L 502 41 L 516 24 L 502 44 L 478 146 L 444 146 L 421 89 L 408 146 L 376 146 L 360 158 L 378 143 Z",
-    // E matching ending sweep with trailing lower flare
-    "M 516 42 L 606 39 L 626 24 L 604 29 L 618 17 L 530 22 L 500 145 L 604 142 L 622 126 L 600 129 L 614 114 L 538 117 L 543 96 L 592 94 L 603 78 L 547 80 L 552 59 L 608 57 Z",
+    // S: sharp chiseled parallelogram S with jagged left dry-brush bristles & angled spine
+    "M 148 36 L 62 40 L 40 60 L 34 86 L 56 102 L 106 106 L 104 118 L 36 122 L 12 134 L 38 134 L 16 144 L 42 143 L 22 153 L 116 147 L 138 128 L 142 98 L 118 82 L 70 78 L 72 64 L 134 61 L 154 48 L 134 49 Z",
+    // C: flat-topped angular chiseled bracket C (no rounded oval loop)
+    "M 272 34 L 182 39 L 156 60 L 146 126 L 166 146 L 252 142 L 270 128 L 248 129 L 264 116 L 190 120 L 180 112 L 186 70 L 198 63 L 266 60 L 284 46 L 262 47 Z",
+    // E: architectural slab E with triple upper/lower jagged dry-brush spikes
+    "M 294 34 L 392 29 L 414 14 L 390 21 L 408 8 L 308 16 L 272 144 L 382 139 L 400 124 L 378 126 L 394 113 L 314 117 L 320 93 L 374 90 L 386 73 L 325 76 L 332 54 L 394 51 Z",
+    // N: heavy geometric N featuring Ref 01's high spiked dry-brush peak on the right stem
+    "M 412 31 L 450 29 L 474 88 L 488 26 L 522 24 L 538 3 L 522 29 L 536 17 L 502 140 L 464 141 L 439 81 L 424 142 L 388 143 L 368 156 L 390 139 Z",
+    // E: matching angular slab E with crisp right brush flares
+    "M 538 26 L 634 21 L 658 6 L 634 13 L 650 1 L 552 9 L 516 138 L 626 133 L 644 118 L 622 120 L 638 106 L 558 110 L 564 87 L 618 84 L 630 67 L 569 70 L 576 48 L 638 45 Z",
   ];
 
   return (
     <div
       style={{
         position: "relative",
-        width: "clamp(190px, 52vw, 620px)",
+        width: "clamp(240px, 56vw, 720px)",
         maxWidth: "100%",
-        aspectRatio: "640 / 195",
+        aspectRatio: "680 / 195",
         userSelect: "none",
       }}
     >
@@ -44,7 +45,7 @@ export function SceneHeroLogo() {
         SCENE
       </h1>
       <svg
-        viewBox="0 0 650 205"
+        viewBox="0 0 680 198"
         width="100%"
         height="100%"
         aria-hidden="true"
@@ -52,44 +53,59 @@ export function SceneHeroLogo() {
       >
         <defs>
           <linearGradient id="sceneGoldFace" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#FFF752" />
-            <stop offset="52%" stopColor="#F8DC14" />
-            <stop offset="100%" stopColor="#E1A800" />
+            <stop offset="0%" stopColor="#FFF954" />
+            <stop offset="52%" stopColor="#F8D910" />
+            <stop offset="100%" stopColor="#E4A800" />
           </linearGradient>
           <pattern
             id="sceneGoldGrain"
-            width="6"
-            height="6"
+            width="4"
+            height="4"
             patternUnits="userSpaceOnUse"
           >
-            <rect width="6" height="6" fill="transparent" />
+            <rect width="4" height="4" fill="transparent" />
             <rect
               x="0"
               y="0"
-              width="2"
-              height="2"
+              width="1.5"
+              height="1.5"
               fill="#FFFDF0"
               opacity="0.22"
             />
             <rect
-              x="3"
-              y="3"
-              width="2"
-              height="2"
+              x="2"
+              y="2"
+              width="1.5"
+              height="1.5"
               fill="#B57C08"
-              opacity="0.24"
+              opacity="0.22"
             />
           </pattern>
         </defs>
 
-        <g transform="translate(6, 10) rotate(-6.5 325 96)">
-          {/* Layer 4 (Furthest Back): Heavy Ink Black Outer Block Silhouette */}
+        <g transform="translate(8, 12) rotate(-7.5 340 94)">
+          {/* Layer 5 (Sticker Lip): Razor-sharp bright white outer rim under lower-left extrusion */}
           <g
-            transform="translate(11, 22)"
+            transform="translate(-4, 21)"
+            fill="#FFFFFF"
+            stroke="#FFFFFF"
+            strokeWidth="5"
+            strokeLinejoin="miter"
+            strokeMiterlimit="3"
+          >
+            {brushGlyphPaths.map((d, idx) => (
+              <path key={`wrim-${idx}`} d={d} />
+            ))}
+          </g>
+
+          {/* Layer 4: Crisp Ink-Black Sep Line separating Teal/Crimson wall from white sticker edge */}
+          <g
+            transform="translate(-2, 18)"
             fill={PALETTE.INK_BLACK}
             stroke={PALETTE.INK_BLACK}
-            strokeWidth="6"
+            strokeWidth="3.5"
             strokeLinejoin="miter"
+            strokeMiterlimit="3"
           >
             {brushGlyphPaths.map((d, idx) => (
               <path key={`ink-${idx}`} d={d} />
@@ -98,10 +114,10 @@ export function SceneHeroLogo() {
 
           {/* Layer 3: Brick Crimson Deep Extrusion Wall */}
           <g
-            transform="translate(9, 18)"
-            fill="#A8291C"
-            stroke="#7A1810"
-            strokeWidth="2"
+            transform="translate(-1, 14)"
+            fill="#A8281A"
+            stroke="#6E140B"
+            strokeWidth="1.5"
             strokeLinejoin="miter"
           >
             {brushGlyphPaths.map((d, idx) => (
@@ -109,12 +125,12 @@ export function SceneHeroLogo() {
             ))}
           </g>
 
-          {/* Layer 2: Muted Teal Upper-Mid Bevel Wall */}
+          {/* Layer 2: Cool Sage-Teal Upper-Mid Bevel */}
           <g
-            transform="translate(4, 9)"
-            fill="#2D756D"
+            transform="translate(0, 7)"
+            fill="#328378"
             stroke="#1B4D47"
-            strokeWidth="1.5"
+            strokeWidth="1.2"
             strokeLinejoin="miter"
           >
             {brushGlyphPaths.map((d, idx) => (
@@ -122,13 +138,19 @@ export function SceneHeroLogo() {
             ))}
           </g>
 
-          {/* Layer 1: Warm Cream Specular Lip + Sun-Gold Brushed Face */}
-          <g transform="translate(-1.5, -2)" fill="#FFF8DC">
+          {/* Layer 1: Crisp Cream-White Lip + Sharp Sun-Gold Brushed Face */}
+          <g
+            transform="translate(-1, -1)"
+            fill="#FFFFFF"
+            stroke="#FFFFFF"
+            strokeWidth="2"
+            strokeLinejoin="miter"
+          >
             {brushGlyphPaths.map((d, idx) => (
-              <path key={`cream-${idx}`} d={d} />
+              <path key={`toprim-${idx}`} d={d} />
             ))}
           </g>
-          <g fill="url(#sceneGoldFace)" stroke="#FFFDF0" strokeWidth="0.8">
+          <g fill="url(#sceneGoldFace)" stroke="#FFFDF2" strokeWidth="0.9">
             {brushGlyphPaths.map((d, idx) => (
               <path key={`face-${idx}`} d={d} />
             ))}

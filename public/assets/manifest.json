@@ -1,27 +1,19 @@
 {
-  "version": 1,
-  "description": "Optional Tier-B user-supplied PNG/MP3 asset overrides. Null entries cleanly fall back to Tier-A procedural offscreen canvas & Web Audio assets.",
+  "schemaVersion": 2,
   "sprites": {
-    "inbarajSheet": "/assets/sprites/inba_locker_rear.png",
-    "mayaSheet": null,
-    "easwaranSheet": null,
-    "bitcoinSheet": null,
-    "angryEmojiHazardSheet": null,
-    "autoRickshaw": null,
-    "spiceSacks": null,
-    "trophyCup": null
+    "inbaraj": { "sheet": null, "metadata": null, "logicalWidth": 48, "logicalHeight": 64 },
+    "maya": { "sheet": null, "metadata": null, "logicalWidth": 48, "logicalHeight": 64 },
+    "easwaran": { "sheet": null, "metadata": null, "logicalWidth": 48, "logicalHeight": 64 }
   },
-  "comics": {
-    "suriyaSplash": "/assets/comics/suriya_splash.jpg",
-    "mayaUnlockedSplash": "/assets/comics/maya_unlocked.jpg",
-    "carRoofInba": "/assets/comics/car_roof_inba.jpg",
-    "iSeeYouGesture": "/assets/comics/i_see_you_inba.jpg",
-    "loungingMaya": "/assets/comics/lounging_maya.png",
-    "inbaComms": "/assets/comics/inba_comms.jpg",
-    "mayaComms": "/assets/comics/maya_comms.jpg"
+  "comicPanels": {
+    "theOne": null,
+    "mayaUnlocked": null,
+    "aathiramRooftop": null
   },
-  "audio": {
-    "chaseLoop": null,
-    "aathiramDrop": null
+  "audioStems": {
+    "baseGroove": null,
+    "bazaarMelody": null,
+    "highTensionDrive": null,
+    "aathiramClimax": null
   }
 }
