@@ -514,11 +514,14 @@ export class GameEngine {
         this.phase = target;
         if (target === "CHASE_3D") {
           this.audio.startChaseLoop(this.getChaseTier());
-        } else if (
-          target === "AATHIRAM_CLIMAX" &&
-          this.aathiram.getState().elapsedMs < 400
-        ) {
-          this.audio.triggerAathiramCue();
+        } else if (target === "AATHIRAM_CLIMAX") {
+          if (this.aathiram.getState().elapsedMs < 400) {
+            this.audio.triggerAathiramCue();
+          } else {
+            this.audio.resumeClimaxLoop();
+          }
+        } else if (target === "CLASH_2D") {
+          this.audio.resumeClimaxLoop();
         }
         this.pushHudSnapshot(true);
       } else {

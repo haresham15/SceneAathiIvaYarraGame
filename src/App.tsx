@@ -70,9 +70,11 @@ export function App() {
 
   useEffect(() => {
     engine.startLoop();
+    const onPageHide = () => audio.dispose();
+    window.addEventListener("pagehide", onPageHide);
     return () => {
       engine.stopLoop();
-      audio.dispose();
+      window.removeEventListener("pagehide", onPageHide);
     };
   }, [audio, engine]);
 
@@ -96,6 +98,7 @@ export function App() {
       (progress) => setBoot(progress),
       () => audio.init(),
     ).then((builtAtlas) => {
+      audio.attachTierBAudio(builtAtlas.tierBManifest?.audio);
       engine.attachAtlas(builtAtlas);
       setAtlas(builtAtlas);
       engine.setPhase("BOOT_TITLE");

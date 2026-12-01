@@ -1,4 +1,5 @@
 import type { ChaseTier } from "../types/game";
+import { OfficialSoundtrackPlayer } from "./OfficialSoundtrackPlayer";
 
 export type SfxKind =
   | "LANE_ZIP"
@@ -196,9 +197,48 @@ export class AudioEngine {
   private stepIndex = 0;
 
   private activeSfxEndTimes: Map<SfxKind, number[]> = new Map();
+  private readonly soundtrack: OfficialSoundtrackPlayer;
+
+  constructor() {
+    this.soundtrack = new OfficialSoundtrackPlayer({
+      onOfficialPlaying: (track) => {
+        if (track === "CHASE") {
+          this.stopProceduralChaseOnly();
+        } else if (track === "CLIMAX") {
+          this.stopAathiramNodes();
+        }
+      },
+      onTrackUnavailable: (track) => {
+        if (
+          track === "CHASE" &&
+          this.chaseLoopActive &&
+          !this.silentMode &&
+          this.audioCtx &&
+          this.musicGain &&
+          this.schedulerTimer === null
+        ) {
+          this.ensureChaseBus();
+          this.nextNoteTime = this.audioCtx.currentTime + 0.02;
+          this.startSchedulerTimer();
+        }
+      },
+    });
+  }
+
+  attachTierBAudio(audio?: {
+    chaseLoop?: string | null;
+    aathiramDrop?: string | null;
+  }): void {
+    if (!audio || this.disposed) return;
+    this.soundtrack.setCustomTrackUrls(audio);
+  }
 
   async init(): Promise<void> {
-    if (this.disposed || this.audioCtx) {
+    if (this.disposed) {
+      return;
+    }
+    this.soundtrack.init();
+    if (this.audioCtx) {
       return;
     }
 
@@ -242,8 +282,13 @@ export class AudioEngine {
       this.noiseBuffer = createNoiseBuffer(ctx, 1.5);
       this.distortionCurve = createDistortionCurve(28);
 
-      // If chase loop was started before AudioContext initialization, engage audio scheduler now
-      if (this.chaseLoopActive && this.schedulerTimer === null) {
+      // If chase loop was started before AudioContext initialization, engage synth fallback unless official OST is active
+      if (
+        this.chaseLoopActive &&
+        !this.silentMode &&
+        !this.soundtrack.isTrackActive("CHASE") &&
+        this.schedulerTimer === null
+      ) {
         this.ensureChaseBus();
         this.nextNoteTime = ctx.currentTime + 0.02;
         this.startSchedulerTimer();
@@ -262,6 +307,7 @@ export class AudioEngine {
     if (this.disposed) {
       return;
     }
+    this.soundtrack.unlock();
     if (!this.audioCtx) {
       void this.init();
       return;
@@ -276,6 +322,7 @@ export class AudioEngine {
 
   setSilentMode(silent: boolean): void {
     this.silentMode = silent;
+    this.soundtrack.setSilentMode(silent);
     if (silent) {
       if (this.schedulerTimer !== null) {
         clearInterval(this.schedulerTimer);
@@ -284,6 +331,7 @@ export class AudioEngine {
       this.stopAathiramNodes();
     } else if (
       this.chaseLoopActive &&
+      !this.soundtrack.isTrackActive("CHASE") &&
       this.audioCtx &&
       this.musicGain &&
       !this.disposed
@@ -318,6 +366,7 @@ export class AudioEngine {
 
     if (this.chaseLoopActive) {
       this.setChaseTier(tier);
+      this.soundtrack.playTrack("CHASE", false);
       return;
     }
 
@@ -328,7 +377,13 @@ export class AudioEngine {
     this.chaseLoopActive = true;
     this.stepIndex = 0;
 
-    if (!this.silentMode && this.audioCtx && this.musicGain) {
+    const officialActive = this.soundtrack.playTrack("CHASE", false);
+    if (
+      !officialActive &&
+      !this.silentMode &&
+      this.audioCtx &&
+      this.musicGain
+    ) {
       this.ensureChaseBus();
       this.nextNoteTime = this.audioCtx.currentTime + 0.02;
       this.startSchedulerTimer();
@@ -354,6 +409,10 @@ export class AudioEngine {
 
   stopChaseLoop(): void {
     this.chaseLoopActive = false;
+    this.stopProceduralChaseOnly();
+  }
+
+  private stopProceduralChaseOnly(): void {
     if (this.schedulerTimer !== null) {
       clearInterval(this.schedulerTimer);
       this.schedulerTimer = null;
@@ -398,7 +457,11 @@ export class AudioEngine {
     this.beatAnchorMs = getNowMs();
     this.beatPhaseBase = 0;
 
+    // Switch official soundtrack immediately to Aathiram climax track
+    const officialClimaxPlaying = this.soundtrack.playTrack("CLIMAX", true);
+
     if (
+      officialClimaxPlaying ||
       this.silentMode ||
       !this.audioCtx ||
       this.audioCtx.state !== "running" ||
@@ -565,9 +628,17 @@ export class AudioEngine {
     );
   }
 
+  resumeClimaxLoop(): void {
+    if (this.disposed || this.silentMode) {
+      return;
+    }
+    this.soundtrack.playTrack("CLIMAX", false);
+  }
+
   stopAllLoops(): void {
     this.stopChaseLoop();
     this.stopAathiramNodes();
+    this.soundtrack.stopAll();
   }
 
   playSfx(kind: SfxKind, intensity = 1): void {
@@ -639,6 +710,7 @@ export class AudioEngine {
     }
     this.disposed = true;
     this.stopAllLoops();
+    this.soundtrack.dispose();
     if (this.chaseDisconnectTimer !== null) {
       clearTimeout(this.chaseDisconnectTimer);
       this.chaseDisconnectTimer = null;

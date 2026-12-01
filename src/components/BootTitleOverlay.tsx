@@ -667,7 +667,7 @@ export function BootTitleOverlay({
                 AUDIO:{" "}
                 {hud.silentMode
                   ? "CLASS SILENT MODE (VISUAL CUES)"
-                  : "ARCADE SYNTH ON"}
+                  : "SCENE OST (AATHI IVA YARRAA / AATHIRAM)"}
               </div>
 
               {savedSnapshot && (
