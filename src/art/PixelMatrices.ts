@@ -388,12 +388,159 @@ function scale2xEpx(source: HTMLCanvasElement): HTMLCanvasElement {
   return dstCanvas;
 }
 
+interface HeadPoseMeta {
+  cx: number;
+  topY: number;
+  view: "REAR" | "REAR_Q" | "SIDE" | "FRONT_Q" | "FRONT";
+  facingSign: 1 | -1;
+}
+
 /**
- * Adds 64x96 Ref 03 / Ref 06 micro-pixel fabric/curl details after EPX2x scaling.
+ * Repaints true native 64x96 SNES facial features, curl clusters, Casio watch,
+ * Nazriya hair lock, and double track stripes onto the EPX-scaled 64x96 sprite.
+ */
+function paintNative64x96PortraitDetails(
+  ctx: CanvasRenderingContext2D,
+  id: "INBARAJ" | "MAYA",
+  meta: HeadPoseMeta,
+): void {
+  const pal = CHAR_PALETTES[id];
+  const hcx = meta.cx * 2;
+  const hty = meta.topY * 2;
+  const dir = meta.facingSign;
+
+  if (id === "INBARAJ") {
+    // Curly afro coil clusters along crown and temples at 64x96 density
+    const coilOffsets: readonly [number, number][] = [
+      [-8, 3],
+      [-6, 0],
+      [-2, -2],
+      [3, -2],
+      [7, 0],
+      [8, 4],
+      [-9, 8],
+      [9, 8],
+    ];
+    for (const [ox, oy] of coilOffsets) {
+      drawEllipse(ctx, hcx + ox, hty + oy, 3, 3, pal.hair);
+      px(ctx, hcx + ox - 1, hty + oy - 1, pal.hairHighlight);
+      px(ctx, hcx + ox, hty + oy - 1, pal.hairHighlight);
+    }
+
+    if (meta.view === "FRONT" || meta.view === "FRONT_Q") {
+      const lookShift = meta.view === "FRONT" ? 0 : dir * 3;
+      // Sculpted oval face contour at 64x96
+      drawEllipse(ctx, hcx + lookShift * 0.4, hty + 11, 7, 8, pal.skin);
+      // Warm brow / cheekbone shadows
+      box(ctx, hcx - 5 + lookShift, hty + 6, 4, 1, pal.hair);
+      box(ctx, hcx + 2 + lookShift, hty + 6, 4, 1, pal.hair);
+      px(ctx, hcx - 2 + lookShift, hty + 7, PALETTE.INK_BLACK);
+      px(ctx, hcx + 2 + lookShift, hty + 7, PALETTE.INK_BLACK);
+      // Eyes: crisp sclera + dark brown iris + catchlight
+      box(ctx, hcx - 5 + lookShift, hty + 8, 3, 2, PALETTE.PURE_WHITE);
+      box(ctx, hcx - 4 + lookShift, hty + 8, 2, 2, PALETTE.INK_BLACK);
+      box(ctx, hcx + 2 + lookShift, hty + 8, 3, 2, PALETTE.PURE_WHITE);
+      box(ctx, hcx + 3 + lookShift, hty + 8, 2, 2, PALETTE.INK_BLACK);
+      // Sculpted Suriya nose bridge + tip highlight
+      box(ctx, hcx + lookShift, hty + 8, 1, 4, pal.skinLight);
+      px(ctx, hcx + lookShift, hty + 12, pal.skinShadow);
+      // Suriya trimmed mustache + full goatee framing sculpted lips
+      box(ctx, hcx - 4 + lookShift, hty + 13, 9, 2, pal.beard);
+      box(ctx, hcx - 5 + lookShift, hty + 14, 2, 4, pal.beard);
+      box(ctx, hcx + 4 + lookShift, hty + 14, 2, 4, pal.beard);
+      box(ctx, hcx - 4 + lookShift, hty + 16, 9, 3, pal.beard);
+      box(ctx, hcx - 2 + lookShift, hty + 15, 5, 1, "#D68C70");
+      px(ctx, hcx + lookShift, hty + 16, pal.beard);
+      // Temple hair curl framing forehead
+      box(ctx, hcx - 7, hty + 3, 15, 2, pal.hair);
+      px(ctx, hcx - 1 + lookShift, hty + 5, pal.hairHighlight);
+      // Silver-black Casio digital wristwatch on left forearm in Locker Front / Angle views
+      if (meta.topY === 6) {
+        const watchX = meta.view === "FRONT" ? 21 : 40;
+        box(ctx, watchX, 41, 4, 3, PALETTE.SILVER_LIGHT);
+        box(ctx, watchX + 1, 42, 2, 1, "#243442");
+      }
+    } else if (meta.view === "SIDE") {
+      // Sculpted side profile curls + nose + eye + goatee
+      const frontX = hcx + dir * 7;
+      box(ctx, frontX - dir * 3, hty + 6, 3, 1, pal.hair);
+      px(ctx, frontX - dir * 3, hty + 8, PALETTE.PURE_WHITE);
+      px(ctx, frontX - dir * 2, hty + 8, PALETTE.INK_BLACK);
+      px(ctx, frontX + dir, hty + 10, pal.skinLight);
+      box(ctx, frontX - dir * 3, hty + 13, 4, 5, pal.beard);
+      box(ctx, hcx - dir * 5, hty + 3, 6, 13, pal.hair);
+      px(ctx, hcx - dir * 4, hty + 6, pal.hairHighlight);
+    } else {
+      // REAR / REAR_Q sculpted coils + back-pocket cargo stitching
+      for (let cy = hty + 4; cy <= hty + 14; cy += 4) {
+        px(ctx, hcx - 4, cy, pal.hairHighlight);
+        px(ctx, hcx + 2, cy - 1, pal.hairHighlight);
+      }
+      if (meta.topY === 6 && meta.view === "REAR") {
+        // Tailored back pockets & cargo seams at 64x96 (Ref 03)
+        box(ctx, 25, 60, 4, 4, pal.bottomShadow);
+        box(ctx, 35, 60, 4, 4, pal.bottomShadow);
+        box(ctx, 26, 61, 2, 2, pal.bottom);
+        box(ctx, 36, 61, 2, 2, pal.bottom);
+      }
+    }
+  } else {
+    // MAYA (Nazriya Nazim): glossy dark chestnut waves, signature center lock, large dark eyes
+    if (meta.view === "FRONT" || meta.view === "FRONT_Q") {
+      const lookShift = meta.view === "FRONT" ? 0 : dir * 3;
+      drawEllipse(ctx, hcx + lookShift * 0.35, hty + 11, 6, 8, pal.skin);
+      // Warm cheek glow
+      px(ctx, hcx - 4 + lookShift, hty + 12, "#F09E86");
+      px(ctx, hcx + 4 + lookShift, hty + 12, "#F09E86");
+      // Glossy crown hair & arched brows
+      box(ctx, hcx - 7, hty + 1, 14, 4, pal.hair);
+      box(ctx, hcx - 4, hty + 2, 8, 1, pal.hairHighlight);
+      box(ctx, hcx - 5 + lookShift, hty + 6, 3, 1, pal.hair);
+      box(ctx, hcx + 2 + lookShift, hty + 6, 3, 1, pal.hair);
+      // Expressive large Nazriya eyes with crisp catchlight
+      box(ctx, hcx - 5 + lookShift, hty + 8, 3, 3, PALETTE.PURE_WHITE);
+      box(ctx, hcx - 4 + lookShift, hty + 8, 2, 3, PALETTE.INK_BLACK);
+      px(ctx, hcx - 4 + lookShift, hty + 8, PALETTE.PURE_WHITE);
+      box(ctx, hcx + 2 + lookShift, hty + 8, 3, 3, PALETTE.PURE_WHITE);
+      box(ctx, hcx + 2 + lookShift, hty + 8, 2, 3, PALETTE.INK_BLACK);
+      px(ctx, hcx + 2 + lookShift, hty + 8, PALETTE.PURE_WHITE);
+      // Warm confident smile
+      box(ctx, hcx - 2 + lookShift, hty + 14, 4, 1, "#B84A42");
+      px(ctx, hcx + lookShift, hty + 11, pal.skinLight);
+      // Signature diagonal wispy forehead hair strand sweeping over brow/nose (Ref 02 / Ref 05)
+      px(ctx, hcx + 2 + lookShift, hty + 4, pal.hair);
+      px(ctx, hcx + 1 + lookShift, hty + 5, pal.hair);
+      px(ctx, hcx + lookShift, hty + 6, pal.hair);
+      px(ctx, hcx + lookShift, hty + 7, pal.hair);
+      px(ctx, hcx - 1 + lookShift, hty + 8, pal.hair);
+      px(ctx, hcx - 1 + lookShift, hty + 9, pal.hair);
+      px(ctx, hcx - 2 + lookShift, hty + 10, pal.hair);
+    } else if (meta.view === "SIDE") {
+      const frontX = hcx + dir * 6;
+      px(ctx, frontX - dir * 3, hty + 6, pal.hair);
+      px(ctx, frontX - dir * 3, hty + 8, PALETTE.PURE_WHITE);
+      px(ctx, frontX - dir * 2, hty + 8, PALETTE.INK_BLACK);
+      px(ctx, frontX + dir, hty + 10, pal.skinLight);
+      px(ctx, frontX - dir, hty + 14, "#B84A42");
+      // Loose wispy strand along forehead profile
+      px(ctx, frontX - dir, hty + 5, pal.hair);
+      px(ctx, frontX, hty + 6, pal.hair);
+      px(ctx, frontX, hty + 7, pal.hair);
+    } else {
+      // Shimmering wavy highlight through ponytail
+      box(ctx, hcx - 2, hty + 5, 4, 2, pal.hairHighlight);
+      px(ctx, hcx, hty + 12, pal.hairHighlight);
+    }
+  }
+}
+
+/**
+ * Adds 64x96 Ref 03 / Ref 05 micro-pixel fabric/curl details & native 64x96 portraits after EPX2x scaling.
  */
 function enhanceCharacterTo64x96(
   src32: HTMLCanvasElement,
   id: "INBARAJ" | "MAYA",
+  headMeta?: HeadPoseMeta,
 ): HTMLCanvasElement {
   const hd = scale2xEpx(src32);
   const w = hd.width;
@@ -447,10 +594,23 @@ function enhanceCharacterTo64x96(
         if (eq(idx, hairRgb) && (x * 3 + y * 5) % 17 === 0) {
           setRgb(idx, hairHiRgb);
         }
+        // Split single white stripe into authentic double parallel stripes (Ref 05)
+        if (
+          y >= 56 &&
+          y <= 84 &&
+          eq(idx, { r: 248, g: 248, b: 255 }) &&
+          x % 2 === 1
+        ) {
+          setRgb(idx, bottomRgb);
+        }
       }
     }
   }
   ctx.putImageData(img, 0, 0);
+
+  if (headMeta) {
+    paintNative64x96PortraitDetails(ctx, id, headMeta);
+  }
   return hd;
 }
 
@@ -1203,33 +1363,69 @@ function drawCharacterCombat2DFrame(
 export function bakeCharacterSprites(
   id: "INBARAJ" | "MAYA",
 ): CharacterSpriteSet {
+  const turntableMeta: readonly HeadPoseMeta[] = [
+    { cx: 16, topY: 6, view: "REAR", facingSign: 1 },
+    { cx: 16, topY: 6, view: "REAR_Q", facingSign: 1 },
+    { cx: 16, topY: 6, view: "SIDE", facingSign: 1 },
+    { cx: 16, topY: 6, view: "FRONT_Q", facingSign: 1 },
+    { cx: 16, topY: 6, view: "FRONT", facingSign: 1 },
+    { cx: 16, topY: 6, view: "FRONT_Q", facingSign: -1 },
+    { cx: 16, topY: 6, view: "SIDE", facingSign: -1 },
+    { cx: 16, topY: 6, view: "REAR_Q", facingSign: -1 },
+  ];
+
   const turntable: HTMLCanvasElement[] = [];
   for (let angle = 0; angle < 8; angle++) {
     turntable.push(
-      enhanceCharacterTo64x96(drawCharacterTurntableAngle(id, angle), id),
+      enhanceCharacterTo64x96(
+        drawCharacterTurntableAngle(id, angle),
+        id,
+        turntableMeta[angle],
+      ),
     );
   }
 
+  const runBob = [0, -1, -2, 0, -1, -2];
   const rearRun: HTMLCanvasElement[] = [];
   const rearRunRim: HTMLCanvasElement[] = [];
   for (let frame = 0; frame < 6; frame++) {
     const sprite = enhanceCharacterTo64x96(
       drawCharacterRearRunFrame(id, frame),
       id,
+      { cx: 16, topY: 6 + runBob[frame], view: "REAR", facingSign: 1 },
     );
     rearRun.push(sprite);
     rearRunRim.push(addRimGlowOutline(sprite));
   }
 
-  const vaultPose = enhanceCharacterTo64x96(drawCharacterVaultPose(id), id);
-  const slidePose = enhanceCharacterTo64x96(drawCharacterSlidePose(id), id);
+  const vaultPose = enhanceCharacterTo64x96(drawCharacterVaultPose(id), id, {
+    cx: 17,
+    topY: 4,
+    view: "REAR_Q",
+    facingSign: 1,
+  });
+  const slidePose = enhanceCharacterTo64x96(drawCharacterSlidePose(id), id, {
+    cx: 12,
+    topY: 16,
+    view: "REAR_Q",
+    facingSign: 1,
+  });
 
+  const combatMeta: readonly HeadPoseMeta[] = [
+    { cx: 15, topY: 7, view: "SIDE", facingSign: 1 },
+    { cx: 17, topY: 7, view: "SIDE", facingSign: 1 },
+    { cx: 16, topY: 7, view: "SIDE", facingSign: 1 },
+    { cx: 15, topY: 7, view: "SIDE", facingSign: 1 },
+    { cx: 15, topY: 8, view: "SIDE", facingSign: 1 },
+    { cx: 12, topY: 5, view: "SIDE", facingSign: 1 },
+  ];
   const combat2D: HTMLCanvasElement[] = [];
   const combat2DWhite: HTMLCanvasElement[] = [];
   for (let move = 0; move < 6; move++) {
     const sprite = enhanceCharacterTo64x96(
       drawCharacterCombat2DFrame(id, move),
       id,
+      combatMeta[move],
     );
     combat2D.push(sprite);
     combat2DWhite.push(addStickerOutline(sprite));
@@ -1247,25 +1443,57 @@ export function bakeCharacterSprites(
 }
 
 // ---------------------------------------------------------------------------
-// Villain Sprite Baking (Easwaran, 32x48)
+// Villain Sprite Baking (Easwaran, 64x96)
 // ---------------------------------------------------------------------------
 
 const EASWARAN_PAL = {
-  hair: "#1A1328",
-  hairGloss: "#433266",
+  hair: "#15101F",
+  hairGloss: "#3D3157",
   skin: PALETTE.SKIN_MID,
   skinLight: PALETTE.SKIN_LIGHT,
   skinShadow: PALETTE.SKIN_SHADOW,
-  jacket: PALETTE.DARK_PURPLE,
-  jacketShade: "#1A042B",
-  jacketTrim: PALETTE.HOT_MAGENTA,
+  jacket: "#E8A618", // Golden-ochre bazaar shirt
+  jacketShade: "#B07206",
+  jacketTrim: "#FFCF48", // Lit collar / shoulder fold
   shirt: PALETTE.HERO_CRIMSON_DARK,
   chain: PALETTE.GOLD_COIN,
-  pants: "#1C172B",
+  pants: "#1F1B2C",
   pantsShade: PALETTE.ASPHALT_DARK,
-  shoe: PALETTE.SILVER_DARK,
-  shoeTrim: PALETTE.HERO_CRIMSON,
+  shoe: "#3B2820",
+  shoeTrim: PALETTE.BAZAAR_MARIGOLD,
 };
+
+function enhanceEaswaranTo64x96(
+  src32: HTMLCanvasElement,
+  meta: { cx: number; topY: number; view: "REAR" | "TURN_BACK" | "LEFT" },
+): HTMLCanvasElement {
+  const hd = scale2xEpx(src32);
+  const ctx = hd.getContext("2d");
+  if (!ctx) return hd;
+
+  const hcx = meta.cx * 2;
+  const hty = meta.topY * 2;
+
+  // Glossy swept pompadour ridge at 64x96
+  box(ctx, hcx - 4, hty - 2, 8, 3, EASWARAN_PAL.hair);
+  box(ctx, hcx - 2, hty - 2, 4, 2, EASWARAN_PAL.hairGloss);
+
+  if (meta.view === "LEFT" || meta.view === "TURN_BACK") {
+    // Dark retro sunglasses + neon cyan lens glint
+    const gx = meta.view === "LEFT" ? hcx - 7 : hcx - 5;
+    box(ctx, gx, hty + 7, 7, 3, PALETTE.INK_BLACK);
+    px(ctx, gx + 1, hty + 8, PALETTE.ELECTRIC_CYAN);
+    px(ctx, gx + 5, hty + 8, PALETTE.ELECTRIC_CYAN);
+    // Bold curled Tamil handlebar mustache
+    box(ctx, gx, hty + 13, 6, 2, EASWARAN_PAL.hair);
+    px(ctx, gx - 1, hty + 12, EASWARAN_PAL.hair);
+    px(ctx, gx + 6, hty + 12, EASWARAN_PAL.hair);
+    // Chunky gold chain on open shirt chest
+    box(ctx, hcx - 3, hty + 22, 6, 2, PALETTE.ACID_YELLOW);
+    px(ctx, hcx, hty + 24, PALETTE.GOLD_COIN);
+  }
+  return hd;
+}
 
 function drawEaswaranHead(
   ctx: CanvasRenderingContext2D,
@@ -1465,19 +1693,42 @@ function drawEaswaranCombat2DFrame(frameIdx: number): HTMLCanvasElement {
 }
 
 export function bakeEaswaranSprites(): VillainSpriteSet {
+  const bob = [0, -1, -2, 0, -1, -2];
   const rearRun: HTMLCanvasElement[] = [];
   for (let i = 0; i < 6; i++) {
-    rearRun.push(scale2xEpx(drawEaswaranRearRunFrame(i)));
+    rearRun.push(
+      enhanceEaswaranTo64x96(drawEaswaranRearRunFrame(i), {
+        cx: 16,
+        topY: 6 + bob[i],
+        view: "REAR",
+      }),
+    );
   }
 
   const tauntToss: HTMLCanvasElement[] = [
-    scale2xEpx(drawEaswaranTauntTossFrame(0)),
-    scale2xEpx(drawEaswaranTauntTossFrame(1)),
+    enhanceEaswaranTo64x96(drawEaswaranTauntTossFrame(0), {
+      cx: 15,
+      topY: 6,
+      view: "TURN_BACK",
+    }),
+    enhanceEaswaranTo64x96(drawEaswaranTauntTossFrame(1), {
+      cx: 15,
+      topY: 6,
+      view: "TURN_BACK",
+    }),
   ];
 
+  const combatMeta = [
+    { cx: 16, topY: 7, view: "LEFT" as const },
+    { cx: 19, topY: 8, view: "LEFT" as const },
+    { cx: 14, topY: 7, view: "LEFT" as const },
+    { cx: 26, topY: 20, view: "LEFT" as const },
+  ];
   const combat2D: HTMLCanvasElement[] = [];
   for (let i = 0; i < 4; i++) {
-    combat2D.push(scale2xEpx(drawEaswaranCombat2DFrame(i)));
+    combat2D.push(
+      enhanceEaswaranTo64x96(drawEaswaranCombat2DFrame(i), combatMeta[i]),
+    );
   }
 
   return {

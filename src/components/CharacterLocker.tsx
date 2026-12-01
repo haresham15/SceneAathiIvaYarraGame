@@ -470,11 +470,28 @@ export function CharacterLocker({
                       : "none",
                 }}
               >
-                <PixelSpriteCanvas
-                  source={turntableFrame}
-                  scale={2.3}
-                  alt={`${previewChar} 360 Turntable Sprite`}
-                />
+                {previewChar === "INBARAJ" &&
+                turntableAngle === 0 &&
+                atlas?.tierBImages.inbarajSheet &&
+                atlas.tierBImages.inbarajSheet.complete &&
+                atlas.tierBImages.inbarajSheet.naturalWidth > 0 ? (
+                  <img
+                    src={atlas.tierBImages.inbarajSheet.src}
+                    alt="INBARAJ 360 Turntable Sprite"
+                    style={{
+                      height: "204px",
+                      width: "auto",
+                      imageRendering: "pixelated",
+                      display: "block",
+                    }}
+                  />
+                ) : (
+                  <PixelSpriteCanvas
+                    source={turntableFrame}
+                    scale={2.3}
+                    alt={`${previewChar} 360 Turntable Sprite`}
+                  />
+                )}
               </div>
             )}
             <div

@@ -1201,7 +1201,7 @@ export class GameRenderer {
       case "CAMEO_BLOCKER": {
         const tierBCameo = atlas.tierBImages.loungingMaya;
         if (tierBCameo && tierBCameo.complete && tierBCameo.naturalWidth > 0) {
-          customSize = [200, 110];
+          customSize = [210, 108];
           denom = 108;
           sprite = atlas.comics.loungingMayaCameo;
         } else {
@@ -1329,7 +1329,7 @@ export class GameRenderer {
     const drawY = Math.round(py - dh);
 
     // Subtle colored warning rim for medium-far obstacles so silhouettes pop off dark asphalt
-    if (obs.z < 52) {
+    if (obs.z < 52 && obs.kind !== "CAMEO_BLOCKER") {
       ctx.save();
       ctx.strokeStyle = isMoving
         ? "rgba(255, 238, 0, 0.5)"

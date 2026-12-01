@@ -32,11 +32,25 @@ describe("Visual replica assets and tokens", () => {
 
   it("declares valid Tier-B comic key art paths in public/assets/manifest.json", () => {
     expect(manifest.version).toBe(1);
+    expect(manifest.sprites.inbarajSheet).toBe(
+      "/assets/sprites/inba_locker_rear.png",
+    );
     expect(manifest.comics.suriyaSplash).toBe(
       "/assets/comics/suriya_splash.jpg",
     );
     expect(manifest.comics.mayaUnlockedSplash).toBe(
       "/assets/comics/maya_unlocked.jpg",
     );
+    expect(manifest.comics.carRoofInba).toBe(
+      "/assets/comics/car_roof_inba.jpg",
+    );
+    expect(manifest.comics.iSeeYouGesture).toBe(
+      "/assets/comics/i_see_you_inba.jpg",
+    );
+    expect(manifest.comics.loungingMaya).toBe(
+      "/assets/comics/lounging_maya.png",
+    );
+    expect(manifest.comics.inbaComms).toBe("/assets/comics/inba_comms.jpg");
+    expect(manifest.comics.mayaComms).toBe("/assets/comics/maya_comms.jpg");
   });
 });

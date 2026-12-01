@@ -28,6 +28,13 @@ export function HudOverlay({
   if (!visible) return null;
 
   const isClash = hud.phase === "CLASH_2D";
+  const tierBComms =
+    atlas?.tierBImages[
+      hud.comms.speaker === "INBARAJ" ? "inbaComms" : "mayaComms"
+    ];
+  const hasTierBComms = Boolean(
+    tierBComms && tierBComms.complete && tierBComms.naturalWidth > 0,
+  );
   const commsFrames =
     hud.comms.speaker === "MAYA"
       ? atlas?.comics.commsMaya
@@ -92,11 +99,13 @@ export function HudOverlay({
               maxWidth: "clamp(190px, 34vw, 340px)",
             }}
           >
-            {commsPortrait && (
+            {(hasTierBComms || commsPortrait) && (
               <div
                 style={{
-                  width: "clamp(44px, 12vw, 72px)",
+                  width: "clamp(46px, 12vw, 72px)",
+                  aspectRatio: "1 / 1",
                   flexShrink: 0,
+                  overflow: "hidden",
                   border: `2px solid ${
                     hud.comms.glitched
                       ? PALETTE.HOT_MAGENTA
@@ -106,11 +115,30 @@ export function HudOverlay({
                   boxShadow: `2px 2px 0 ${PALETTE.INK_BLACK}`,
                 }}
               >
-                <PixelSpriteCanvas
-                  source={commsPortrait}
-                  scale={1}
-                  alt={`${hud.comms.speaker} Live Comms`}
-                />
+                {hasTierBComms && tierBComms ? (
+                  <img
+                    src={tierBComms.src}
+                    alt={`${hud.comms.speaker} Live Comms`}
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "cover",
+                      display: "block",
+                      transform:
+                        hud.comms.talkFrame % 2 === 1
+                          ? "scale(1.04)"
+                          : "scale(1)",
+                    }}
+                  />
+                ) : (
+                  commsPortrait && (
+                    <PixelSpriteCanvas
+                      source={commsPortrait}
+                      scale={1}
+                      alt={`${hud.comms.speaker} Live Comms`}
+                    />
+                  )
+                )}
               </div>
             )}
             <div
