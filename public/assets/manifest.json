@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "description": "Optional Tier-B user-supplied PNG/MP3 asset overrides. Null entries cleanly fall back to Tier-A procedural offscreen canvas & Web Audio assets.",
+  "sprites": {
+    "inbarajSheet": null,
+    "mayaSheet": null,
+    "easwaranSheet": null,
+    "bitcoinSheet": null,
+    "angryEmojiHazardSheet": null,
+    "autoRickshaw": null,
+    "spiceSacks": null,
+    "trophyCup": null
+  },
+  "comics": {
+    "suriyaSplash": null,
+    "mayaUnlockedSplash": null,
+    "carRoofInba": null,
+    "iSeeYouGesture": null,
+    "loungingMaya": null
+  },
+  "audio": {
+    "chaseLoop": null,
+    "aathiramDrop": null
+  }
+}

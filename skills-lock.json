@@ -1,0 +1,392 @@
+{
+  "version": 1,
+  "skills": {
+    "blender-addon-development": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-addon-development/SKILL.md",
+      "computedHash": "d4a33dd9e58f82dde130e6b370fad6ad36f87a9889e32ce9cd140b9282102173"
+    },
+    "blender-animation": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-animation/SKILL.md",
+      "computedHash": "69cf686029054a7b9829eefdf4125875e9ab7e1e64c07a4b6528aeec44cf7b52"
+    },
+    "blender-asset-qa": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-asset-qa/SKILL.md",
+      "computedHash": "4c12eaf5a24852e72e7d9cfd5a697711d151e903efee81f39cc3b2ad8a591b0e"
+    },
+    "blender-character-rigging": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-character-rigging/SKILL.md",
+      "computedHash": "314d8cb9f8c312dd5a647489d47f0e22d8a3dde8fc844b77871068c6717eb447"
+    },
+    "blender-clothing": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-clothing/SKILL.md",
+      "computedHash": "6d5abbd9f6c0b5bc34c1d98455a981ae3d5c643699e480ed4e750dd215d2f234"
+    },
+    "blender-core": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-core/SKILL.md",
+      "computedHash": "8e120c3e71387e5866f157b8335a75822756ef645c79589159abc03cc0757667"
+    },
+    "blender-environment-kits": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-environment-kits/SKILL.md",
+      "computedHash": "1ad539fd9db4ca20f8aaee3cfe0b4fe3632ec6361e7255e7d37f8f7ae82eb00c"
+    },
+    "blender-export-pipelines": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-export-pipelines/SKILL.md",
+      "computedHash": "9a56a730d8e4b787b1ad3a1a2eb02b6cfb10ccd35957781dc485ddc0f6146cfa"
+    },
+    "blender-facial-shapekeys": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-facial-shapekeys/SKILL.md",
+      "computedHash": "b194611e6463af1b164ca4a9b0ac74735117e5173e8e7be7de2ed2adfe938e86"
+    },
+    "blender-game-optimization": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-game-optimization/SKILL.md",
+      "computedHash": "d6c9eaec9b553e297625371a1957989cf323fac02fb546ff25fe361870cc22a4"
+    },
+    "blender-geometry-nodes": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-geometry-nodes/SKILL.md",
+      "computedHash": "3400a7f7219849c879b3c9d78a6d2ad4f047de41826fdec8beda29c4af02112e"
+    },
+    "blender-hair-grooming": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-hair-grooming/SKILL.md",
+      "computedHash": "8a04c44ad4b4d4a050ae9b0b77352b5b9744df4ecfe10627c43e40ed3750a0ee"
+    },
+    "blender-hardsurface-modeling": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-hardsurface-modeling/SKILL.md",
+      "computedHash": "9bcd359dca328d0332a1d05dbd5cd45ef7bb18428664c742d8c5f2074e05b627"
+    },
+    "blender-lighting-lookdev": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-lighting-lookdev/SKILL.md",
+      "computedHash": "47e5f7f5e7c0eee54dd92c5a6d2c0e140171e6bd2efbeb6658f1dde1dfa854aa"
+    },
+    "blender-pbr-materials": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-pbr-materials/SKILL.md",
+      "computedHash": "4e0ea9d2647bbabf36eace6dbdfe08c609f78e33290ddc542d27cb674cacdce9"
+    },
+    "blender-pipeline-automation": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-pipeline-automation/SKILL.md",
+      "computedHash": "41dc43315742b7e85db4f8251e5e6d26757bd9cfabe2299ac3ae8c411102d0f0"
+    },
+    "blender-rendering": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-rendering/SKILL.md",
+      "computedHash": "f8a5d1c5c0b8f3cffca77272f4dbac95c27b502b4f5afc9022ab21f50bc47c7a"
+    },
+    "blender-retopology-uv": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-retopology-uv/SKILL.md",
+      "computedHash": "7e50d766da228539ad7452125bd1561df4683a9da9a19be0c72495282519722e"
+    },
+    "blender-scene-setup": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-scene-setup/SKILL.md",
+      "computedHash": "2438dfc5e8b0a62c07c6856929a876959f903477624f9488125781b719c05342"
+    },
+    "blender-sculpting": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-sculpting/SKILL.md",
+      "computedHash": "3d42ce88f18cd61f109dd84a282dbbc04f34b4fe969cfe22cb9e763dd07dbf98"
+    },
+    "blender-simulation": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-simulation/SKILL.md",
+      "computedHash": "469e05d516557bab1963741aec7f97a025b42cf06f6c9e63ad57cf4a269d8282"
+    },
+    "blender-stylized-npr": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-stylized-npr/SKILL.md",
+      "computedHash": "e1dee9f803af20915882443e5a4ca5f6ea39c98bae41b6d948f286a609ee5dfe"
+    },
+    "blender-texture-baking": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-texture-baking/SKILL.md",
+      "computedHash": "cb8ec6c51b2862a0691bcdd535e36a22863cbb78d40e6cd00c458e4205c6a9c1"
+    },
+    "blender-texturing": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-texturing/SKILL.md",
+      "computedHash": "63a4ba57474aecf97658c465c4098e6547a9545618ede31e0bf0a9882eed46da"
+    },
+    "blender-time-of-day": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-time-of-day/SKILL.md",
+      "computedHash": "3991646b0bc0b94ce599716abbe1a56cd89ea4efb9020ea075a3111b569cdfe2"
+    },
+    "blender-video-editing": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-video-editing/SKILL.md",
+      "computedHash": "7508b00ee62f4ced51aa188f71f85320708e8dc1bf430be8f46057130a153c32"
+    },
+    "blender-weather-fx": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-weather-fx/SKILL.md",
+      "computedHash": "0051fa3353047b0365bbf0b1fda6ca134513a4593c818f8e747fac5e5272d3bf"
+    },
+    "blender-workflow-recipes": {
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github",
+      "skillPath": "skills/blender-workflow-recipes/SKILL.md",
+      "computedHash": "150e908e555def7c027fec8c445a4e2ec2fed0499a75545c87af1e0271b5ea6c"
+    },
+    "camera-systems": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/disciplines/camera-systems/SKILL.md",
+      "computedHash": "72726a003042518badeee0d50ad7132fcf0f822dd62669616b204b5c70d752df"
+    },
+    "framework-to-capacitor": {
+      "source": "Cap-go/capgo-skills",
+      "sourceType": "github",
+      "skillPath": "skills/framework-to-capacitor/SKILL.md",
+      "computedHash": "d323be7726368f5919ca9881b21318242cd2023e52ef7be4338d82f885ad949e"
+    },
+    "game-audio-v2": {
+      "source": "diegosouzapw/awesome-omni-skills",
+      "sourceType": "github",
+      "skillPath": "skills/game-audio-v2/SKILL.md",
+      "computedHash": "38e6a4fca92508917e49132ad3da5a4e3ee48ca69d5c1518325aab260ad7b57d"
+    },
+    "game-docs": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/workflows/game-docs/SKILL.md",
+      "computedHash": "303e0c08738da0a4e32f753d2078da69ef6300da17601840b5c38b498037d5d4"
+    },
+    "game-feel": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/disciplines/game-feel/SKILL.md",
+      "computedHash": "7f58c3fc85b2cbd64d2a38fe6e08a4eb08774543db876370cdd3ebe5ec2672ce"
+    },
+    "game-playtest": {
+      "source": "openai/plugins",
+      "ref": "main",
+      "sourceType": "github",
+      "skillPath": "plugins/game-studio/skills/game-playtest/SKILL.md",
+      "computedHash": "e82b0f02e5e8fedca0ae96fe58b16c4028861e1700c4fa69f45a246df1ac5bf1"
+    },
+    "game-studio": {
+      "source": "openai/plugins",
+      "ref": "main",
+      "sourceType": "github",
+      "skillPath": "plugins/game-studio/skills/game-studio/SKILL.md",
+      "computedHash": "001f2df1e6f7dc94a1602e0fc6b141d787173baebef04a5bb0e77b4d084631c2"
+    },
+    "game-ui-frontend": {
+      "source": "openai/plugins",
+      "ref": "main",
+      "sourceType": "github",
+      "skillPath": "plugins/game-studio/skills/game-ui-frontend/SKILL.md",
+      "computedHash": "83f21277bfaa8427d7f0e67220885d6c04319c0b6cb1f7196186aaba293e8f88"
+    },
+    "game-ui-ux": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/disciplines/game-ui-ux/SKILL.md",
+      "computedHash": "8a8204f2726a24ab1f0d2ef09a4e19d519ef5dc978cd6249eaddf74500658ae2"
+    },
+    "gsap-core": {
+      "source": "greensock/gsap-skills",
+      "sourceType": "github",
+      "skillPath": "skills/gsap-core/SKILL.md",
+      "computedHash": "b891c9ed42d9319685250231085ebe21538f2c844613b277b9dd2b3ff529a542"
+    },
+    "gsap-frameworks": {
+      "source": "greensock/gsap-skills",
+      "sourceType": "github",
+      "skillPath": "skills/gsap-frameworks/SKILL.md",
+      "computedHash": "08b3917649997d53f94a9831b5db21afafafc89ee3a9a020d2471c69c336bdd6"
+    },
+    "gsap-performance": {
+      "source": "greensock/gsap-skills",
+      "sourceType": "github",
+      "skillPath": "skills/gsap-performance/SKILL.md",
+      "computedHash": "da73dbf11663abb1a880e1796367f84b19877db4a16186b36d1dce96fe0ce983"
+    },
+    "gsap-plugins": {
+      "source": "greensock/gsap-skills",
+      "sourceType": "github",
+      "skillPath": "skills/gsap-plugins/SKILL.md",
+      "computedHash": "50a320904c3053a1a7d01ea95235944814d18c0b5958f17e38046504aa6078a8"
+    },
+    "gsap-react": {
+      "source": "greensock/gsap-skills",
+      "sourceType": "github",
+      "skillPath": "skills/gsap-react/SKILL.md",
+      "computedHash": "255206fb6a4a079ad73b4a12e7c63197dc451a8549c7ac4e852b50ff74ef3bd6"
+    },
+    "gsap-scrolltrigger": {
+      "source": "greensock/gsap-skills",
+      "sourceType": "github",
+      "skillPath": "skills/gsap-scrolltrigger/SKILL.md",
+      "computedHash": "358dd3381c74fc4be8db5a94e0cd008bf0fa7c1ccd45999671b0d61b9d9ffd9b"
+    },
+    "gsap-timeline": {
+      "source": "greensock/gsap-skills",
+      "sourceType": "github",
+      "skillPath": "skills/gsap-timeline/SKILL.md",
+      "computedHash": "e7c07909bb427f74e1bda1ff716bd97ae166269382f7abbd649c0d1ba8f6e0ec"
+    },
+    "gsap-utils": {
+      "source": "greensock/gsap-skills",
+      "sourceType": "github",
+      "skillPath": "skills/gsap-utils/SKILL.md",
+      "computedHash": "72af4a036d417d6eaef7478eca2f28e760631fb78db822ba34a9c706797aab62"
+    },
+    "level-design": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/disciplines/level-design/SKILL.md",
+      "computedHash": "8352fab49149f557c60d6f93be81929f39327f1ccaa27fb5890d2a0467de26b4"
+    },
+    "phaser-2d-game": {
+      "source": "openai/plugins",
+      "ref": "main",
+      "sourceType": "github",
+      "skillPath": "plugins/game-studio/skills/phaser-2d-game/SKILL.md",
+      "computedHash": "72f0533e89b7dcc738afc6b720c8062641b24fa112c987034626ed68a4877a92"
+    },
+    "prototype-fast": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/workflows/prototype-fast/SKILL.md",
+      "computedHash": "f82b0a70bf2a75439825338f5e78531345e4b556d9349c384a4efe97261ffb11"
+    },
+    "pwa-expert": {
+      "source": "curiositech/some_claude_skills",
+      "sourceType": "github",
+      "skillPath": ".claude/skills/pwa-expert/SKILL.md",
+      "computedHash": "1e458723c34024a082e53588ab836633a5573ffb50cfb410828e2fb250fe4d6f"
+    },
+    "react-three-fiber-game": {
+      "source": "openai/plugins",
+      "ref": "main",
+      "sourceType": "github",
+      "skillPath": "plugins/game-studio/skills/react-three-fiber-game/SKILL.md",
+      "computedHash": "b9b30dcd9b8aeb7f9f59a3ef4726ad235c044cb2ada37b2f2886ca07f23bf88d"
+    },
+    "rive": {
+      "source": "rive-app/skills",
+      "sourceType": "github",
+      "skillPath": "skills/rive/SKILL.md",
+      "computedHash": "ad822906a637362813385569ba8e10f3857449d5a465a6eaa8bf7af608957a3b"
+    },
+    "safe-area-handling": {
+      "source": "Cap-go/capgo-skills",
+      "sourceType": "github",
+      "skillPath": "skills/safe-area-handling/SKILL.md",
+      "computedHash": "7ec364496e68373cf9e5d563358236d2dca0c4d92c543b4ed260aedda5731ebb"
+    },
+    "shader-programming": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/disciplines/shader-programming/SKILL.md",
+      "computedHash": "dd5d4f9bd3787c93154e5baaea0d20a769c8832984ab9c9a6b01fe40ad26524e"
+    },
+    "sound": {
+      "source": "langchain-ai/design-agent",
+      "sourceType": "github",
+      "skillPath": "skills/sound/SKILL.md",
+      "computedHash": "01a80821ad3722c99698ea823dfcb6485b8292b3db236a88d78875cd7e43159c"
+    },
+    "sprite-pipeline": {
+      "source": "openai/plugins",
+      "ref": "main",
+      "sourceType": "github",
+      "skillPath": "plugins/game-studio/skills/sprite-pipeline/SKILL.md",
+      "computedHash": "c2984a32190efb8e0bc6ce52197ffc4d95815cd3e2bf41049743aa54cb607436"
+    },
+    "three-webgl-game": {
+      "source": "openai/plugins",
+      "ref": "main",
+      "sourceType": "github",
+      "skillPath": "plugins/game-studio/skills/three-webgl-game/SKILL.md",
+      "computedHash": "028377f97e0fe1489f69e817e1323965aab85a1df9951f2972ae8d11db92ba12"
+    },
+    "threejs-gltf-loading": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/web-engines/threejs-gltf-loading/SKILL.md",
+      "computedHash": "14d60fb843f7407b82c779fa75ffe3b7bd2b65635d3d21f8ceb6b5cd8926934d"
+    },
+    "threejs-materials-lighting": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/web-engines/threejs-materials-lighting/SKILL.md",
+      "computedHash": "4f637e641135bcd048b7fd4e5de6087e6e3dd182a3e737fb6bf3994660f53f94"
+    },
+    "threejs-scene-setup": {
+      "source": "gamedev-skills/awesome-gamedev-agent-skills",
+      "sourceType": "github",
+      "skillPath": "skills/web-engines/threejs-scene-setup/SKILL.md",
+      "computedHash": "01b3dad28ff860bf6d140e9b709a8e34695e548d0f8a2029e509f93856c3609c"
+    },
+    "tripo-studio-mcp": {
+      "source": "Tripo-Developer/Tripo-Studio-MCP",
+      "sourceType": "github",
+      "skillPath": "skills/tripo-studio-mcp/SKILL.md",
+      "computedHash": "f28383e1312e6e50772987dd6004253285c78d6cd3c2cc79a1bf3bf784697a08"
+    },
+    "web-3d-asset-pipeline": {
+      "source": "openai/plugins",
+      "ref": "main",
+      "sourceType": "github",
+      "skillPath": "plugins/game-studio/skills/web-3d-asset-pipeline/SKILL.md",
+      "computedHash": "e50f34e55283e8820e29b1ee16fd2c3a613ba2e9b918d8b7377c6ee228300447"
+    },
+    "web-game-foundations": {
+      "source": "openai/plugins",
+      "ref": "main",
+      "sourceType": "github",
+      "skillPath": "plugins/game-studio/skills/web-game-foundations/SKILL.md",
+      "computedHash": "63201cc2c61801812d764767cce943f8dfc1a00d6483c0ad170c378382042654"
+    },
+    "webapp-to-capacitor": {
+      "source": "Cap-go/capgo-skills",
+      "sourceType": "github",
+      "skillPath": "skills/webapp-to-capacitor/SKILL.md",
+      "computedHash": "834cb62512094e70fdb2dd1a02fe799ee42cd9b47dcfcb7f0c1c382b6fda62e8"
+    }
+  }
+}

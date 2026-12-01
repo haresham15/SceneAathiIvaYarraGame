@@ -1,0 +1,104 @@
+:root {
+  /* Primitive OKLCH + Exact Art Bible Colors */
+  --color-cyan-electric: oklch(0.87 0.16 196);
+  --color-yellow-acid: oklch(0.95 0.21 106);
+  --color-magenta-hot: oklch(0.66 0.29 343);
+  --color-pink-arcade: oklch(0.66 0.25 358);
+  --color-purple-deep: oklch(0.32 0.17 302);
+  --color-purple-synth: oklch(0.45 0.25 304);
+  --color-purple-shadow: oklch(0.21 0.11 304);
+  --color-crimson-hero: oklch(0.56 0.22 27);
+  --color-lime-neon: oklch(0.87 0.28 142);
+  --color-ink-black: oklch(0.14 0.03 296);
+  --color-pure-white: oklch(1 0 0);
+  --color-stealth-slate: oklch(0.21 0.01 260);
+
+  /* Semantic Aliases */
+  --bg-void: var(--color-purple-shadow);
+  --bg-panel: var(--color-purple-deep);
+  --bg-stealth: var(--color-stealth-slate);
+  --border-ink: var(--color-ink-black);
+  --border-frame: var(--color-cyan-electric);
+  --accent-primary: var(--color-yellow-acid);
+  --accent-intel: var(--color-cyan-electric);
+  --accent-arcade: var(--color-pink-arcade);
+  --danger-heart: var(--color-crimson-hero);
+  --text-primary: var(--color-pure-white);
+  --text-highlight: var(--color-yellow-acid);
+
+  /* Fonts */
+  --font-display: 'Press Start 2P', 'Courier New', monospace;
+  --font-pixel-ui: 'Silkscreen', 'Press Start 2P', monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--bg-void);
+  color: var(--text-primary);
+  font-family: var(--font-pixel-ui);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: none;
+}
+
+.pixel-canvas {
+  image-rendering: -moz-crisp-edges;
+  image-rendering: crisp-edges;
+  image-rendering: pixelated;
+  display: block;
+}
+
+.safe-area-hud {
+  padding-top: max(8px, env(safe-area-inset-top));
+  padding-right: max(10px, env(safe-area-inset-right));
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+  padding-left: max(10px, env(safe-area-inset-left));
+}
+
+.arcade-btn-3d {
+  font-family: var(--font-display);
+  border: 2px solid var(--border-ink);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.55),
+    0 4px 0 var(--border-ink),
+    0 0 0 2px var(--text-primary);
+  transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  cursor: pointer;
+}
+
+.arcade-btn-3d:active {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.4),
+    0 1px 0 var(--border-ink),
+    0 0 0 2px var(--text-primary);
+}
+
+.arcade-btn-3d:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--accent-intel);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arcade-btn-3d,
+  .motion-animated {
+    animation: none !important;
+    transition: none !important;
+  }
+}

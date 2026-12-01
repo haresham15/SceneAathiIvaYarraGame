@@ -1,0 +1,27 @@
+{
+  "auto-format-and-check": {
+    "enabled": true,
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "npx prettier --write --ignore-unknown .",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  },
+  "final-diff-gate": {
+    "enabled": true,
+    "Stop": [
+      {
+        "type": "command",
+        "command": "git diff --stat",
+        "timeout": 10
+      }
+    ]
+  }
+}

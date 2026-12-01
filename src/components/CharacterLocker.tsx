@@ -1,0 +1,902 @@
+import { useEffect, useRef, useState } from 'react';
+import type { GameAssetAtlas } from '../art/AtlasBaker';
+import { PALETTE } from '../art/Palette';
+import { getDailySceneUtcInfo } from '../storage/Persistence';
+import { useGameStore } from '../state/useGameStore';
+import type { CharacterId, GameMode } from '../types/game';
+import { PixelSpriteCanvas } from './PixelSpriteImg';
+
+interface CharacterLockerProps {
+  atlas: GameAssetAtlas | null;
+  onSelectCharacter: (char: CharacterId) => void;
+  onAttemptPassword: (password: string, playerTag: string) => boolean;
+  onStartMode: (mode: GameMode) => void;
+  onBackToTitle: () => void;
+  onOpenDrawer: (drawer: 'MISSIONS' | 'OPTIONS' | 'LEADERBOARD' | 'CONTROLS') => void;
+  onUserGesture: () => void;
+}
+
+export function CharacterLocker({
+  atlas,
+  onSelectCharacter,
+  onAttemptPassword,
+  onStartMode,
+  onBackToTitle,
+  onOpenDrawer,
+  onUserGesture,
+}: CharacterLockerProps) {
+  const hud = useGameStore((s) => s.hud);
+  const profile = useGameStore((s) => s.profile);
+  const turntableAngle = useGameStore((s) => s.turntableAngle);
+  const setTurntableAngle = useGameStore((s) => s.setTurntableAngle);
+  const passwordError = useGameStore((s) => s.passwordError);
+  const setPasswordError = useGameStore((s) => s.setPasswordError);
+  const setPhase = useGameStore((s) => s.setPhase);
+
+  const [previewChar, setPreviewChar] = useState<CharacterId>(profile.selectedCharacter);
+  const [bannerActive, setBannerActive] = useState(false);
+  const [passwordInput, setPasswordInput] = useState('');
+  const [tagInput, setTagInput] = useState(profile.playerTag);
+  const passwordInputRef = useRef<HTMLInputElement | null>(null);
+  const dragStartXRef = useRef<number | null>(null);
+
+  const isLocker = hud.phase === 'CHAR_LOCKER';
+  const isPasswordModal = hud.phase === 'PASSWORD_MODAL';
+  const isModeSelect = hud.phase === 'MODE_SELECT';
+
+  useEffect(() => {
+    setPreviewChar(profile.selectedCharacter);
+  }, [profile.selectedCharacter]);
+
+  useEffect(() => {
+    if (isPasswordModal) {
+      setPasswordError(null);
+      setTimeout(() => passwordInputRef.current?.focus(), 20);
+    }
+  }, [isPasswordModal, setPasswordError]);
+
+  useEffect(() => {
+    if (!isPasswordModal) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPhase('CHAR_LOCKER');
+      }
+    };
+    window.addEventListener('keydown', onEsc);
+    return () => window.removeEventListener('keydown', onEsc);
+  }, [isPasswordModal, setPhase]);
+
+  if (!isLocker && !isPasswordModal && !isModeSelect) return null;
+
+  const mayaUnlocked = profile.unlocks.mayaUnlocked;
+  const activeSpriteSet = atlas?.sprites[previewChar];
+  const turntableFrame = activeSpriteSet?.turntable[turntableAngle];
+  const dailyInfo = getDailySceneUtcInfo();
+
+  const handleCycleCharacter = (dir: -1 | 1) => {
+    onUserGesture();
+    const next: CharacterId = previewChar === 'INBARAJ' ? 'MAYA' : 'INBARAJ';
+    setPreviewChar(next);
+    setTurntableAngle(turntableAngle + dir);
+    setBannerActive(true);
+    setTimeout(() => setBannerActive(false), 320);
+    if (next === 'INBARAJ' || mayaUnlocked) {
+      onSelectCharacter(next);
+    }
+  };
+
+  const displayScoreDigits = String(
+    Math.max(100000, profile.bestEndlessScore, profile.bestTakedownScore),
+  ).padStart(6, '0');
+
+  return (
+    <section
+      aria-label="Character Select Locker and Mode Selection"
+      className="safe-area-hud"
+      style={{
+        position: 'relative',
+        width: '100%',
+        height: '100%',
+        overflow: 'hidden',
+        background: `conic-gradient(from 15deg at 50% 50%, ${PALETTE.SYNTH_PURPLE} 0deg 45deg, ${PALETTE.HOT_MAGENTA} 45deg 90deg, ${PALETTE.ELECTRIC_CYAN} 90deg 115deg, ${PALETTE.NEON_LIME} 115deg 130deg, ${PALETTE.DEEP_PURPLE} 130deg 210deg, ${PALETTE.HOT_MAGENTA} 210deg 275deg, ${PALETTE.ELECTRIC_CYAN} 275deg 310deg, ${PALETTE.SYNTH_PURPLE} 310deg 360deg)`,
+        display: 'grid',
+        gridTemplateRows: 'auto 1fr auto',
+      }}
+    >
+      {/* Ben-Day Halftone Pattern Overlay */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          backgroundImage: `radial-gradient(${PALETTE.INK_BLACK} 1.5px, transparent 1.5px)`,
+          backgroundSize: '8px 8px',
+          opacity: 0.24,
+          pointerEvents: 'none',
+        }}
+      />
+
+      {/* Inverted Striped Acid-Yellow Triangle Backdrop (Ref 03) */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          inset: '14% 6% 10%',
+          background: `repeating-linear-gradient(180deg, ${PALETTE.ACID_YELLOW} 0 18px, rgba(255, 238, 0, 0.82) 18px 22px, transparent 22px 24px)`,
+          clipPath: 'polygon(0% 0%, 100% 0%, 50% 100%)',
+          pointerEvents: 'none',
+        }}
+      />
+
+      {/* Top Persistent Arcade HUD Bar (6 Hearts + 5-Bar Stamina + SIGN IN / EXIT / LEVEL UP) */}
+      <header
+        style={{
+          position: 'relative',
+          zIndex: 2,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '8px',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          {/* 6 Crimson Pixel Hearts */}
+          <div style={{ display: 'flex', gap: '3px' }} aria-label="6 Hearts">
+            {atlas &&
+              Array.from({ length: 6 }).map((_, i) => (
+                <PixelSpriteCanvas key={i} source={atlas.hudIcons.heartFull} scale={1.5} />
+              ))}
+          </div>
+
+          {/* Gold Coin + 5-Segment Stamina Bar */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            {atlas && <PixelSpriteCanvas source={atlas.hudIcons.coinDigitZero} scale={1.5} />}
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(5, 14px)',
+                gap: '2px',
+                padding: '2px',
+                backgroundColor: PALETTE.INK_BLACK,
+                border: `2px solid ${PALETTE.PURE_WHITE}`,
+              }}
+            >
+              {Array.from({ length: 5 }).map((_, i) => (
+                <span
+                  key={i}
+                  style={{
+                    height: '12px',
+                    backgroundColor: PALETTE.GOLD_COIN,
+                    boxShadow: `inset 0 2px 0 ${PALETTE.ACID_YELLOW}`,
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Right Top Pills: SIGN IN (Password/Tag) + EXIT + LEVEL UP */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button
+            type="button"
+            onClick={() => {
+              onUserGesture();
+              setPhase('PASSWORD_MODAL');
+            }}
+            className="arcade-btn-3d"
+            style={{
+              backgroundColor: PALETTE.GOLD_COIN,
+              color: PALETTE.INK_BLACK,
+              padding: '8px 12px',
+              minHeight: '44px',
+              borderRadius: '8px',
+              fontSize: '10px',
+            }}
+          >
+            SIGN IN
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onUserGesture();
+              onBackToTitle();
+            }}
+            className="arcade-btn-3d"
+            style={{
+              backgroundColor: PALETTE.HERO_CRIMSON,
+              color: PALETTE.PURE_WHITE,
+              padding: '8px 12px',
+              minHeight: '44px',
+              borderRadius: '8px',
+              fontSize: '10px',
+            }}
+          >
+            EXIT
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onUserGesture();
+              onOpenDrawer('MISSIONS');
+            }}
+            className="arcade-btn-3d"
+            style={{
+              backgroundColor: PALETTE.ACID_YELLOW,
+              color: PALETTE.INK_BLACK,
+              padding: '6px 10px',
+              minHeight: '44px',
+              fontSize: '9px',
+              lineHeight: 1.2,
+            }}
+          >
+            LEVEL UP {profile.permanentMultiplier}X
+          </button>
+        </div>
+      </header>
+
+      {/* Main Locker Body: Left Rail (PLAY/PAUSE/OPTIONS) + Center Turntable + Right Lightning */}
+      <div
+        style={{
+          position: 'relative',
+          zIndex: 2,
+          display: 'grid',
+          gridTemplateColumns: 'auto 1fr auto',
+          alignItems: 'center',
+          gap: '8px',
+        }}
+      >
+        {/* Left Action Rail (Ref 03) */}
+        <nav
+          aria-label="Locker Menu"
+          style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}
+        >
+          <button
+            type="button"
+            onClick={() => {
+              onUserGesture();
+              if (previewChar === 'MAYA' && !mayaUnlocked) {
+                setPhase('PASSWORD_MODAL');
+                return;
+              }
+              setPhase('MODE_SELECT');
+            }}
+            className="arcade-btn-3d"
+            style={{
+              backgroundColor: PALETTE.SILVER_LIGHT,
+              color: PALETTE.INK_BLACK,
+              padding: '10px 14px',
+              minHeight: '44px',
+              fontSize: '11px',
+            }}
+          >
+            PLAY
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onUserGesture();
+              onOpenDrawer('MISSIONS');
+            }}
+            className="arcade-btn-3d"
+            style={{
+              backgroundColor: PALETTE.SILVER_LIGHT,
+              color: PALETTE.INK_BLACK,
+              padding: '10px 14px',
+              minHeight: '44px',
+              fontSize: '11px',
+            }}
+          >
+            PAUSE
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onUserGesture();
+              onOpenDrawer('OPTIONS');
+            }}
+            className="arcade-btn-3d"
+            style={{
+              backgroundColor: PALETTE.SILVER_LIGHT,
+              color: PALETTE.INK_BLACK,
+              padding: '10px 14px',
+              minHeight: '44px',
+              fontSize: '11px',
+            }}
+          >
+            OPTIONS
+          </button>
+        </nav>
+
+        {/* Center Character Stage (THE ONE / INBARAJ or MAYA + Turntable Sprite) */}
+        <div
+          style={{
+            position: 'relative',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '8px',
+          }}
+        >
+          {bannerActive && (
+            <div
+              role="status"
+              style={{
+                position: 'absolute',
+                top: '-8px',
+                backgroundColor: PALETTE.ACID_YELLOW,
+                color: PALETTE.INK_BLACK,
+                border: `2px solid ${PALETTE.INK_BLACK}`,
+                padding: '4px 10px',
+                fontFamily: 'var(--font-display)',
+                fontSize: '10px',
+                boxShadow: `3px 0 0 ${PALETTE.ELECTRIC_CYAN}, -3px 0 0 ${PALETTE.HOT_MAGENTA}`,
+              }}
+            >
+              PLAYER CHANGE
+            </div>
+          )}
+
+          <div
+            style={{
+              fontFamily: 'var(--font-display)',
+              fontSize: 'clamp(12px, 1.8vw, 18px)',
+              color: '#6E1B2A',
+              letterSpacing: '0.28em',
+            }}
+          >
+            THE ONE
+          </div>
+
+          {/* 3D Purple-to-White Beveled Nameplate + <- -> Switchers */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+            <button
+              type="button"
+              onClick={() => handleCycleCharacter(-1)}
+              aria-label="Previous Character"
+              className="arcade-btn-3d"
+              style={{
+                backgroundColor: PALETTE.PURE_WHITE,
+                color: PALETTE.INK_BLACK,
+                minWidth: '44px',
+                minHeight: '44px',
+                fontSize: '14px',
+              }}
+            >
+              &lt;-
+            </button>
+
+            <h2
+              style={{
+                margin: 0,
+                fontFamily: 'var(--font-display)',
+                fontSize: 'clamp(22px, 4.4vw, 46px)',
+                letterSpacing: '0.06em',
+                background: `linear-gradient(180deg, ${PALETTE.SYNTH_PURPLE} 0%, ${PALETTE.PURE_WHITE} 72%)`,
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+                filter: `drop-shadow(0 4px 0 ${PALETTE.INK_BLACK})`,
+              }}
+            >
+              {previewChar}
+            </h2>
+
+            <button
+              type="button"
+              onClick={() => handleCycleCharacter(1)}
+              aria-label="Next Character"
+              className="arcade-btn-3d"
+              style={{
+                backgroundColor: PALETTE.PURE_WHITE,
+                color: PALETTE.INK_BLACK,
+                minWidth: '44px',
+                minHeight: '44px',
+                fontSize: '14px',
+              }}
+            >
+              -&gt;
+            </button>
+          </div>
+
+          {/* Interactive 360 Turntable Canvas */}
+          <div
+            onPointerDown={(e) => {
+              dragStartXRef.current = e.clientX;
+            }}
+            onPointerMove={(e) => {
+              if (dragStartXRef.current === null) return;
+              const dx = e.clientX - dragStartXRef.current;
+              if (Math.abs(dx) >= 20) {
+                setTurntableAngle(turntableAngle + (dx > 0 ? 1 : -1));
+                dragStartXRef.current = e.clientX;
+              }
+            }}
+            onPointerUp={() => {
+              dragStartXRef.current = null;
+            }}
+            onClick={() => {
+              onUserGesture();
+              setTurntableAngle(turntableAngle + 1);
+            }}
+            title="Click or drag to rotate 360 turntable"
+            style={{
+              position: 'relative',
+              cursor: 'grab',
+              padding: '8px 20px',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+            }}
+          >
+            {turntableFrame && (
+              <div
+                style={{
+                  filter:
+                    previewChar === 'MAYA' && !mayaUnlocked
+                      ? 'brightness(0.28) contrast(1.4)'
+                      : 'none',
+                }}
+              >
+                <PixelSpriteCanvas
+                  source={turntableFrame}
+                  scale={3.4}
+                  alt={`${previewChar} 360 Turntable Sprite`}
+                />
+              </div>
+            )}
+            <div
+              aria-hidden="true"
+              style={{
+                width: '120px',
+                height: '18px',
+                borderRadius: '50%',
+                backgroundColor: 'rgba(42, 8, 69, 0.7)',
+                marginTop: '-10px',
+              }}
+            />
+          </div>
+
+          {/* Unlock Banner or Direct Launch CTA */}
+          {previewChar === 'MAYA' && !mayaUnlocked ? (
+            <button
+              type="button"
+              onClick={() => {
+                onUserGesture();
+                setPhase('PASSWORD_MODAL');
+              }}
+              className="arcade-btn-3d"
+              style={{
+                backgroundColor: PALETTE.DEEP_PURPLE,
+                color: PALETTE.ACID_YELLOW,
+                padding: '10px 14px',
+                minHeight: '44px',
+                fontSize: '10px',
+              }}
+            >
+              LOCKED — ENTER PASSWORD OR CLEAR WAVE 1
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                onUserGesture();
+                onSelectCharacter(previewChar);
+                setPhase('MODE_SELECT');
+              }}
+              className="arcade-btn-3d"
+              style={{
+                backgroundColor: PALETTE.ARCADE_PINK,
+                color: PALETTE.PURE_WHITE,
+                padding: '10px 18px',
+                minHeight: '44px',
+                fontSize: '12px',
+              }}
+            >
+              SELECT MODE &amp; CHASE
+            </button>
+          )}
+        </div>
+
+        {/* Right Side Lightning Bolt (Ref 03) */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          {atlas && (
+            <PixelSpriteCanvas source={atlas.hudIcons.lightningBolt} scale={2.0} />
+          )}
+        </div>
+      </div>
+
+      {/* Bottom Row: Cyan 4-Way D-Pad + Silver O / □ Buttons (left) & Golden 100000! + Red Diamonds (right) */}
+      <footer
+        style={{
+          position: 'relative',
+          zIndex: 2,
+          display: 'flex',
+          alignItems: 'flex-end',
+          justifyContent: 'space-between',
+          gap: '12px',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+          {/* Interactive Cyan 4-Way D-Pad */}
+          {atlas && (
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: '32px 32px 32px',
+                gridTemplateRows: '32px 32px 32px',
+                alignItems: 'center',
+                justifyItems: 'center',
+              }}
+            >
+              <span />
+              <button
+                type="button"
+                aria-label="Turn Sprite Forward"
+                onClick={() => setTurntableAngle(0)}
+                style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}
+              >
+                <PixelSpriteCanvas source={atlas.hudIcons.dpadArrows.UP.normal} scale={1.5} />
+              </button>
+              <span />
+              <button
+                type="button"
+                aria-label="Rotate Left"
+                onClick={() => setTurntableAngle(turntableAngle - 1)}
+                style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}
+              >
+                <PixelSpriteCanvas source={atlas.hudIcons.dpadArrows.LEFT.normal} scale={1.5} />
+              </button>
+              <span />
+              <button
+                type="button"
+                aria-label="Rotate Right"
+                onClick={() => setTurntableAngle(turntableAngle + 1)}
+                style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}
+              >
+                <PixelSpriteCanvas source={atlas.hudIcons.dpadArrows.RIGHT.normal} scale={1.5} />
+              </button>
+              <span />
+              <button
+                type="button"
+                aria-label="Turn Sprite Back"
+                onClick={() => setTurntableAngle(4)}
+                style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}
+              >
+                <PixelSpriteCanvas source={atlas.hudIcons.dpadArrows.DOWN.normal} scale={1.5} />
+              </button>
+              <span />
+            </div>
+          )}
+
+          {/* Diagonal Silver O & □ Buttons (Ref 03) */}
+          {atlas && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              <button
+                type="button"
+                onClick={() => handleCycleCharacter(-1)}
+                aria-label="Switch Character O"
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                  transform: 'translateX(-12px)',
+                }}
+              >
+                <PixelSpriteCanvas source={atlas.hudIcons.silverButtonO} scale={1.7} />
+              </button>
+              <button
+                type="button"
+                onClick={() => handleCycleCharacter(1)}
+                aria-label="Switch Character Square"
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                  transform: 'translateX(10px)',
+                }}
+              >
+                <PixelSpriteCanvas source={atlas.hudIcons.silverButtonSquare} scale={1.7} />
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Bottom-Right: Golden 100000! (coin replacing 4th zero) + Red-Magenta Diamond Chevrons */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <div
+            aria-label={`Best Score ${displayScoreDigits}`}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '2px',
+              fontFamily: 'var(--font-display)',
+              fontSize: 'clamp(14px, 2vw, 20px)',
+              color: PALETTE.ACID_YELLOW,
+              textShadow: `2px 2px 0 ${PALETTE.INK_BLACK}`,
+            }}
+          >
+            <span>{displayScoreDigits.slice(0, 3)}</span>
+            {atlas ? (
+              <PixelSpriteCanvas source={atlas.hudIcons.coinDigitZero} scale={1.4} />
+            ) : (
+              <span>0</span>
+            )}
+            <span>{displayScoreDigits.slice(4)}!</span>
+          </div>
+          {atlas && <PixelSpriteCanvas source={atlas.hudIcons.redDiamondPair} scale={2.1} />}
+        </div>
+      </footer>
+
+      {/* Secret Password & Player Tag Modal (NAZRIYA NAZIM -> MAYA UNLOCKED) */}
+      {isPasswordModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="password-modal-title"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 40,
+            backgroundColor: 'rgba(13, 10, 20, 0.84)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+          }}
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              onUserGesture();
+              const ok = onAttemptPassword(passwordInput, tagInput);
+              if (ok) {
+                setPasswordInput('');
+              }
+            }}
+            style={{
+              width: 'min(440px, 100%)',
+              backgroundColor: PALETTE.DEEP_PURPLE,
+              border: `3px solid ${PALETTE.ELECTRIC_CYAN}`,
+              boxShadow: `0 8px 0 ${PALETTE.INK_BLACK}`,
+              padding: '20px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '14px',
+            }}
+          >
+            <h3
+              id="password-modal-title"
+              style={{
+                margin: 0,
+                fontFamily: 'var(--font-display)',
+                fontSize: '14px',
+                color: PALETTE.ACID_YELLOW,
+              }}
+            >
+              ENTER PASSWORD TO UNLOCK
+            </h3>
+
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '11px' }}>
+              <span>PLAYER TAG (LEADERBOARD NAME)</span>
+              <input
+                type="text"
+                maxLength={14}
+                value={tagInput}
+                onChange={(e) => setTagInput(e.target.value.toUpperCase())}
+                style={{
+                  padding: '10px',
+                  backgroundColor: PALETTE.DARK_PURPLE,
+                  color: PALETTE.PURE_WHITE,
+                  border: `2px solid ${PALETTE.ELECTRIC_CYAN}`,
+                  fontFamily: 'var(--font-display)',
+                  fontSize: '12px',
+                  minHeight: '44px',
+                }}
+              />
+            </label>
+
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '11px' }}>
+              <span>SECRET PASSWORD (UNLOCKS PLAYABLE MAYA)</span>
+              <input
+                ref={passwordInputRef}
+                type="text"
+                value={passwordInput}
+                placeholder="Type secret password..."
+                onChange={(e) => setPasswordInput(e.target.value)}
+                style={{
+                  padding: '10px',
+                  backgroundColor: PALETTE.DARK_PURPLE,
+                  color: PALETTE.ACID_YELLOW,
+                  border: `2px solid ${PALETTE.HOT_MAGENTA}`,
+                  fontFamily: 'var(--font-display)',
+                  fontSize: '12px',
+                  minHeight: '44px',
+                }}
+              />
+            </label>
+
+            {passwordError && (
+              <div role="alert" style={{ color: PALETTE.ARCADE_PINK, fontSize: '11px' }}>
+                {passwordError}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                onClick={() => setPhase('CHAR_LOCKER')}
+                className="arcade-btn-3d"
+                style={{
+                  backgroundColor: PALETTE.DARK_PURPLE,
+                  color: PALETTE.PURE_WHITE,
+                  padding: '10px 14px',
+                  minHeight: '44px',
+                  fontSize: '11px',
+                }}
+              >
+                CANCEL
+              </button>
+              <button
+                type="submit"
+                className="arcade-btn-3d"
+                style={{
+                  backgroundColor: PALETTE.ARCADE_PINK,
+                  color: PALETTE.PURE_WHITE,
+                  padding: '10px 16px',
+                  minHeight: '44px',
+                  fontSize: '11px',
+                }}
+              >
+                UNLOCK
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* MODE SELECT Overlay */}
+      {isModeSelect && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mode-select-title"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 40,
+            backgroundColor: 'rgba(13, 10, 20, 0.86)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+          }}
+        >
+          <div
+            style={{
+              width: 'min(760px, 100%)',
+              backgroundColor: PALETTE.DARK_PURPLE,
+              border: `3px solid ${PALETTE.ELECTRIC_CYAN}`,
+              padding: '20px',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '14px',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h3
+                id="mode-select-title"
+                style={{
+                  margin: 0,
+                  fontFamily: 'var(--font-display)',
+                  fontSize: 'clamp(13px, 2vw, 18px)',
+                  color: PALETTE.ACID_YELLOW,
+                }}
+              >
+                SELECT PURSUIT MODE ({previewChar})
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPhase('CHAR_LOCKER')}
+                className="arcade-btn-3d"
+                style={{
+                  backgroundColor: PALETTE.HERO_CRIMSON,
+                  color: PALETTE.PURE_WHITE,
+                  padding: '8px 12px',
+                  minHeight: '44px',
+                  fontSize: '10px',
+                }}
+              >
+                BACK
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+                gap: '12px',
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  onUserGesture();
+                  onStartMode('TAKEDOWN_SPEEDRUN');
+                }}
+                className="arcade-btn-3d"
+                style={{
+                  backgroundColor: PALETTE.DEEP_PURPLE,
+                  color: PALETTE.PURE_WHITE,
+                  padding: '14px',
+                  textAlign: 'left',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                }}
+              >
+                <span style={{ color: PALETTE.ACID_YELLOW, fontSize: '12px' }}>
+                  1. TAKEDOWN SPEEDRUN
+                </span>
+                <span style={{ fontFamily: 'var(--font-pixel-ui)', fontSize: '12px', lineHeight: 1.4 }}>
+                  Catch Easwaran across 150m, hit the Aathiram beat drop, and chase S+ THE ONE rank.
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  onUserGesture();
+                  onStartMode('ENDLESS_PURSUIT');
+                }}
+                className="arcade-btn-3d"
+                style={{
+                  backgroundColor: PALETTE.ARCADE_PINK_SHADOW,
+                  color: PALETTE.PURE_WHITE,
+                  padding: '14px',
+                  textAlign: 'left',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                }}
+              >
+                <span style={{ color: PALETTE.ELECTRIC_CYAN, fontSize: '12px' }}>
+                  2. ENDLESS PURSUIT
+                </span>
+                <span style={{ fontFamily: 'var(--font-pixel-ui)', fontSize: '12px', lineHeight: 1.4 }}>
+                  Wave 2, 3, 4... forever! Remixing bazaar modifiers, speed ramps (+8%/wave) &amp; {profile.permanentMultiplier}x multiplier.
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  onUserGesture();
+                  onStartMode('DAILY_SCENE');
+                }}
+                className="arcade-btn-3d"
+                style={{
+                  backgroundColor: '#1E334F',
+                  color: PALETTE.PURE_WHITE,
+                  padding: '14px',
+                  textAlign: 'left',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                }}
+              >
+                <span style={{ color: PALETTE.NEON_LIME, fontSize: '12px' }}>
+                  3. DAILY SCENE ({dailyInfo.seed})
+                </span>
+                <span style={{ fontFamily: 'var(--font-pixel-ui)', fontSize: '12px', lineHeight: 1.4 }}>
+                  Global UTC daily seed. Streak: {profile.dailyStreak}d{' '}
+                  {profile.dailyAttemptsToday === 0 ? '· FIRST-ATTEMPT CROWN OPEN' : '· PRACTICE RETRY'}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

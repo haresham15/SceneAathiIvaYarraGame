@@ -1,0 +1,50 @@
+# Dependencies & package caches
+node_modules/
+.pnpm-store/
+.yarn/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Build & framework outputs
+dist/
+build/
+out/
+.next/
+.nuxt/
+.svelte-kit/
+.turbo/
+.vercel/
+coverage/
+*.tsbuildinfo
+
+# Go binaries & vendor
+vendor/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Lockfiles & generated noise
+package-lock.json
+pnpm-lock.yaml
+yarn.lock
+uv.lock
+poetry.lock
+Cargo.lock
+go.sum
+*.min.js
+*.min.css
+*.map
+
+# Large static/data/media assets
+*.sqlite
+*.db
+*.parquet
+*.csv
+*.zip
+*.tar.gz

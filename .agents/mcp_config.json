@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "chrome-devtools": {
+      "command": "npx",
+      "args": ["-y", "chrome-devtools-mcp@latest"]
+    },
+    "elevenlabs": {
+      "url": "https://api.elevenlabs.io/v1/mcp"
+    },
+    "recraft": {
+      "url": "https://mcp.recraft.ai/mcp"
+    },
+    "mobile-mcp": {
+      "command": "npx",
+      "args": ["-y", "@mobilenext/mobile-mcp@latest"]
+    },
+    "spline": {
+      "url": "https://mcp.spline.design/mcp"
+    }
+  }
+}
