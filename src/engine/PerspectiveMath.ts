@@ -4,6 +4,7 @@ import type {
   PerspectiveConfig,
   PlayerState,
 } from "../types/game";
+import { projectCurveOffset } from "./CurveMath";
 
 export const LANDSCAPE_PERSPECTIVE: PerspectiveConfig = {
   orientation: "LANDSCAPE",
@@ -59,11 +60,25 @@ export function projectPoint(
   z: number,
   cfg: PerspectiveConfig,
   out: ProjectedPoint,
+  curveFactor = 0,
+  hillFactor = 0,
+  focalScale = 1,
 ): ProjectedPoint {
   const depth = Math.max(0.1, z + cfg.zOffset);
-  const scale = cfg.focalLength / depth;
+  const scale = (cfg.focalLength * focalScale) / depth;
   out.screenX = cfg.vpX + (worldX - cfg.camX) * scale;
   out.screenY = cfg.horizonY + (cfg.camY - worldY) * scale;
+  if (curveFactor !== 0 || hillFactor !== 0) {
+    const off = projectCurveOffset(
+      z,
+      curveFactor,
+      hillFactor,
+      cfg.width,
+      cfg.height,
+    );
+    out.screenX += off.dx;
+    out.screenY += off.dy;
+  }
   out.scale = scale;
   return out;
 }

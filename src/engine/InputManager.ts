@@ -9,6 +9,7 @@ interface ActivePointer {
   startX: number;
   startY: number;
   handled: boolean;
+  clashSwipeHandled?: boolean;
 }
 
 const SWIPE_THRESHOLD_PX = 22;
@@ -36,6 +37,7 @@ function isActiveGameplayPhase(phase: GamePhase): boolean {
     phase === "CHASE_3D" ||
     phase === "CLASH_2D" ||
     phase === "AATHIRAM_CLIMAX" ||
+    phase === "BONUS_2D" ||
     phase === "RESUME_COUNTDOWN"
   );
 }
@@ -100,6 +102,12 @@ function mapKeyboardAction(
   if (isSpace || isEnter) {
     if (phase === "CLASH_2D") {
       return "CLASH_TAP";
+    }
+    if (phase === "AATHIRAM_CLIMAX") {
+      return "AATHIRAM_DROP";
+    }
+    if (phase === "BONUS_2D") {
+      return isSpace ? "JUMP" : "CLASH_TAP";
     }
     if (phase === "CHASE_3D" && isSpace) {
       return "JUMP";
@@ -195,7 +203,13 @@ export class InputManager {
       };
       pointers.set(event.pointerId, entry);
 
-      if (phase === "CLASH_2D") {
+      if (phase === "AATHIRAM_CLIMAX") {
+        entry.handled = true;
+        onAction("AATHIRAM_DROP", "TAP");
+      } else if (phase === "BONUS_2D") {
+        entry.handled = true;
+        onAction("CLASH_TAP", "TAP");
+      } else if (phase === "CLASH_2D") {
         if (
           event.pointerType === "mouse" ||
           isInLowerClashRegion(event.clientY) ||
@@ -209,17 +223,34 @@ export class InputManager {
 
     const handlePointerMove = (event: PointerEvent): void => {
       const entry = pointers.get(event.pointerId);
-      if (!entry || entry.handled) return;
+      if (!entry) return;
 
+      const phase = getPhase();
       const dx = event.clientX - entry.startX;
       const dy = event.clientY - entry.startY;
       const swipeAction = classifySwipeDelta(dx, dy, SWIPE_THRESHOLD_PX);
       if (swipeAction === null) return;
 
+      if (phase === "CLASH_2D" && !entry.clashSwipeHandled) {
+        if (swipeAction === "LEFT" || swipeAction === "SLIDE") {
+          entry.clashSwipeHandled = true;
+          onAction(swipeAction, "SWIPE");
+        }
+        return;
+      }
+
+      if (phase === "BONUS_2D" && !entry.clashSwipeHandled) {
+        entry.clashSwipeHandled = true;
+        onAction(swipeAction === "JUMP" ? "JUMP" : "CLASH_TAP", "SWIPE");
+        return;
+      }
+
+      if (entry.handled) return;
+
       entry.handled = true;
       lastCleanTapMs = -Infinity;
 
-      if (getPhase() === "CHASE_3D") {
+      if (phase === "CHASE_3D") {
         onAction(swipeAction, "SWIPE");
       }
     };

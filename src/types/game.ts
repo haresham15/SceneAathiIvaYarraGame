@@ -1,3 +1,9 @@
+import type { BonusStageState } from "../engine/BonusStage2D";
+import type { ClashCounterState } from "../engine/ClashCounter";
+import type { DoubleSyncChain } from "../engine/DoubleSyncChain";
+import type { TutorialState } from "../engine/TutorialDirector";
+import type { GhostReplay, WaveThemeId } from "./v2";
+
 // Canonical immutable TypeScript contracts for SCENE: Pursuit of Easwaran
 
 export type GamePhase =
@@ -11,6 +17,7 @@ export type GamePhase =
   | "CHASE_3D"
   | "AATHIRAM_CLIMAX"
   | "CLASH_2D"
+  | "BONUS_2D"
   | "PAUSED"
   | "RESUME_COUNTDOWN"
   | "BOSS_STEALTH"
@@ -118,6 +125,7 @@ export type InputAction =
   | "SLIDE"
   | "OVERDRIVE"
   | "CLASH_TAP"
+  | "AATHIRAM_DROP"
   | "PAUSE"
   | "BOSS_KEY"
   | "TOGGLE_SILENT";
@@ -308,6 +316,12 @@ export interface PlayerProfile {
   dailyStreak: number;
   lastDailyPlayedDate: string | null;
   leaderboards: Record<LeaderboardTab, LeaderboardEntry[]>;
+  hapticsEnabled?: boolean;
+  reducedFlash?: boolean;
+  bossCurtainStyle?: "MINIMAL" | "STUDY_NOTES";
+  tutorialCompleted?: boolean;
+  bonus2DUnlocked?: boolean;
+  personalBestGhost?: GhostReplay | null;
 }
 
 export interface BootProgress {
@@ -358,4 +372,14 @@ export interface HudSnapshot {
   lastBreakdown: ScoreBreakdown | null;
   fpsEstimate: number;
   frameTimeMs: number;
+  nearMissPopup?: { label: string; ttlMs: number } | null;
+  nearMissStreak?: number;
+  doubleSync?: DoubleSyncChain | null;
+  aathiramPerfectDrop?: boolean | null;
+  clashCounter?: ClashCounterState | null;
+  bonus2D?: BonusStageState | null;
+  tutorial?: TutorialState | null;
+  ghostDeltaMs?: number | null;
+  challengeTag?: string | null;
+  waveTheme?: WaveThemeId;
 }

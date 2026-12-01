@@ -23,11 +23,13 @@ export function HudOverlay({
     hud.phase === "CHASE_3D" ||
     hud.phase === "AATHIRAM_CLIMAX" ||
     hud.phase === "CLASH_2D" ||
+    hud.phase === "BONUS_2D" ||
     hud.phase === "RESUME_COUNTDOWN";
 
   if (!visible) return null;
 
   const isClash = hud.phase === "CLASH_2D";
+  const isBonus2D = hud.phase === "BONUS_2D";
   const tierBComms =
     atlas?.tierBImages[
       hud.comms.speaker === "INBARAJ" ? "inbaComms" : "mayaComms"
@@ -265,7 +267,56 @@ export function HudOverlay({
                 x{hud.syncStreak}
               </span>
             )}
+            {hud.ghostDeltaMs !== null && hud.ghostDeltaMs !== undefined && (
+              <span
+                style={{
+                  color:
+                    hud.ghostDeltaMs <= 0
+                      ? PALETTE.NEON_LIME
+                      : PALETTE.HOT_MAGENTA,
+                }}
+              >
+                {hud.ghostDeltaMs <= 0 ? "" : "+"}
+                {(hud.ghostDeltaMs / 1000).toFixed(1)}s{" "}
+                {hud.ghostDeltaMs <= 0 ? "AHEAD" : "BEHIND"}
+              </span>
+            )}
+            {hud.challengeTag && (
+              <span style={{ color: PALETTE.ARCADE_PINK }}>
+                VS {hud.challengeTag}
+              </span>
+            )}
           </div>
+
+          {hud.nearMissPopup && (
+            <div
+              style={{
+                backgroundColor: "rgba(13, 10, 20, 0.9)",
+                border: `2px solid ${PALETTE.ELECTRIC_CYAN}`,
+                padding: "3px 8px",
+                color: PALETTE.ACID_YELLOW,
+                fontFamily: "var(--font-display)",
+                fontSize: "10px",
+              }}
+            >
+              {hud.nearMissPopup.label}
+            </div>
+          )}
+
+          {hud.tutorial?.enabled && hud.tutorial.promptText && (
+            <div
+              style={{
+                backgroundColor: "rgba(13, 10, 20, 0.92)",
+                border: `2px solid ${PALETTE.ACID_YELLOW}`,
+                padding: "4px 10px",
+                color: PALETTE.ACID_YELLOW,
+                fontFamily: "var(--font-display)",
+                fontSize: "10px",
+              }}
+            >
+              TUTORIAL: {hud.tutorial.promptText}
+            </div>
+          )}
         </div>
 
         {/* Top-Right: EXIT Pill + Pause + Stealth (-) */}
@@ -381,6 +432,98 @@ export function HudOverlay({
                 background: `linear-gradient(90deg, ${PALETTE.HERO_CRIMSON} 0%, ${PALETTE.ACID_YELLOW} 60%, ${PALETTE.ELECTRIC_CYAN} 100%)`,
               }}
             />
+          </div>
+          {hud.clashCounter?.active && (
+            <button
+              type="button"
+              onClick={() => {
+                onUserGesture();
+                onAction(
+                  hud.clashCounter?.prompt === "DUCK" ? "SLIDE" : "LEFT",
+                );
+              }}
+              className="arcade-btn-3d"
+              style={{
+                pointerEvents: "auto",
+                backgroundColor: PALETTE.HERO_CRIMSON,
+                color: PALETTE.ACID_YELLOW,
+                padding: "8px 14px",
+                minHeight: "44px",
+                fontSize: "11px",
+              }}
+            >
+              {hud.clashCounter.prompt === "DUCK"
+                ? "COUNTER! DUCK [S / ↓]"
+                : "COUNTER! LEFT [A / ←]"}
+            </button>
+          )}
+        </div>
+      )}
+
+      {isBonus2D && hud.bonus2D && (
+        <div
+          style={{
+            alignSelf: "center",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: "6px",
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: "rgba(13, 10, 20, 0.88)",
+              border: `2px solid ${PALETTE.ACID_YELLOW}`,
+              padding: "4px 10px",
+              color: PALETTE.ACID_YELLOW,
+              fontFamily: "var(--font-display)",
+              fontSize: "10px",
+            }}
+          >
+            2D BAZAAR STREET DASH —{" "}
+            {Math.max(
+              0,
+              hud.bonus2D.durationSec - hud.bonus2D.elapsedSec,
+            ).toFixed(1)}
+            s · PTS {hud.bonus2D.score}
+          </div>
+          <div style={{ display: "flex", gap: "8px", pointerEvents: "auto" }}>
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                onUserGesture();
+                onAction("JUMP");
+              }}
+              className="arcade-btn-3d"
+              style={{
+                backgroundColor: PALETTE.ELECTRIC_CYAN,
+                color: PALETTE.INK_BLACK,
+                padding: "8px 12px",
+                minHeight: "44px",
+                fontSize: "10px",
+              }}
+            >
+              JUMP [W/↑]
+            </button>
+            <button
+              type="button"
+              onPointerDown={(e) => {
+                e.stopPropagation();
+                onUserGesture();
+                onAction("CLASH_TAP");
+              }}
+              className="arcade-btn-3d"
+              style={{
+                backgroundColor: PALETTE.ARCADE_PINK_BTN,
+                color: PALETTE.PURE_WHITE,
+                padding: "8px 12px",
+                minHeight: "44px",
+                fontSize: "10px",
+              }}
+            >
+              DROPKICK [TAP/ENTER]
+            </button>
           </div>
         </div>
       )}

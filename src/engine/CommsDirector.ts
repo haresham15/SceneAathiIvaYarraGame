@@ -9,6 +9,7 @@ import type {
   PlayerState,
   RunModifier,
 } from "../types/game";
+import { pickCommsLine } from "./CommsBank";
 
 export const INTEL_LEAD_SEC_BY_TIER: Record<ChaseTier, number> = {
   1: 1.0,
@@ -106,31 +107,37 @@ export class CommsDirector {
 
     switch (action) {
       case "LEFT":
-        callout = playerChar === "INBARAJ" ? "LEFT, INBA!" : "LEFT, MAYA!";
+        callout =
+          playerChar === "MAYA"
+            ? pickCommsLine("ROLE_SWAP", this.nextPingId)
+            : pickCommsLine("STEERING", 0);
         dpadFlash = "LEFT";
         this.state.dpadFlash = dpadFlash;
         this.state.dpadFlashMs = DPAD_FLASH_DURATION_MS;
         break;
       case "RIGHT":
-        callout = "CUT RIGHT!";
+        callout = pickCommsLine("STEERING", 1);
         dpadFlash = "RIGHT";
         this.state.dpadFlash = dpadFlash;
         this.state.dpadFlashMs = DPAD_FLASH_DURATION_MS;
         break;
       case "JUMP":
-        callout = "VAULT IT!";
+        callout = pickCommsLine("STEERING", 2);
         dpadFlash = "UP";
         this.state.dpadFlash = dpadFlash;
         this.state.dpadFlashMs = DPAD_FLASH_DURATION_MS;
         break;
       case "SLIDE":
-        callout = "SLIDE LOW!";
+        callout = pickCommsLine("STEERING", 3);
         dpadFlash = "DOWN";
         this.state.dpadFlash = dpadFlash;
         this.state.dpadFlashMs = DPAD_FLASH_DURATION_MS;
         break;
       case "OVERDRIVE":
-        callout = "NOW! FULL SPEED!";
+        callout =
+          playerChar === "MAYA"
+            ? pickCommsLine("ROLE_SWAP", 2)
+            : pickCommsLine("OVERDRIVE", this.nextPingId);
         mood = "HYPE";
         this.state.staminaPulseMs = STAMINA_PULSE_DURATION_MS;
         break;
@@ -138,6 +145,28 @@ export class CommsDirector {
 
     this.state.callout = callout;
     this.state.mood = mood;
+    this.startTalkLoop();
+  }
+
+  public triggerNearMiss(streak: number, playerChar: CharacterId): void {
+    this.state.speaker = getPartnerSpeaker(playerChar);
+    this.state.callout =
+      playerChar === "MAYA"
+        ? pickCommsLine("ROLE_SWAP", streak)
+        : pickCommsLine("NEAR_MISS", streak);
+    this.state.mood = "HYPE";
+    this.state.staminaPulseMs = STAMINA_PULSE_DURATION_MS;
+    this.startTalkLoop();
+  }
+
+  public triggerStumble(playerChar: CharacterId, tier: ChaseTier): void {
+    this.state.speaker = getPartnerSpeaker(playerChar);
+    this.state.callout =
+      tier === 3
+        ? pickCommsLine("SIGNAL_JAM", this.nextPingId)
+        : pickCommsLine("STUMBLE", this.nextPingId);
+    this.state.mood = "ALERT";
+    this.state.glitched = tier === 3;
     this.startTalkLoop();
   }
 

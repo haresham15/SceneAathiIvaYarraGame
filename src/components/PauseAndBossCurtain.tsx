@@ -9,6 +9,10 @@ export interface PauseAndBossCurtainProps {
   onToggleSilent: () => void;
   onToggleCrt: () => void;
   onToggleBeatVisualizer: () => void;
+  onToggleHaptics?: () => void;
+  onToggleReducedFlash?: () => void;
+  onToggleBossStyle?: () => void;
+  onReplayTutorial?: () => void;
   onCloseDrawer: () => void;
 }
 
@@ -193,6 +197,10 @@ export function PauseAndBossCurtain({
   onToggleSilent,
   onToggleCrt,
   onToggleBeatVisualizer,
+  onToggleHaptics,
+  onToggleReducedFlash,
+  onToggleBossStyle,
+  onReplayTutorial,
   onCloseDrawer,
 }: PauseAndBossCurtainProps) {
   const hud = useGameStore((s) => s.hud);
@@ -217,8 +225,9 @@ export function PauseAndBossCurtain({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isDrawer, isPaused, onCloseDrawer]);
 
-  // 1. BOSS KEY STEALTH CURTAIN
+  // 1. BOSS KEY STEALTH CURTAIN (Minimal Matte or Disguised Study Notes)
   if (hud.phase === "BOSS_STEALTH") {
+    const isNotes = profile.bossCurtainStyle === "STUDY_NOTES";
     return (
       <div
         role="dialog"
@@ -228,30 +237,79 @@ export function PauseAndBossCurtain({
           position: "fixed",
           inset: 0,
           zIndex: 100,
-          backgroundColor: PALETTE.STEALTH_BG,
-          color: PALETTE.STEALTH_TEXT,
+          backgroundColor: isNotes ? "#121318" : PALETTE.STEALTH_BG,
+          color: isNotes ? "#D4D7DF" : PALETTE.STEALTH_TEXT,
           display: "flex",
           flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
+          alignItems: isNotes ? "flex-start" : "center",
+          justifyContent: isNotes ? "flex-start" : "center",
           gap: "18px",
-          padding: "24px",
+          padding: isNotes ? "32px max(24px, 8vw)" : "24px",
           fontFamily:
             "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
           boxShadow: "none",
+          overflowY: "auto",
         }}
       >
-        <p
-          style={{
-            margin: 0,
-            fontSize: "13px",
-            letterSpacing: "0.12em",
-            color: PALETTE.STEALTH_TEXT,
-            textAlign: "center",
-          }}
-        >
-          PAUSED — PRESS B TO RESUME
-        </p>
+        {isNotes ? (
+          <div
+            style={{
+              maxWidth: "680px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "12px",
+            }}
+          >
+            <h2 style={{ margin: 0, fontSize: "16px", color: "#E5E7EB" }}>
+              CSE Notes - Review (Distributed Systems &amp; Concurrency)
+            </h2>
+            <p
+              style={{
+                margin: 0,
+                fontSize: "12px",
+                lineHeight: 1.6,
+                color: "#9CA3AF",
+              }}
+            >
+              1. Raft Consensus: Leader election randomized timeout [150ms,
+              300ms] avoids split votes.
+            </p>
+            <p
+              style={{
+                margin: 0,
+                fontSize: "12px",
+                lineHeight: 1.6,
+                color: "#9CA3AF",
+              }}
+            >
+              2. Two-Phase Commit (2PC): Coordinator prepare phase vs commit
+              phase; blocking risk on coordinator crash.
+            </p>
+            <p
+              style={{
+                margin: 0,
+                fontSize: "12px",
+                lineHeight: 1.6,
+                color: "#9CA3AF",
+              }}
+            >
+              3. Vector Clocks: Partial ordering of causal events; A -&gt; B iff
+              V(A) &lt; V(B).
+            </p>
+          </div>
+        ) : (
+          <p
+            style={{
+              margin: 0,
+              fontSize: "13px",
+              letterSpacing: "0.12em",
+              color: PALETTE.STEALTH_TEXT,
+              textAlign: "center",
+            }}
+          >
+            PAUSED — PRESS B TO RESUME
+          </p>
+        )}
         <button
           type="button"
           onClick={onResume}
@@ -259,9 +317,9 @@ export function PauseAndBossCurtain({
             minHeight: "44px",
             minWidth: "112px",
             padding: "10px 18px",
-            backgroundColor: PALETTE.STEALTH_BG,
-            color: PALETTE.STEALTH_TEXT,
-            border: `1px solid ${PALETTE.STEALTH_TEXT}`,
+            backgroundColor: isNotes ? "#1E2028" : PALETTE.STEALTH_BG,
+            color: isNotes ? "#D4D7DF" : PALETTE.STEALTH_TEXT,
+            border: `1px solid ${isNotes ? "#4B5563" : PALETTE.STEALTH_TEXT}`,
             borderRadius: "4px",
             fontFamily:
               "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
@@ -726,6 +784,159 @@ export function PauseAndBossCurtain({
                 </span>
               )}
             </button>
+
+            {onToggleHaptics && (
+              <button
+                type="button"
+                onClick={onToggleHaptics}
+                aria-pressed={profile.hapticsEnabled ?? true}
+                className="arcade-btn-3d"
+                style={{
+                  minHeight: "44px",
+                  padding: "10px 12px",
+                  backgroundColor:
+                    (profile.hapticsEnabled ?? true)
+                      ? PALETTE.SYNTH_PURPLE
+                      : PALETTE.ASPHALT_DARK,
+                  color: PALETTE.PURE_WHITE,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "8px",
+                }}
+              >
+                <span
+                  style={{
+                    fontFamily: "var(--font-pixel-ui)",
+                    fontSize: "12px",
+                  }}
+                >
+                  Mobile Haptics
+                </span>
+                <span
+                  style={{
+                    fontFamily: "var(--font-display)",
+                    fontSize: "10px",
+                    color: PALETTE.ELECTRIC_CYAN,
+                  }}
+                >
+                  {(profile.hapticsEnabled ?? true) ? "ON" : "OFF"}
+                </span>
+              </button>
+            )}
+
+            {onToggleReducedFlash && (
+              <button
+                type="button"
+                onClick={onToggleReducedFlash}
+                aria-pressed={Boolean(profile.reducedFlash)}
+                className="arcade-btn-3d"
+                style={{
+                  minHeight: "44px",
+                  padding: "10px 12px",
+                  backgroundColor: profile.reducedFlash
+                    ? PALETTE.SYNTH_PURPLE
+                    : PALETTE.ASPHALT_DARK,
+                  color: PALETTE.PURE_WHITE,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "8px",
+                }}
+              >
+                <span
+                  style={{
+                    fontFamily: "var(--font-pixel-ui)",
+                    fontSize: "12px",
+                  }}
+                >
+                  Reduced-Flash Mode
+                </span>
+                <span
+                  style={{
+                    fontFamily: "var(--font-display)",
+                    fontSize: "10px",
+                    color: PALETTE.ELECTRIC_CYAN,
+                  }}
+                >
+                  {profile.reducedFlash ? "ON" : "OFF"}
+                </span>
+              </button>
+            )}
+
+            {onToggleBossStyle && (
+              <button
+                type="button"
+                onClick={onToggleBossStyle}
+                className="arcade-btn-3d"
+                style={{
+                  minHeight: "44px",
+                  padding: "10px 12px",
+                  backgroundColor: PALETTE.ASPHALT_DARK,
+                  color: PALETTE.PURE_WHITE,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "8px",
+                }}
+              >
+                <span
+                  style={{
+                    fontFamily: "var(--font-pixel-ui)",
+                    fontSize: "12px",
+                  }}
+                >
+                  Boss Curtain
+                </span>
+                <span
+                  style={{
+                    fontFamily: "var(--font-display)",
+                    fontSize: "10px",
+                    color: PALETTE.ACID_YELLOW,
+                  }}
+                >
+                  {profile.bossCurtainStyle === "STUDY_NOTES"
+                    ? "CSE NOTES"
+                    : "MINIMAL"}
+                </span>
+              </button>
+            )}
+
+            {onReplayTutorial && (
+              <button
+                type="button"
+                onClick={onReplayTutorial}
+                className="arcade-btn-3d"
+                style={{
+                  minHeight: "44px",
+                  padding: "10px 12px",
+                  backgroundColor: PALETTE.ASPHALT_DARK,
+                  color: PALETTE.PURE_WHITE,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "8px",
+                }}
+              >
+                <span
+                  style={{
+                    fontFamily: "var(--font-pixel-ui)",
+                    fontSize: "12px",
+                  }}
+                >
+                  Run-1 Guided Tutorial
+                </span>
+                <span
+                  style={{
+                    fontFamily: "var(--font-display)",
+                    fontSize: "10px",
+                    color: PALETTE.NEON_LIME,
+                  }}
+                >
+                  {profile.tutorialCompleted ? "REPLAY" : "ARMED"}
+                </span>
+              </button>
+            )}
           </div>
         </section>
 

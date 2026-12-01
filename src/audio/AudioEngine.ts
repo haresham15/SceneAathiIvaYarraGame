@@ -1,4 +1,9 @@
 import type { ChaseTier } from "../types/game";
+import {
+  BeatClock,
+  getCoinStreakFrequency,
+  type BeatListener,
+} from "./BeatClock";
 import { OfficialSoundtrackPlayer } from "./OfficialSoundtrackPlayer";
 
 export type SfxKind =
@@ -198,6 +203,7 @@ export class AudioEngine {
 
   private activeSfxEndTimes: Map<SfxKind, number[]> = new Map();
   private readonly soundtrack: OfficialSoundtrackPlayer;
+  private readonly beatClock = new BeatClock(CHASE_BPM_BY_TIER[1]);
 
   constructor() {
     this.soundtrack = new OfficialSoundtrackPlayer({
@@ -694,6 +700,54 @@ export class AudioEngine {
         this.playOverdriveIgnite(ctx, this.sfxGain, now, scaled);
         break;
     }
+  }
+
+  public onBeat(listener: BeatListener): () => void {
+    return this.beatClock.subscribe(listener);
+  }
+
+  public syncBeatClock(
+    nowMs: number,
+    tier: ChaseTier,
+    overdrive: boolean,
+    aathiram: boolean,
+  ): { beatIndex: number; phase: number } {
+    this.beatClock.setTierStems(tier, overdrive, aathiram);
+    return this.beatClock.tick(nowMs);
+  }
+
+  public playCoinStreak(streakIndex: number, intensity = 0.85): void {
+    if (
+      this.disposed ||
+      this.silentMode ||
+      !this.audioCtx ||
+      !this.sfxGain ||
+      this.audioCtx.state !== "running"
+    ) {
+      return;
+    }
+    const ctx = this.audioCtx;
+    const now = ctx.currentTime;
+    if (!this.tryAcquireSfxSlot("COIN_CHIME", now, 0.16)) {
+      return;
+    }
+    const baseFreq = getCoinStreakFrequency(streakIndex);
+    const notes = [baseFreq, baseFreq * 1.25];
+    notes.forEach((freq, idx) => {
+      const start = now + idx * 0.045;
+      const dur = idx === 0 ? 0.055 : 0.11;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.001, start);
+      gain.gain.linearRampToValueAtTime(0.15 * intensity, start + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+      osc.connect(gain);
+      gain.connect(this.sfxGain!);
+      osc.start(start);
+      osc.stop(start + dur + 0.005);
+    });
   }
 
   getBeatPhase(nowMs?: number): number {

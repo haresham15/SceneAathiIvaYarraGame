@@ -12,6 +12,7 @@ interface CharacterLockerProps {
   onSelectCharacter: (char: CharacterId) => void;
   onAttemptPassword: (password: string, playerTag: string) => boolean;
   onStartMode: (mode: GameMode) => void;
+  onStartBonus2D: () => void;
   onBackToTitle: () => void;
   onOpenDrawer: (
     drawer: "MISSIONS" | "OPTIONS" | "LEADERBOARD" | "CONTROLS",
@@ -24,6 +25,7 @@ export function CharacterLocker({
   onSelectCharacter,
   onAttemptPassword,
   onStartMode,
+  onStartBonus2D,
   onBackToTitle,
   onOpenDrawer,
   onUserGesture,
@@ -1052,6 +1054,52 @@ export function CharacterLocker({
                   {profile.dailyAttemptsToday === 0
                     ? "· FIRST-ATTEMPT CROWN OPEN"
                     : "· PRACTICE RETRY"}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                disabled={
+                  !profile.bonus2DUnlocked && !profile.unlocks.mayaUnlocked
+                }
+                onClick={() => {
+                  onUserGesture();
+                  onStartBonus2D();
+                }}
+                className="arcade-btn-3d"
+                style={{
+                  backgroundColor:
+                    profile.bonus2DUnlocked || profile.unlocks.mayaUnlocked
+                      ? "#381B54"
+                      : PALETTE.STEALTH_BG,
+                  color:
+                    profile.bonus2DUnlocked || profile.unlocks.mayaUnlocked
+                      ? PALETTE.PURE_WHITE
+                      : PALETTE.SILVER_DARK,
+                  padding: "14px",
+                  textAlign: "left",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "8px",
+                  cursor:
+                    profile.bonus2DUnlocked || profile.unlocks.mayaUnlocked
+                      ? "pointer"
+                      : "not-allowed",
+                }}
+              >
+                <span style={{ color: PALETTE.ACID_YELLOW, fontSize: "12px" }}>
+                  4. 2D BAZAAR STREET DASH
+                </span>
+                <span
+                  style={{
+                    fontFamily: "var(--font-pixel-ui)",
+                    fontSize: "12px",
+                    lineHeight: 1.4,
+                  }}
+                >
+                  {profile.bonus2DUnlocked || profile.unlocks.mayaUnlocked
+                    ? "20s Ref-05 side-scroller! Dropkick emojis & hit END POINT."
+                    : "LOCKED — Clear Wave 1 once to unlock."}
                 </span>
               </button>
             </div>

@@ -144,6 +144,12 @@ export function createDefaultProfile(now = new Date()): PlayerProfile {
       ENDLESS_SCORE: [],
       DAILY_SCENE: [],
     },
+    hapticsEnabled: true,
+    reducedFlash: false,
+    bossCurtainStyle: "MINIMAL",
+    tutorialCompleted: false,
+    bonus2DUnlocked: false,
+    personalBestGhost: null,
   };
 }
 
@@ -289,6 +295,21 @@ export class PersistenceService {
           ),
           DAILY_SCENE: sanitizeLeaderboard(parsed.leaderboards?.DAILY_SCENE),
         },
+        hapticsEnabled:
+          typeof parsed.hapticsEnabled === "boolean"
+            ? parsed.hapticsEnabled
+            : true,
+        reducedFlash: Boolean(parsed.reducedFlash),
+        bossCurtainStyle:
+          parsed.bossCurtainStyle === "STUDY_NOTES" ? "STUDY_NOTES" : "MINIMAL",
+        tutorialCompleted: Boolean(parsed.tutorialCompleted),
+        bonus2DUnlocked: Boolean(parsed.bonus2DUnlocked),
+        personalBestGhost:
+          parsed.personalBestGhost &&
+          parsed.personalBestGhost.schemaVersion === 2 &&
+          Array.isArray(parsed.personalBestGhost.frames)
+            ? parsed.personalBestGhost
+            : null,
       };
 
       // Roll daily UTC window cleanly

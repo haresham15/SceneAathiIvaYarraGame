@@ -60,6 +60,16 @@ export const INITIAL_HUD_SNAPSHOT: HudSnapshot = {
   lastBreakdown: null,
   fpsEstimate: 60,
   frameTimeMs: 0,
+  nearMissPopup: null,
+  nearMissStreak: 0,
+  doubleSync: null,
+  aathiramPerfectDrop: null,
+  clashCounter: null,
+  bonus2D: null,
+  tutorial: null,
+  ghostDeltaMs: null,
+  challengeTag: null,
+  waveTheme: "SUNSET_SYNTH",
 };
 
 interface GameUiStore {

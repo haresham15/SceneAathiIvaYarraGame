@@ -8,6 +8,7 @@ import { HudOverlay } from "./components/HudOverlay";
 import { PauseAndBossCurtain } from "./components/PauseAndBossCurtain";
 import { ResultsLeaderboard } from "./components/ResultsLeaderboard";
 import { GameEngine } from "./engine/GameEngine";
+import { flushOfflineLeaderboardQueue } from "./storage/LeaderboardClient";
 import { PersistenceService } from "./storage/Persistence";
 import { useGameStore } from "./state/useGameStore";
 import type {
@@ -92,6 +93,28 @@ export function App() {
     engine.setProfile(loadedProfile);
     setProfile(loadedProfile);
     setSavedSnapshot(persistence.loadRunSnapshot());
+    void flushOfflineLeaderboardQueue();
+
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const challengeSeed = params.get("challenge");
+      const targetScore = params.get("target");
+      const tag = params.get("tag");
+      const cMode = params.get("mode");
+      if (challengeSeed && /^\d+$/.test(challengeSeed)) {
+        engine.setChallengeParams({
+          seed: Number(challengeSeed),
+          tag: tag ? tag.slice(0, 12) : "CHALLENGER",
+          targetMs:
+            targetScore && /^\d+$/.test(targetScore)
+              ? Number(targetScore)
+              : null,
+        });
+        if (cMode === "daily") selectMode("DAILY_SCENE");
+        else if (cMode === "endless") selectMode("ENDLESS_PURSUIT");
+        else selectMode("TAKEDOWN_SPEEDRUN");
+      }
+    }
 
     void compileGameAtlas(
       persistence,
@@ -118,9 +141,25 @@ export function App() {
   };
 
   const toggleProfileFlag = (
-    key: "silentMode" | "crtEnabled" | "beatVisualizerEnabled",
+    key:
+      | "silentMode"
+      | "crtEnabled"
+      | "beatVisualizerEnabled"
+      | "hapticsEnabled"
+      | "reducedFlash",
   ) => {
-    commitProfile({ ...profile, [key]: !profile[key] });
+    commitProfile({
+      ...profile,
+      [key]: !(profile[key] ?? key === "hapticsEnabled"),
+    });
+  };
+
+  const toggleBossStyle = () => {
+    commitProfile({
+      ...profile,
+      bossCurtainStyle:
+        profile.bossCurtainStyle === "STUDY_NOTES" ? "MINIMAL" : "STUDY_NOTES",
+    });
   };
 
   const handleSelectCharacter = (char: CharacterId) => {
@@ -212,11 +251,16 @@ export function App() {
         onSelectCharacter={handleSelectCharacter}
         onAttemptPassword={handleAttemptPassword}
         onStartMode={handleStartMode}
+        onStartBonus2D={() => {
+          setActiveMenuDrawer("NONE");
+          engine.startBonusStage2D(profile.selectedCharacter, true);
+        }}
         onBackToTitle={() => goToPhase("BOOT_TITLE")}
         onOpenDrawer={(drawer) => setActiveMenuDrawer(drawer)}
         onUserGesture={unlockAudio}
       />
       <ResultsLeaderboard
+        runSeed={engine.getSeed()}
         onRetry={() => {
           mayaEarnedInRun.current = false;
           engine.startNewRun(
@@ -240,6 +284,10 @@ export function App() {
         onToggleBeatVisualizer={() =>
           toggleProfileFlag("beatVisualizerEnabled")
         }
+        onToggleHaptics={() => toggleProfileFlag("hapticsEnabled")}
+        onToggleReducedFlash={() => toggleProfileFlag("reducedFlash")}
+        onToggleBossStyle={toggleBossStyle}
+        onReplayTutorial={() => engine.replayTutorial()}
         onCloseDrawer={() => setActiveMenuDrawer("NONE")}
       />
     </main>

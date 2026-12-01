@@ -66,9 +66,51 @@ export function BootTitleOverlay({
 
     const drawFrame = (now: number) => {
       const elapsed = now - startTs;
+      const sec = elapsed / 1000;
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, 480, 270);
-      ctx.drawImage(source, 0, 0, 480, 270);
+
+      // Layer 1: Rotating Ben-Day halftone starburst background
+      ctx.save();
+      ctx.fillStyle = PALETTE.DARK_PURPLE;
+      ctx.fillRect(0, 0, 480, 270);
+      ctx.translate(240, 135);
+      ctx.rotate(sec * 0.22);
+      for (let i = 0; i < 12; i++) {
+        ctx.rotate((Math.PI * 2) / 12);
+        ctx.fillStyle =
+          i % 2 === 0 ? "rgba(255, 42, 133, 0.26)" : "rgba(0, 240, 255, 0.16)";
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(-26, -280);
+        ctx.lineTo(26, -280);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Layer 2: Enlarged semi-transparent 0.5x drifting character echo silhouette
+      const echoShiftX = Math.sin(sec * 1.4) * 10 - 14;
+      ctx.save();
+      ctx.globalAlpha = 0.28;
+      ctx.drawImage(source, echoShiftX, -12, 512, 288);
+      ctx.restore();
+
+      // Layer 3: Razor-sharp foreground comic layer + crackling 3-frame cyan lightning arcs
+      const fgShiftX = Math.sin(sec * 1.4) * 4;
+      ctx.drawImage(source, fgShiftX, 0, 480, 270);
+
+      const arcFrame = Math.floor(elapsed / 90) % 3;
+      ctx.save();
+      ctx.strokeStyle = PALETTE.ELECTRIC_CYAN;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const baseX = arcFrame === 0 ? 44 : arcFrame === 1 ? 426 : 240;
+      ctx.moveTo(baseX, 8);
+      ctx.lineTo(baseX + (arcFrame % 2 === 0 ? 14 : -14), 48);
+      ctx.lineTo(baseX - 6, 84);
+      ctx.stroke();
+      ctx.restore();
 
       // Black Halftone Pixel-Wipe Blocks snapping back across 180ms (PRD 9.2)
       if (elapsed < 190) {
@@ -88,8 +130,8 @@ export function BootTitleOverlay({
           ctx.fillRect(480 - blockW, 0, blockW, 270);
           ctx.restore();
         }
-        rafId = requestAnimationFrame(drawFrame);
       }
+      rafId = requestAnimationFrame(drawFrame);
     };
 
     rafId = requestAnimationFrame(drawFrame);

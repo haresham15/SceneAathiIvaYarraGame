@@ -346,9 +346,13 @@ export function applyRunUnlocks(
     awardBadge("SEVEN_DAY_STREAK");
   }
 
+  const bonus2DUnlocked =
+    Boolean(profile.bonus2DUnlocked) || params.waveCleared >= 1;
+
   return {
     profile: {
       ...profile,
+      bonus2DUnlocked,
       dailyStreak: dailyUpdate.dailyStreak,
       lastDailyPlayedDate: dailyUpdate.lastDailyPlayedDate,
       dailyUtcDate: dailyUpdate.dailyUtcDate,

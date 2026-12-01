@@ -1,4 +1,12 @@
+import {
+  drawCurbBystanders,
+  drawElectronicsStatic,
+  drawMarigoldToran,
+  drawMonsoonRainAndPuddles,
+  drawOverheadPowerLines,
+} from "../art/AnimatedProps";
 import type { GameAssetAtlas } from "../art/AtlasBaker";
+import { drawSecondaryMotionAndRim } from "../art/HighResMatrices";
 import { PALETTE } from "../art/Palette";
 import { STOREFRONT_HEIGHT, STOREFRONT_WIDTH } from "../art/StorefrontPainter";
 import type {
@@ -14,11 +22,18 @@ import type {
   ShopfrontKind,
   ShopfrontSlot,
 } from "../types/game";
+import type { WaveAtmosphere } from "../types/v2";
+import { getWaveAtmosphere } from "../types/v2";
+import { REF05_STREET_ORDER, type BonusStageState } from "./BonusStage2D";
+import type { ClashCounterState } from "./ClashCounter";
+import type { DoubleSyncChain } from "./DoubleSyncChain";
+import type { JuiceState } from "./JuiceKinematics";
 import {
   computeEaswaranZ,
   projectPoint,
   type ProjectedPoint,
 } from "./PerspectiveMath";
+import { PostFXPipeline } from "./PostFXPipeline";
 
 export interface RenderableWorld {
   phase: GamePhase;
@@ -42,7 +57,18 @@ export interface RenderableWorld {
   crtEnabled: boolean;
   beatVisualizerEnabled: boolean;
   reducedMotion: boolean;
+  reducedFlash?: boolean;
   animTimeMs: number;
+  curveFactor?: number;
+  hillFactor?: number;
+  waveAtmosphere?: WaveAtmosphere;
+  juice?: JuiceState;
+  nearMissPopup?: { label: string; ttlMs: number } | null;
+  doubleSync?: DoubleSyncChain | null;
+  clashCounter?: ClashCounterState | null;
+  bonus2D?: BonusStageState | null;
+  ghost?: { laneVisualX: number; y: number } | null;
+  beatPulseIntensity?: number;
 }
 
 interface ParticleSlot {
@@ -112,6 +138,9 @@ export class GameRenderer {
   private cachedHaloKey = "";
   private cachedHaloGrad: CanvasGradient | null = null;
   private cachedCrtPattern: CanvasPattern | null = null;
+  private postFX = new PostFXPipeline();
+  private sourceCanvas: HTMLCanvasElement | null = null;
+  private sourceCtx: CanvasRenderingContext2D | null = null;
 
   constructor() {
     this.particles = Array.from({ length: MAX_PARTICLES }, () => ({
@@ -185,13 +214,34 @@ export class GameRenderer {
     world: RenderableWorld,
     cfg: PerspectiveConfig,
   ): void {
-    ctx.imageSmoothingEnabled = false;
+    const renderStart =
+      typeof performance !== "undefined" ? performance.now() : 0;
     const w = cfg.width;
     const h = cfg.height;
 
-    ctx.save();
+    let drawCtx = ctx;
+    const canUsePostFX =
+      this.postFX.isAvailable() && typeof document !== "undefined";
+    if (canUsePostFX) {
+      if (!this.sourceCanvas) {
+        this.sourceCanvas = document.createElement("canvas");
+        this.sourceCanvas.width = w;
+        this.sourceCanvas.height = h;
+        this.sourceCtx = this.sourceCanvas.getContext("2d");
+      }
+      if (this.sourceCanvas && this.sourceCtx) {
+        if (this.sourceCanvas.width !== w || this.sourceCanvas.height !== h) {
+          this.sourceCanvas.width = w;
+          this.sourceCanvas.height = h;
+        }
+        drawCtx = this.sourceCtx;
+      }
+    }
 
-    // Trauma-based camera micro-shake (summed incommensurate sines, never Math.random)
+    drawCtx.imageSmoothingEnabled = false;
+    drawCtx.save();
+
+    // Trauma-based camera micro-shake + vertical slam thump + dynamic banking roll
     if (!world.reducedMotion && world.shakeTrauma > 0.001) {
       const shake = world.shakeTrauma * world.shakeTrauma;
       const t = world.shakeTimeSec * 30;
@@ -201,59 +251,113 @@ export class GameRenderer {
       const oy = Math.round(
         4 * shake * (0.6 * Math.sin(t * 1.3) + 0.4 * Math.sin(t * 2.9)),
       );
-      ctx.translate(ox, oy);
+      drawCtx.translate(ox, oy);
+    }
+    if (!world.reducedMotion && world.juice) {
+      if (world.juice.cameraThumpPx > 0.05) {
+        drawCtx.translate(0, Math.round(world.juice.cameraThumpPx));
+      }
+      if (
+        Math.abs(world.juice.cameraRollDeg) > 0.05 &&
+        world.phase === "CHASE_3D"
+      ) {
+        drawCtx.translate(w / 2, h / 2);
+        drawCtx.rotate((world.juice.cameraRollDeg * Math.PI) / 180);
+        drawCtx.translate(-w / 2, -h / 2);
+      }
     }
 
-    if (world.phase === "AATHIRAM_CLIMAX" && world.aathiram) {
-      this.renderAathiramClimax(ctx, atlas, world, w, h);
+    if (world.phase === "BONUS_2D" && world.bonus2D) {
+      this.renderBonus2DArena(drawCtx, atlas, world, w, h);
+    } else if (world.phase === "AATHIRAM_CLIMAX" && world.aathiram) {
+      this.renderAathiramClimax(drawCtx, atlas, world, w, h);
     } else if (
       world.phase === "CLASH_2D" ||
       world.phase === "WAVE_CHECKPOINT" ||
       world.phase === "MISSION_COMPLETED" ||
       (world.phase === "PAUSED" && world.clash !== null)
     ) {
-      this.renderClash2DArena(ctx, atlas, world, w, h);
+      this.renderClash2DArena(drawCtx, atlas, world, w, h);
     } else {
-      this.renderChase3D(ctx, atlas, world, cfg);
+      this.renderChase3D(drawCtx, atlas, world, cfg);
     }
 
-    this.renderParticles(ctx);
+    this.renderParticles(drawCtx);
 
     if (world.beatVisualizerEnabled) {
-      this.renderBeatVisualizer(ctx, w, h, world.beatPhase);
+      this.renderBeatVisualizer(drawCtx, w, h, world.beatPhase);
     }
 
     // Horizontal RGB Chromatic Glitch Slice (60-100ms, 4-12px scan band shifts)
-    if (!world.reducedMotion && world.rgbSliceMs > 0) {
-      this.renderRgbGlitchBands(ctx, w, h, world.animTimeMs);
+    if (!world.reducedMotion && !world.reducedFlash && world.rgbSliceMs > 0) {
+      this.renderRgbGlitchBands(drawCtx, w, h, world.animTimeMs);
     }
 
-    // Full-screen Cyan-White Negative Glitch Flash (50ms)
+    // Full-screen Cyan-White Negative Glitch Flash (50ms) or Reduced-Flash pulse
     if (!world.reducedMotion && world.negativeFlashMs > 0) {
-      this.renderNegativeGlitchFlash(ctx, atlas, w, h);
+      if (world.reducedFlash) {
+        this.renderReducedFlashPulse(drawCtx, w, h);
+      } else {
+        this.renderNegativeGlitchFlash(drawCtx, atlas, w, h);
+      }
     }
 
     // Optional CRT TV Hardware Shader (18% opacity scanlines + curvature bezel)
-    if (world.crtEnabled) {
-      ctx.save();
+    if (world.crtEnabled && !canUsePostFX) {
+      drawCtx.save();
       if (!this.cachedCrtPattern) {
-        this.cachedCrtPattern = ctx.createPattern(
+        this.cachedCrtPattern = drawCtx.createPattern(
           atlas.comics.crtScanlines,
           "repeat",
         );
       }
       if (w >= h) {
-        ctx.drawImage(atlas.comics.crtScanlines, 0, 0, w, h);
+        drawCtx.drawImage(atlas.comics.crtScanlines, 0, 0, w, h);
       } else if (this.cachedCrtPattern) {
-        ctx.fillStyle = this.cachedCrtPattern;
-        ctx.fillRect(0, 0, w, h);
+        drawCtx.fillStyle = this.cachedCrtPattern;
+        drawCtx.fillRect(0, 0, w, h);
       } else {
-        ctx.drawImage(atlas.comics.crtScanlines, 0, 0, w, h);
+        drawCtx.drawImage(atlas.comics.crtScanlines, 0, 0, w, h);
       }
-      ctx.restore();
+      drawCtx.restore();
     }
 
-    ctx.restore();
+    drawCtx.restore();
+
+    if (canUsePostFX && this.sourceCanvas) {
+      const atmos = world.waveAtmosphere ?? getWaveAtmosphere(1);
+      const overdriveBoost = world.player.overdriveTimerMs > 0 ? 1.4 : 1.0;
+      const isVictory =
+        world.phase === "MISSION_COMPLETED" ||
+        Boolean(world.bonus2D?.completed);
+      this.postFX.updateConfig(
+        {
+          bloomEnabled: true,
+          crtEnabled: world.crtEnabled,
+          reducedFlash: Boolean(world.reducedFlash),
+          chromaticImpulse: Math.min(
+            1,
+            (world.rgbSliceMs > 0 ? 0.85 : 0) +
+              (world.player.overdriveTimerMs > 0 ? 0.35 : 0),
+          ),
+          glitchSliceIntensity: world.rgbSliceMs > 0 ? 0.8 : 0,
+          violetFreezeMix: isVictory ? 1.0 : 0.0,
+        },
+        atmos.bloomIntensity * overdriveBoost,
+      );
+      const rendered = this.postFX.render(
+        this.sourceCanvas,
+        ctx,
+        world.animTimeMs / 1000,
+      );
+      if (!rendered) {
+        ctx.drawImage(this.sourceCanvas, 0, 0);
+      }
+    }
+
+    if (typeof performance !== "undefined") {
+      this.postFX.recordFrameTime(performance.now() - renderStart);
+    }
   }
 
   private renderChase3D(
@@ -265,27 +369,39 @@ export class GameRenderer {
     const w = cfg.width;
     const h = cfg.height;
     const isNightNeon = world.modifier === "NIGHT_NEON";
+    const atmos = world.waveAtmosphere ?? getWaveAtmosphere(1);
+    const curveF = world.curveFactor ?? 0;
+    const hillF = world.hillFactor ?? 0;
+    const focalScale = world.player.overdriveTimerMs > 0 ? 0.88 : 1.0;
+    const proj = (
+      wx: number,
+      wy: number,
+      z: number,
+      out: ProjectedPoint,
+    ): ProjectedPoint =>
+      projectPoint(wx, wy, z, cfg, out, curveF, hillF, focalScale);
 
-    // 1. Synthwave Sky (cached per viewport/modifier)
-    const skyKey = `${w}x${cfg.horizonY}:${isNightNeon ? 1 : 0}`;
+    // 1. Synthwave / Wave Atmosphere Sky (cached per viewport/theme)
+    const skyKey = `${w}x${cfg.horizonY}:${atmos.theme}:${isNightNeon ? 1 : 0}`;
     if (!this.cachedSkyGrad || this.cachedSkyKey !== skyKey) {
       const skyGrad = ctx.createLinearGradient(0, 0, 0, cfg.horizonY);
-      skyGrad.addColorStop(0, isNightNeon ? "#1A0430" : PALETTE.DARK_PURPLE);
+      skyGrad.addColorStop(0, isNightNeon ? "#1A0430" : atmos.skyTopHex);
       skyGrad.addColorStop(
         0.55,
         isNightNeon ? PALETTE.DEEP_PURPLE : PALETTE.SYNTH_PURPLE,
       );
-      skyGrad.addColorStop(1, PALETTE.HOT_MAGENTA);
+      skyGrad.addColorStop(1, atmos.skyHorizonHex);
       this.cachedSkyGrad = skyGrad;
       this.cachedSkyKey = skyKey;
     }
     ctx.fillStyle = this.cachedSkyGrad;
     ctx.fillRect(0, 0, w, cfg.horizonY + 2);
 
-    // 2. Glowing Magenta Halftone Horizon Lights + Two-Tier City Skyline
+    // 2. Glowing Magenta Halftone Horizon Lights (pulses to BeatClock BPM) + Two-Tier City Skyline
     if (atlas.comics.benDayMagenta) {
       ctx.save();
-      ctx.globalAlpha = isNightNeon ? 0.52 : 0.38;
+      const beatBoost = (world.beatPulseIntensity ?? 0) * 0.16;
+      ctx.globalAlpha = Math.min(0.8, (isNightNeon ? 0.52 : 0.38) + beatBoost);
       ctx.fillStyle = atlas.comics.benDayMagenta;
       ctx.fillRect(0, Math.max(0, cfg.horizonY - 58), w, 58);
       ctx.restore();
@@ -823,7 +939,7 @@ export class GameRenderer {
       ctx.fill();
     }
 
-    // 4. Maya Holographic Cyan Lane Pings lying flat on isometric ground plane
+    // 4. Maya Holographic Cyan Lane Pings (colorblind-safe white dashed outline + chevrons)
     const pingPulse =
       0.55 + 0.45 * Math.sin(world.animTimeMs * 0.001 * Math.PI * 16);
     for (let i = 0; i < world.activePings.length; i++) {
@@ -834,21 +950,16 @@ export class GameRenderer {
         ping.glitched && Math.floor(world.animTimeMs / 75) % 3 === 0 ? 5 : 0;
       ctx.save();
       ctx.globalAlpha = pingPulse;
-      ctx.strokeStyle = ping.glitched
-        ? PALETTE.HOT_MAGENTA
-        : PALETTE.ELECTRIC_CYAN;
-      ctx.lineWidth = 2;
       for (let c = 0; c < 3; c++) {
         const cz = ping.z + c * 3.0;
-        const pL = projectPoint(laneX - 0.72, 0.04, cz, cfg, this.scratchProj);
-        const pTip = projectPoint(
-          laneX,
-          0.04,
-          cz + 1.8,
-          cfg,
-          this.scratchProjB,
-        );
-        const pR = projectPoint(laneX + 0.72, 0.04, cz, cfg, this.scratchProjC);
+        const pL = proj(laneX - 0.72, 0.04, cz, this.scratchProj);
+        const pTip = proj(laneX, 0.04, cz + 1.8, this.scratchProjB);
+        const pR = proj(laneX + 0.72, 0.04, cz, this.scratchProjC);
+
+        // White dashed high-contrast border for colorblind accessibility
+        ctx.strokeStyle = PALETTE.PURE_WHITE;
+        ctx.lineWidth = 3.5;
+        ctx.setLineDash([4, 3]);
         ctx.beginPath();
         ctx.moveTo(
           Math.round(pL.screenX + glitchOffset),
@@ -862,6 +973,15 @@ export class GameRenderer {
           Math.round(pR.screenX + glitchOffset),
           Math.round(pR.screenY),
         );
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        ctx.strokeStyle = ping.glitched
+          ? PALETTE.HOT_MAGENTA
+          : world.doubleSync?.active
+            ? PALETTE.ACID_YELLOW
+            : PALETTE.ELECTRIC_CYAN;
+        ctx.lineWidth = 2;
         ctx.stroke();
       }
       ctx.restore();
@@ -937,6 +1057,10 @@ export class GameRenderer {
             cfg,
             true,
             false,
+            curveF,
+            hillF,
+            focalScale,
+            world.animTimeMs,
           );
           break;
         }
@@ -950,26 +1074,18 @@ export class GameRenderer {
             cfg,
             false,
             slot.rightKind === "HARDWARE_STORE",
+            curveF,
+            hillF,
+            focalScale,
+            world.animTimeMs,
           );
           break;
         }
         case "COIN": {
           const coin = world.coins[item.index];
           const coinX = cfg.lanes[coin.lane + 1];
-          const groundP = projectPoint(
-            coinX,
-            0,
-            coin.z,
-            cfg,
-            this.scratchProjB,
-          );
-          const p = projectPoint(
-            coinX,
-            coin.worldY,
-            coin.z,
-            cfg,
-            this.scratchProj,
-          );
+          const groundP = proj(coinX, 0, coin.z, this.scratchProjB);
+          const p = proj(coinX, coin.worldY, coin.z, this.scratchProj);
           const frameIdx = Math.floor((world.animTimeMs / 95 + item.index) % 6);
           const sprite = atlas.collectibles.bitcoinFrames[frameIdx];
           const dw = Math.max(4, Math.round((sprite.width * p.scale) / 136));
@@ -1001,13 +1117,22 @@ export class GameRenderer {
         }
         case "OBS": {
           const obs = world.obstacles[item.index];
-          this.drawObstacle(ctx, atlas, obs, cfg, world.animTimeMs);
+          this.drawObstacle(
+            ctx,
+            atlas,
+            obs,
+            cfg,
+            world.animTimeMs,
+            curveF,
+            hillF,
+            focalScale,
+          );
           break;
         }
         case "EASWARAN": {
           const weaveX =
             Math.sin(world.animTimeMs * 0.0028) * (cfg.lanes[2] * 0.65);
-          const p = projectPoint(weaveX, 0, easwaranZ, cfg, this.scratchProj);
+          const p = proj(weaveX, 0, easwaranZ, this.scratchProj);
           const frameIdx = Math.floor((world.animTimeMs / 90) % 6);
           const sprite =
             world.distanceRemainingM < 45 &&
@@ -1058,11 +1183,62 @@ export class GameRenderer {
           break;
         }
         case "PLAYER": {
-          this.drawPlayer3D(ctx, atlas, world.player, cfg, world.animTimeMs);
+          if (world.ghost) {
+            const gp = proj(
+              world.ghost.laneVisualX,
+              world.ghost.y,
+              2.35,
+              this.scratchProj,
+            );
+            const gSprite =
+              atlas.sprites[world.player.character].rearRunRim[
+                Math.floor((world.animTimeMs / 78) % 6)
+              ];
+            const gdw = Math.round((gSprite.width * gp.scale) / 66);
+            const gdh = Math.round((gSprite.height * gp.scale) / 66);
+            ctx.save();
+            ctx.globalAlpha = 0.42;
+            ctx.drawImage(
+              gSprite,
+              Math.round(gp.screenX - gdw / 2),
+              Math.round(gp.screenY - gdh),
+              gdw,
+              gdh,
+            );
+            ctx.strokeStyle = PALETTE.ELECTRIC_CYAN;
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(
+              Math.round(gp.screenX - gdw / 2),
+              Math.round(gp.screenY - gdh),
+              gdw,
+              gdh,
+            );
+            ctx.restore();
+          }
+          this.drawPlayer3D(
+            ctx,
+            atlas,
+            world.player,
+            cfg,
+            world.animTimeMs,
+            world.juice,
+          );
           break;
         }
       }
     }
+
+    // 5b. Animated Bazaar Atmosphere: Overhead Utility Lines, Bystander Crowds, Monsoon Rain & Puddles
+    drawOverheadPowerLines(ctx, w, cfg.horizonY, world.scrollDistanceM);
+    drawCurbBystanders(ctx, w, cfg.horizonY, h, world.animTimeMs / 1000);
+    drawMonsoonRainAndPuddles(
+      ctx,
+      w,
+      h,
+      cfg.horizonY,
+      atmos,
+      world.animTimeMs / 1000,
+    );
 
     // 5b. High Overhead Bazaar Festoon Wires & Hanging Lanterns (above lanes)
     const wirePhase = world.scrollDistanceM % 28;
@@ -1156,6 +1332,9 @@ export class GameRenderer {
     obs: ObstacleEntity,
     cfg: PerspectiveConfig,
     animTimeMs: number,
+    curveF = 0,
+    hillF = 0,
+    focalScale = 1,
   ): void {
     const bobY =
       obs.height === "HIGH"
@@ -1167,6 +1346,9 @@ export class GameRenderer {
       obs.z,
       cfg,
       this.scratchProj,
+      curveF,
+      hillF,
+      focalScale,
     );
     const px = bodyProj.screenX;
     const py = bodyProj.screenY;
@@ -1399,11 +1581,18 @@ export class GameRenderer {
     cfg: PerspectiveConfig,
     isLeft: boolean,
     mirrorX: boolean,
+    curveF = 0,
+    hillF = 0,
+    focalScale = 1,
+    animTimeMs = 0,
   ): void {
     const shopDepthZ = 19.6;
     const zNear = Math.max(0.45, slotZ);
     const zFar = slotZ + shopDepthZ;
     if (zFar <= 0.5) return;
+
+    const pShop = (wx: number, wy: number, wz: number, out: ProjectedPoint) =>
+      projectPoint(wx, wy, wz, cfg, out, curveF, hillF, focalScale);
 
     const wallX = isLeft ? -cfg.wallOffsetX : cfg.wallOffsetX;
     const outerX = isLeft ? wallX - 3.4 : wallX + 3.4;
@@ -1416,16 +1605,16 @@ export class GameRenderer {
     const roofY2 =
       kind === "SWEET_SHOP" || kind === "TEXTILE_SHOP" ? 4.75 : 4.25;
 
-    const bgROutN = projectPoint(outer2X, roofY2, zNear, cfg, this.scratchProj);
+    const bgROutN = pShop(outer2X, roofY2, zNear, this.scratchProj);
     const bgROutNx = bgROutN.screenX;
     const bgROutNy = bgROutN.screenY;
-    const bgRInN = projectPoint(inner2X, roofY2, zNear, cfg, this.scratchProjB);
+    const bgRInN = pShop(inner2X, roofY2, zNear, this.scratchProjB);
     const bgRInNx = bgRInN.screenX;
     const bgRInNy = bgRInN.screenY;
-    const bgRInF = projectPoint(inner2X, roofY2, zFar, cfg, this.scratchProjC);
+    const bgRInF = pShop(inner2X, roofY2, zFar, this.scratchProjC);
     const bgRInFx = bgRInF.screenX;
     const bgRInFy = bgRInF.screenY;
-    const bgROutF = projectPoint(outer2X, roofY2, zFar, cfg, this.scratchProjD);
+    const bgROutF = pShop(outer2X, roofY2, zFar, this.scratchProjD);
     const bgROutFx = bgROutF.screenX;
     const bgROutFy = bgROutF.screenY;
 
@@ -1700,6 +1889,37 @@ export class GameRenderer {
       );
       ctx.restore();
     }
+
+    // Animated bazaar micro-details on close shopfronts
+    if (
+      zNear < 32 &&
+      (kind === "SWEET_SHOP" || kind === "ELECTRONICS_REPAIR")
+    ) {
+      const pAwningL = pShop(wallX, roofY - 0.55, zNear + 2, this.scratchProj);
+      const pAwningR = pShop(
+        wallX,
+        roofY - 0.55,
+        Math.min(zFar, zNear + 10),
+        this.scratchProjB,
+      );
+      const ax = Math.min(pAwningL.screenX, pAwningR.screenX);
+      const aw = Math.abs(pAwningR.screenX - pAwningL.screenX);
+      const ay = Math.min(pAwningL.screenY, pAwningR.screenY);
+      if (aw > 10) {
+        if (kind === "SWEET_SHOP") {
+          drawMarigoldToran(ctx, ax, ay, aw, animTimeMs / 1000);
+        } else {
+          drawElectronicsStatic(
+            ctx,
+            ax + aw * 0.25,
+            ay + 6,
+            Math.max(4, aw * 0.45),
+            10,
+            animTimeMs / 1000,
+          );
+        }
+      }
+    }
   }
 
   private drawPlayer3D(
@@ -1708,6 +1928,7 @@ export class GameRenderer {
     player: PlayerState,
     cfg: PerspectiveConfig,
     animTimeMs: number,
+    juice?: JuiceState,
   ): void {
     // Blinking i-frames post-stumble
     if (player.invulnTimerMs > 0 && Math.floor(animTimeMs / 70) % 2 === 0) {
@@ -1725,12 +1946,16 @@ export class GameRenderer {
       sprite = spriteSet.rearRunRim[frame];
     }
 
+    const focalScale = player.overdriveTimerMs > 0 ? 0.88 : 1.0;
     const groundP = projectPoint(
       player.laneVisualX,
       0,
       2.0,
       cfg,
       this.scratchProjB,
+      0,
+      0,
+      focalScale,
     );
     const bodyP = projectPoint(
       player.laneVisualX,
@@ -1738,10 +1963,15 @@ export class GameRenderer {
       2.0,
       cfg,
       this.scratchProj,
+      0,
+      0,
+      focalScale,
     );
 
-    const dw = Math.round((sprite.width * bodyP.scale) / 66);
-    const dh = Math.round((sprite.height * bodyP.scale) / 66);
+    const sx = juice?.scaleX ?? 1;
+    const sy = juice?.scaleY ?? 1;
+    const dw = Math.round(((sprite.width * bodyP.scale) / 66) * sx);
+    const dh = Math.round(((sprite.height * bodyP.scale) / 66) * sy);
 
     // Ground shadow beneath jump
     ctx.save();
@@ -1760,27 +1990,29 @@ export class GameRenderer {
     ctx.fill();
     ctx.restore();
 
-    // Overdrive Gold+Cyan double aura
-    if (player.overdriveTimerMs > 0) {
-      ctx.save();
-      ctx.strokeStyle = PALETTE.ACID_YELLOW;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(
-        Math.round(bodyP.screenX - dw / 2 - 2),
-        Math.round(bodyP.screenY - dh - 2),
-        dw + 4,
-        dh + 4,
-      );
-      ctx.restore();
+    const drawX = Math.round(bodyP.screenX - dw / 2);
+    const drawY = Math.round(bodyP.screenY - dh);
+    const tiltRad = ((juice?.spriteTiltDeg ?? 0) * Math.PI) / 180;
+
+    ctx.save();
+    if (Math.abs(tiltRad) > 0.005) {
+      ctx.translate(bodyP.screenX, bodyP.screenY - dh * 0.5);
+      ctx.rotate(tiltRad);
+      ctx.translate(-bodyP.screenX, -(bodyP.screenY - dh * 0.5));
     }
 
-    ctx.drawImage(
-      sprite,
-      Math.round(bodyP.screenX - dw / 2),
-      Math.round(bodyP.screenY - dh),
+    ctx.drawImage(sprite, drawX, drawY, dw, dh);
+    drawSecondaryMotionAndRim(
+      ctx,
+      player.character,
+      drawX,
+      drawY,
       dw,
       dh,
+      animTimeMs,
+      player.overdriveTimerMs > 0 ? "OVERDRIVE" : "CHASE_3D",
     );
+    ctx.restore();
   }
 
   private renderAathiramClimax(
@@ -1851,14 +2083,32 @@ export class GameRenderer {
       ctx.strokeRect(0, 0, w, h);
       ctx.restore();
 
-      // Converging cyan beat-drop ring cue
+      // Converging cyan beat-drop ring cue + interactive timing prompt
       const maxR = Math.min(w, h) * 0.44;
       const curR = Math.max(8, Math.round(maxR * (1 - seq.beatRingProgress)));
-      ctx.strokeStyle = PALETTE.ELECTRIC_CYAN;
-      ctx.lineWidth = 3;
+      const inPerfectWindow = seq.elapsedMs >= 3200 && seq.elapsedMs <= 3450;
+      ctx.strokeStyle = inPerfectWindow
+        ? PALETTE.ACID_YELLOW
+        : PALETTE.ELECTRIC_CYAN;
+      ctx.lineWidth = inPerfectWindow ? 4 : 3;
       ctx.beginPath();
       ctx.arc(Math.round(w / 2), Math.round(h / 2), curR, 0, Math.PI * 2);
       ctx.stroke();
+
+      if (seq.elapsedMs >= 2200) {
+        ctx.save();
+        ctx.font = 'bold 9px "Press Start 2P", monospace';
+        ctx.textAlign = "center";
+        ctx.fillStyle = inPerfectWindow
+          ? PALETTE.ACID_YELLOW
+          : PALETTE.ELECTRIC_CYAN;
+        ctx.fillText(
+          inPerfectWindow ? "NOW! TAP / SPACE!" : "TIME THE DROP...",
+          Math.round(w / 2),
+          Math.round(h * 0.16),
+        );
+        ctx.restore();
+      }
 
       // Word-by-word yellow/white arcade subtitles across lower third
       if (seq.subtitleText) {
@@ -2008,7 +2258,48 @@ export class GameRenderer {
     const villainX = Math.round(centerX + 4 + (isVictoryFreeze ? 46 : 0));
 
     ctx.drawImage(playerFrame, playerX, groundY - ph, pw, ph);
+    drawSecondaryMotionAndRim(
+      ctx,
+      world.player.character,
+      playerX,
+      groundY - ph,
+      pw,
+      ph,
+      world.animTimeMs,
+      clash && clash.whiteOutlineTimerMs > 0 ? "CLASH_2D" : "NONE",
+    );
     ctx.drawImage(villainFrame, villainX, groundY - ph, pw, ph);
+
+    // Wave 2+ Clash Counter-Telegraph crimson warning ring & directional prompt
+    if (world.clashCounter?.active) {
+      ctx.save();
+      ctx.strokeStyle = PALETTE.HERO_CRIMSON;
+      ctx.lineWidth = 4;
+      const r = Math.max(
+        12,
+        Math.round((world.clashCounter.remainingMs / 650) * 44),
+      );
+      ctx.beginPath();
+      ctx.arc(villainX + pw * 0.5, groundY - ph * 0.5, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(13, 10, 20, 0.9)";
+      ctx.fillRect(Math.round(w * 0.2), 18, Math.round(w * 0.6), 34);
+      ctx.strokeStyle = PALETTE.HERO_CRIMSON;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(Math.round(w * 0.2), 18, Math.round(w * 0.6), 34);
+      ctx.font = 'bold 11px "Press Start 2P", monospace';
+      ctx.textAlign = "center";
+      ctx.fillStyle = PALETTE.ACID_YELLOW;
+      ctx.fillText(
+        world.clashCounter.prompt === "DUCK"
+          ? "COUNTER: DUCK [S / ↓]!"
+          : "COUNTER: LEFT [A / ←]!",
+        Math.round(w * 0.5),
+        40,
+      );
+      ctx.restore();
+    }
 
     ctx.restore();
 
@@ -2018,6 +2309,178 @@ export class GameRenderer {
       ctx.globalAlpha = 0.58;
       ctx.fillStyle = PALETTE.DEEP_PURPLE;
       ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+  }
+
+  private renderBonus2DArena(
+    ctx: CanvasRenderingContext2D,
+    atlas: GameAssetAtlas,
+    world: RenderableWorld,
+    w: number,
+    h: number,
+  ): void {
+    const bonus = world.bonus2D!;
+    ctx.save();
+
+    if (!world.reducedMotion && bonus.dutchAngleMs > 0) {
+      const k = bonus.dutchAngleMs / 220;
+      ctx.translate(w / 2, h / 2);
+      ctx.rotate(((12 * Math.PI) / 180) * k);
+      ctx.scale(1 + 0.16 * k, 1 + 0.16 * k);
+      ctx.translate(-w / 2, -h / 2);
+    }
+
+    ctx.fillStyle = PALETTE.SYNTH_PURPLE;
+    ctx.fillRect(0, 0, w, h);
+
+    const tileW = Math.round(w * 0.48);
+    const tileH = Math.round(h * 0.72);
+    const groundY = Math.round(h * 0.84);
+    const camX = Math.max(0, bonus.playerX - w * 0.25);
+
+    // 1:1 Ref 05 Ordered Storefronts
+    const streetMap: Record<
+      (typeof REF05_STREET_ORDER)[number],
+      ShopfrontKind
+    > = {
+      "TEXTILE SHOP": "TEXTILE_SHOP",
+      "ELECTRONICS REPAIR": "ELECTRONICS_REPAIR",
+      "MARIGOLD SWEET SHOP": "SWEET_SHOP",
+      "TEA STALL": "TEA_STALL",
+      "PARKED AUTO-RICKSHAW": "SHUTTERED_TERRACOTTA",
+      "PROVISION STORE": "PROVISION_STORE",
+      "HARDWARE STORE": "HARDWARE_STORE",
+    };
+
+    for (let i = 0; i < REF05_STREET_ORDER.length; i++) {
+      const fx = Math.round(i * tileW * 1.15 - camX);
+      if (fx + tileW < -20 || fx > w + 20) continue;
+      const kind = streetMap[REF05_STREET_ORDER[i]];
+      ctx.drawImage(atlas.storefronts[kind], fx, groundY - tileH, tileW, tileH);
+      if (REF05_STREET_ORDER[i] === "PARKED AUTO-RICKSHAW") {
+        ctx.drawImage(
+          atlas.collectibles.autoRickshaw,
+          fx + 24,
+          groundY - 48,
+          68,
+          48,
+        );
+      }
+    }
+
+    ctx.fillStyle = PALETTE.ASPHALT_DARK;
+    ctx.fillRect(0, groundY, w, h - groundY);
+    ctx.fillStyle = PALETTE.HOT_MAGENTA;
+    ctx.fillRect(0, groundY, w, 2);
+
+    // Parallax Kinetic Lyrics (Ref 05)
+    ctx.save();
+    ctx.font = 'bold 24px "Press Start 2P", monospace';
+    ctx.strokeStyle = PALETTE.INK_BLACK;
+    ctx.lineWidth = 4;
+    const lyricX = Math.round(w - ((camX * 0.6) % (w + 180)));
+    ctx.strokeText("AHAHAH", lyricX, Math.round(h * 0.34));
+    ctx.fillStyle = PALETTE.ELECTRIC_CYAN;
+    ctx.fillText("AHAHAH", lyricX, Math.round(h * 0.34));
+    ctx.strokeText(
+      "AATHI IVA",
+      Math.round(lyricX * 0.65),
+      Math.round(h * 0.62),
+    );
+    ctx.fillStyle = PALETTE.ACID_YELLOW;
+    ctx.fillText("AATHI IVA", Math.round(lyricX * 0.65), Math.round(h * 0.62));
+    ctx.restore();
+
+    // Elevated Bitcoin Coin Arcs
+    const btcFrame = Math.floor((world.animTimeMs / 95) % 6);
+    for (const coin of bonus.coins) {
+      if (coin.collected) continue;
+      const sx = Math.round(coin.x - camX);
+      if (sx < -24 || sx > w + 24) continue;
+      const sy = Math.round((coin.y / 240) * groundY);
+      ctx.drawImage(
+        atlas.collectibles.bitcoinFrames[btcFrame],
+        sx - 12,
+        sy - 12,
+        24,
+        24,
+      );
+    }
+
+    // Angry Orange Emoji & Thumbs-Down Enemies
+    const emojiFrame = Math.floor((world.animTimeMs / 110) % 4);
+    for (const enemy of bonus.enemies) {
+      if (enemy.defeated) continue;
+      const sx = Math.round(enemy.x - camX);
+      if (sx < -40 || sx > w + 40) continue;
+      const sy = Math.round((enemy.y / 240) * groundY);
+      ctx.drawImage(
+        atlas.collectibles.angryEmojiBob[emojiFrame],
+        sx - 18,
+        sy - 34,
+        36,
+        32,
+      );
+    }
+
+    // Glowing White Trophy Cup (END POINT) outside HARDWARE STORE
+    const trophyX = Math.round(bonus.endPointX - camX);
+    if (trophyX > -30 && trophyX < w + 30) {
+      ctx.save();
+      ctx.fillStyle = PALETTE.PURE_WHITE;
+      ctx.strokeStyle = PALETTE.ELECTRIC_CYAN;
+      ctx.lineWidth = 2;
+      ctx.fillRect(trophyX - 12, groundY - 42, 24, 22);
+      ctx.strokeRect(trophyX - 12, groundY - 42, 24, 22);
+      ctx.fillRect(trophyX - 4, groundY - 20, 8, 12);
+      ctx.fillRect(trophyX - 10, groundY - 8, 20, 8);
+      ctx.font = 'bold 7px "Press Start 2P", monospace';
+      ctx.textAlign = "center";
+      ctx.fillStyle = PALETTE.ACID_YELLOW;
+      ctx.fillText("END POINT", trophyX, groundY - 48);
+      ctx.restore();
+    }
+
+    // Side-scrolling Runner Hero + Sticker-Cutout Rim on Dropkick
+    const px = Math.round(bonus.playerX - camX);
+    const py = Math.round((bonus.playerY / 240) * groundY);
+    const pSet =
+      bonus.kickTimerMs > 0
+        ? atlas.sprites[world.player.character].combat2DWhite
+        : atlas.sprites[world.player.character].combat2D;
+    const pFrame = pSet[Math.floor((world.animTimeMs / 90) % pSet.length)];
+    ctx.drawImage(pFrame, px - 24, py - 68, 48, 68);
+    drawSecondaryMotionAndRim(
+      ctx,
+      world.player.character,
+      px - 24,
+      py - 68,
+      48,
+      68,
+      world.animTimeMs,
+      bonus.kickTimerMs > 0 ? "CLASH_2D" : "OVERDRIVE",
+    );
+
+    ctx.restore();
+
+    if (bonus.completed) {
+      ctx.save();
+      ctx.globalAlpha = 0.62;
+      ctx.fillStyle = PALETTE.DEEP_PURPLE;
+      ctx.fillRect(0, 0, w, h);
+      ctx.globalAlpha = 1;
+      ctx.font = 'bold 20px "Press Start 2P", monospace';
+      ctx.textAlign = "center";
+      ctx.fillStyle = PALETTE.ACID_YELLOW;
+      ctx.fillText("BONUS CLEARED!", Math.round(w / 2), Math.round(h * 0.46));
+      ctx.font = 'bold 10px "Press Start 2P", monospace';
+      ctx.fillStyle = PALETTE.PURE_WHITE;
+      ctx.fillText(
+        "+1.5 HEARTS RESTORED",
+        Math.round(w / 2),
+        Math.round(h * 0.56),
+      );
       ctx.restore();
     }
   }
@@ -2072,6 +2535,19 @@ export class GameRenderer {
         i % 2 === 0 ? PALETTE.ELECTRIC_CYAN : PALETTE.HERO_CRIMSON;
       ctx.fillRect(shift, i * bandH, w, 4);
     }
+    ctx.restore();
+  }
+
+  private renderReducedFlashPulse(
+    ctx: CanvasRenderingContext2D,
+    w: number,
+    h: number,
+  ): void {
+    ctx.save();
+    ctx.strokeStyle = PALETTE.ELECTRIC_CYAN;
+    ctx.lineWidth = 8;
+    ctx.globalAlpha = 0.75;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
     ctx.restore();
   }
 

@@ -47,11 +47,24 @@ export class ClashController {
     };
   }
 
-  public reset(wave: number): ClashState {
-    this.crossed50 = false;
-    this.crossed75 = false;
-    this.state = this.createInitialState(wave);
+  public reset(wave: number, initialGauge = CLASH_START_GAUGE): ClashState {
+    this.crossed50 = initialGauge >= 50;
+    this.crossed75 = initialGauge >= 75;
+    this.state = {
+      ...this.createInitialState(wave),
+      gauge: Math.max(0, Math.min(100, initialGauge)),
+    };
     return this.getState();
+  }
+
+  public applyGaugeDelta(delta: number): ClashOutcome {
+    this.state.gauge = Math.max(0, Math.min(100, this.state.gauge + delta));
+    if (delta > 0) {
+      this.state.dutchAngleTimerMs = CLASH_DUTCH_ANGLE_MS;
+      this.state.hitStopTimerMs = CLASH_HIT_STOP_MS;
+      this.state.whiteOutlineTimerMs = CLASH_WHITE_OUTLINE_MS;
+    }
+    return this.getOutcome();
   }
 
   public registerTap(nowMs: number = this.state.elapsedMs): ClashTapResult {

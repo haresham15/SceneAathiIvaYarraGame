@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, RefObject } from "react";
 import { PALETTE } from "../art/Palette";
+import { renderShareCardCanvas } from "../art/ShareCardRenderer";
+import { buildChallengeUrl } from "../engine/ReplayRecorder";
 import { useGameStore } from "../state/useGameStore";
 import { getDailySceneUtcInfo } from "../storage/Persistence";
 import type { ActiveMission, GameMode, LeaderboardTab } from "../types/game";
@@ -11,6 +13,7 @@ export interface ResultsLeaderboardProps {
   onTitle: () => void;
   onPauseCheckpoint: () => void;
   onCloseDrawer: () => void;
+  runSeed?: number;
 }
 
 const TABS: ReadonlyArray<{ id: LeaderboardTab; label: string }> = [
@@ -272,11 +275,13 @@ export function ResultsLeaderboard({
   onTitle,
   onPauseCheckpoint,
   onCloseDrawer,
+  runSeed = 20261130,
 }: ResultsLeaderboardProps) {
   const hud = useGameStore((s) => s.hud);
   const profile = useGameStore((s) => s.profile);
   const drawer = useGameStore((s) => s.activeMenuDrawer);
   const firstRef = useRef<HTMLButtonElement | null>(null);
+  const [shareStatus, setShareStatus] = useState<string | null>(null);
   const phase = hud.phase;
   const isResults =
     phase === "MISSION_COMPLETED" ||
@@ -481,6 +486,112 @@ export function ResultsLeaderboard({
             onTitle={onTitle}
             firstRef={firstRef}
           />
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+            <button
+              type="button"
+              onClick={async () => {
+                const origin =
+                  typeof window !== "undefined"
+                    ? window.location.origin
+                    : "https://scene-aathi-iva-yarra-game.vercel.app";
+                const challengeUrl = buildChallengeUrl(origin, {
+                  seed: runSeed,
+                  targetScore: b?.finalScore ?? hud.score,
+                  tag: profile.playerTag,
+                  mode:
+                    hud.mode === "ENDLESS_PURSUIT"
+                      ? "endless"
+                      : hud.mode === "DAILY_SCENE"
+                        ? "daily"
+                        : "speedrun",
+                });
+                const canvas = renderShareCardCanvas({
+                  playerTag: profile.playerTag,
+                  grade: b?.grade ?? "S",
+                  score: b?.finalScore ?? hud.score,
+                  catchTimeMs: Math.round((b?.chaseSeconds ?? 0) * 1000),
+                  wave: b?.wave ?? hud.wave,
+                  character: hud.character,
+                  challengeUrl,
+                });
+                if (!canvas) return;
+                canvas.toBlob(async (blob) => {
+                  if (!blob) return;
+                  const file = new File([blob], "scene-mission-card.png", {
+                    type: "image/png",
+                  });
+                  if (
+                    typeof navigator !== "undefined" &&
+                    typeof navigator.share === "function" &&
+                    navigator.canShare?.({ files: [file] })
+                  ) {
+                    try {
+                      await navigator.share({
+                        title: "SCENE: Pursuit of Easwaran",
+                        text: `Beat my score ${b?.finalScore ?? hud.score}!`,
+                        files: [file],
+                        url: challengeUrl,
+                      });
+                      setShareStatus("SHARED!");
+                      return;
+                    } catch {
+                      // Fallback to download
+                    }
+                  }
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "scene-mission-card.png";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                  setShareStatus("CARD SAVED PNG!");
+                }, "image/png");
+              }}
+              style={btnStyle(PALETTE.NEON_LIME, PALETTE.INK_BLACK)}
+            >
+              SHARE MISSION CARD
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                const origin =
+                  typeof window !== "undefined"
+                    ? window.location.origin
+                    : "https://scene-aathi-iva-yarra-game.vercel.app";
+                const challengeUrl = buildChallengeUrl(origin, {
+                  seed: runSeed,
+                  targetScore: b?.finalScore ?? hud.score,
+                  tag: profile.playerTag,
+                  mode:
+                    hud.mode === "ENDLESS_PURSUIT"
+                      ? "endless"
+                      : hud.mode === "DAILY_SCENE"
+                        ? "daily"
+                        : "speedrun",
+                });
+                try {
+                  await navigator.clipboard?.writeText(challengeUrl);
+                  setShareStatus("CHALLENGE LINK COPIED!");
+                } catch {
+                  setShareStatus(challengeUrl);
+                }
+              }}
+              style={btnStyle(PALETTE.DEEP_PURPLE, PALETTE.ELECTRIC_CYAN)}
+            >
+              COPY CHALLENGE LINK
+            </button>
+          </div>
+          {shareStatus && (
+            <div
+              style={{
+                fontSize: "10px",
+                color: PALETTE.NEON_LIME,
+                textAlign: "center",
+              }}
+            >
+              {shareStatus}
+            </div>
+          )}
           <Leaderboard defaultTab={defaultTab} />
         </div>
       </div>
@@ -564,6 +675,112 @@ export function ResultsLeaderboard({
             onTitle={onTitle}
             firstRef={firstRef}
           />
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+            <button
+              type="button"
+              onClick={async () => {
+                const origin =
+                  typeof window !== "undefined"
+                    ? window.location.origin
+                    : "https://scene-aathi-iva-yarra-game.vercel.app";
+                const challengeUrl = buildChallengeUrl(origin, {
+                  seed: runSeed,
+                  targetScore: b?.finalScore ?? hud.score,
+                  tag: profile.playerTag,
+                  mode:
+                    hud.mode === "ENDLESS_PURSUIT"
+                      ? "endless"
+                      : hud.mode === "DAILY_SCENE"
+                        ? "daily"
+                        : "speedrun",
+                });
+                const canvas = renderShareCardCanvas({
+                  playerTag: profile.playerTag,
+                  grade: b?.grade ?? "S",
+                  score: b?.finalScore ?? hud.score,
+                  catchTimeMs: Math.round((b?.chaseSeconds ?? 0) * 1000),
+                  wave: b?.wave ?? hud.wave,
+                  character: hud.character,
+                  challengeUrl,
+                });
+                if (!canvas) return;
+                canvas.toBlob(async (blob) => {
+                  if (!blob) return;
+                  const file = new File([blob], "scene-mission-card.png", {
+                    type: "image/png",
+                  });
+                  if (
+                    typeof navigator !== "undefined" &&
+                    typeof navigator.share === "function" &&
+                    navigator.canShare?.({ files: [file] })
+                  ) {
+                    try {
+                      await navigator.share({
+                        title: "SCENE: Pursuit of Easwaran",
+                        text: `Beat my score ${b?.finalScore ?? hud.score}!`,
+                        files: [file],
+                        url: challengeUrl,
+                      });
+                      setShareStatus("SHARED!");
+                      return;
+                    } catch {
+                      // Fallback to download
+                    }
+                  }
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "scene-mission-card.png";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                  setShareStatus("CARD SAVED PNG!");
+                }, "image/png");
+              }}
+              style={btnStyle(PALETTE.NEON_LIME, PALETTE.INK_BLACK)}
+            >
+              SHARE MISSION CARD
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                const origin =
+                  typeof window !== "undefined"
+                    ? window.location.origin
+                    : "https://scene-aathi-iva-yarra-game.vercel.app";
+                const challengeUrl = buildChallengeUrl(origin, {
+                  seed: runSeed,
+                  targetScore: b?.finalScore ?? hud.score,
+                  tag: profile.playerTag,
+                  mode:
+                    hud.mode === "ENDLESS_PURSUIT"
+                      ? "endless"
+                      : hud.mode === "DAILY_SCENE"
+                        ? "daily"
+                        : "speedrun",
+                });
+                try {
+                  await navigator.clipboard?.writeText(challengeUrl);
+                  setShareStatus("CHALLENGE LINK COPIED!");
+                } catch {
+                  setShareStatus(challengeUrl);
+                }
+              }}
+              style={btnStyle(PALETTE.DEEP_PURPLE, PALETTE.ELECTRIC_CYAN)}
+            >
+              COPY CHALLENGE LINK
+            </button>
+          </div>
+          {shareStatus && (
+            <div
+              style={{
+                fontSize: "10px",
+                color: PALETTE.NEON_LIME,
+                textAlign: "center",
+              }}
+            >
+              {shareStatus}
+            </div>
+          )}
           <Leaderboard defaultTab={defaultTab} />
         </div>
       </div>
