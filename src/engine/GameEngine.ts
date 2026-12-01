@@ -422,6 +422,7 @@ export class GameEngine {
       this.phase === 'CHASE_3D' ||
       this.phase === 'AATHIRAM_CLIMAX' ||
       this.phase === 'CLASH_2D' ||
+      this.phase === 'WAVE_CHECKPOINT' ||
       this.phase === 'RESUME_COUNTDOWN'
     ) {
       if (this.phase !== 'RESUME_COUNTDOWN') {

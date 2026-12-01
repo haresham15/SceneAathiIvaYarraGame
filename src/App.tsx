@@ -1,20 +1,44 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { compileGameAtlas, type GameAssetAtlas } from './art/AtlasBaker';
+import { AudioEngine } from './audio/AudioEngine';
 import { BootTitleOverlay } from './components/BootTitleOverlay';
 import { CharacterLocker } from './components/CharacterLocker';
+import { GameCanvasHost } from './components/GameCanvasHost';
+import { HudOverlay } from './components/HudOverlay';
+import { PauseAndBossCurtain } from './components/PauseAndBossCurtain';
+import { ResultsLeaderboard } from './components/ResultsLeaderboard';
+import { GameEngine } from './engine/GameEngine';
 import { PersistenceService } from './storage/Persistence';
 import { useGameStore } from './state/useGameStore';
-import type { CharacterId, GameMode } from './types/game';
+import type { CharacterId, GameMode, GamePhase, PlayerProfile } from './types/game';
 
 export function App() {
   const persistence = useMemo(() => new PersistenceService(), []);
+  const audio = useMemo(() => new AudioEngine(), []);
+  // Set when a run (Wave 1 clear) earns Maya, so the Ref 04 splash plays after results.
+  const mayaEarnedInRun = useRef(false);
+  const engine = useMemo(
+    () =>
+      new GameEngine(persistence, audio, {
+        onHudSnapshot: (hud) => useGameStore.getState().setHud(hud),
+        onProfileUpdated: (profile) => {
+          const store = useGameStore.getState();
+          if (!store.profile.unlocks.mayaUnlocked && profile.unlocks.mayaUnlocked) {
+            mayaEarnedInRun.current = true;
+          }
+          store.setProfile(profile);
+        },
+        onSnapshotSaved: (snapshot) => useGameStore.getState().setSavedSnapshot(snapshot),
+      }),
+    [persistence, audio],
+  );
+
   const [atlas, setAtlas] = useState<GameAssetAtlas | null>(null);
   const compiledOnce = useRef(false);
 
-  const hud = useGameStore((s) => s.hud);
   const profile = useGameStore((s) => s.profile);
+  const savedSnapshot = useGameStore((s) => s.savedSnapshot);
   const setBoot = useGameStore((s) => s.setBoot);
-  const setPhase = useGameStore((s) => s.setPhase);
   const setProfile = useGameStore((s) => s.setProfile);
   const setSavedSnapshot = useGameStore((s) => s.setSavedSnapshot);
   const setPasswordError = useGameStore((s) => s.setPasswordError);
@@ -22,32 +46,66 @@ export function App() {
   const selectCharacter = useGameStore((s) => s.selectCharacter);
   const selectMode = useGameStore((s) => s.selectMode);
 
+  // Menu components write the phase into the store; mirror it into the engine so
+  // InputManager (which reads engine.getPhase()) never acts on a stale phase.
+  useEffect(
+    () =>
+      useGameStore.subscribe((state, prev) => {
+        const next = state.hud.phase;
+        if (next !== prev.hud.phase && next !== engine.getPhase()) {
+          engine.setPhase(next);
+        }
+      }),
+    [engine],
+  );
+
+  useEffect(() => {
+    engine.startLoop();
+    return () => engine.stopLoop();
+  }, [engine]);
+
+  useEffect(() => {
+    if (import.meta.env.DEV) {
+      (window as unknown as { __scene?: GameEngine }).__scene = engine;
+    }
+  }, [engine]);
+
   useEffect(() => {
     if (compiledOnce.current) return;
     compiledOnce.current = true;
 
     const loadedProfile = persistence.loadProfile();
-    const snapshot = persistence.loadRunSnapshot();
+    engine.setProfile(loadedProfile);
     setProfile(loadedProfile);
-    setSavedSnapshot(snapshot);
+    setSavedSnapshot(persistence.loadRunSnapshot());
 
-    void compileGameAtlas(persistence, (progress) => setBoot(progress)).then((builtAtlas) => {
+    void compileGameAtlas(
+      persistence,
+      (progress) => setBoot(progress),
+      () => audio.init(),
+    ).then((builtAtlas) => {
+      engine.attachAtlas(builtAtlas);
       setAtlas(builtAtlas);
-      setPhase('BOOT_TITLE');
+      engine.setPhase('BOOT_TITLE');
     });
-  }, [persistence, setBoot, setPhase, setProfile, setSavedSnapshot]);
+  }, [audio, engine, persistence, setBoot, setProfile, setSavedSnapshot]);
 
-  const handleToggleSilent = () => {
-    const nextProfile = { ...profile, silentMode: !profile.silentMode };
-    persistence.saveProfile(nextProfile);
-    setProfile(nextProfile);
+  const goToPhase = useCallback((phase: GamePhase) => engine.setPhase(phase), [engine]);
+  const unlockAudio = useCallback(() => audio.unlock(), [audio]);
+
+  const commitProfile = (next: PlayerProfile) => {
+    persistence.saveProfile(next);
+    engine.setProfile(next);
+    setProfile(next);
+  };
+
+  const toggleProfileFlag = (key: 'silentMode' | 'crtEnabled' | 'beatVisualizerEnabled') => {
+    commitProfile({ ...profile, [key]: !profile[key] });
   };
 
   const handleSelectCharacter = (char: CharacterId) => {
     if (char === 'MAYA' && !profile.unlocks.mayaUnlocked) return;
-    const nextProfile = { ...profile, selectedCharacter: char };
-    persistence.saveProfile(nextProfile);
-    setProfile(nextProfile);
+    commitProfile({ ...profile, selectedCharacter: char });
     selectCharacter(char);
   };
 
@@ -55,26 +113,19 @@ export function App() {
     const cleanTag = playerTag.trim().slice(0, 14) || profile.playerTag;
     const normalized = password.trim().replace(/\s+/g, ' ').toUpperCase();
     if (normalized === 'NAZRIYA NAZIM') {
-      const nextProfile = {
+      commitProfile({
         ...profile,
         playerTag: cleanTag,
-        selectedCharacter: 'MAYA' as CharacterId,
-        unlocks: {
-          ...profile.unlocks,
-          mayaUnlocked: true,
-        },
-      };
-      persistence.saveProfile(nextProfile);
-      setProfile(nextProfile);
+        selectedCharacter: 'MAYA',
+        unlocks: { ...profile.unlocks, mayaUnlocked: true },
+      });
       setPasswordError(null);
-      setPhase('SPLASH_MAYA_UNLOCKED');
+      goToPhase('SPLASH_MAYA_UNLOCKED');
       return true;
     }
     if (!password.trim()) {
-      const nextProfile = { ...profile, playerTag: cleanTag };
-      persistence.saveProfile(nextProfile);
-      setProfile(nextProfile);
-      setPhase('CHAR_LOCKER');
+      commitProfile({ ...profile, playerTag: cleanTag });
+      goToPhase('CHAR_LOCKER');
       return true;
     }
     setPasswordError('INVALID CODE — HINT: MAYA ACTRESS FULL NAME');
@@ -83,31 +134,75 @@ export function App() {
 
   const handleStartMode = (mode: GameMode) => {
     selectMode(mode);
-    setPhase('CHASE_3D');
+    setActiveMenuDrawer('NONE');
+    engine.startNewRun(mode, profile.selectedCharacter);
+  };
+
+  const handleResumeRun = () => {
+    if (!savedSnapshot) return;
+    setActiveMenuDrawer('NONE');
+    engine.resumeFromSnapshot(savedSnapshot);
+  };
+
+  const leaveResults = (target: 'CHAR_LOCKER' | 'BOOT_TITLE') => {
+    if (mayaEarnedInRun.current) {
+      mayaEarnedInRun.current = false;
+      goToPhase('SPLASH_MAYA_UNLOCKED'); // splash advances to the locker
+      return;
+    }
+    goToPhase(target);
+  };
+
+  const handleExitToTitle = () => {
+    engine.enterPause('PAUSED'); // saves the RunSnapshot so RESUME RUN is offered
+    goToPhase('BOOT_TITLE');
   };
 
   return (
     <main style={{ width: '100%', height: '100dvh', overflow: 'hidden', position: 'relative' }}>
+      <GameCanvasHost engine={engine} onUserGesture={unlockAudio} />
+      <HudOverlay
+        atlas={atlas}
+        onAction={(action) => engine.handleAction(action)}
+        onExitToTitle={handleExitToTitle}
+        onUserGesture={unlockAudio}
+      />
       <BootTitleOverlay
         atlas={atlas}
-        onStartPlay={() => setPhase('SPLASH_PLAYER01')}
-        onResumeRun={() => setPhase('RESUME_COUNTDOWN')}
-        onToggleSilent={handleToggleSilent}
-        onBossKey={() => setPhase('BOSS_STEALTH')}
-        onAdvanceSplash={() =>
-          setPhase(hud.phase === 'SPLASH_MAYA_UNLOCKED' ? 'CHAR_LOCKER' : 'CHAR_LOCKER')
-        }
+        onStartPlay={() => goToPhase('SPLASH_PLAYER01')}
+        onResumeRun={handleResumeRun}
+        onToggleSilent={() => toggleProfileFlag('silentMode')}
+        onBossKey={() => engine.handleAction('BOSS_KEY')}
+        onAdvanceSplash={() => goToPhase('CHAR_LOCKER')}
         onOpenDrawer={(drawer) => setActiveMenuDrawer(drawer)}
-        onUserGesture={() => undefined}
+        onUserGesture={unlockAudio}
       />
       <CharacterLocker
         atlas={atlas}
         onSelectCharacter={handleSelectCharacter}
         onAttemptPassword={handleAttemptPassword}
         onStartMode={handleStartMode}
-        onBackToTitle={() => setPhase('BOOT_TITLE')}
+        onBackToTitle={() => goToPhase('BOOT_TITLE')}
         onOpenDrawer={(drawer) => setActiveMenuDrawer(drawer)}
-        onUserGesture={() => undefined}
+        onUserGesture={unlockAudio}
+      />
+      <ResultsLeaderboard
+        onRetry={() => engine.startNewRun(useGameStore.getState().hud.mode, profile.selectedCharacter)}
+        onLocker={() => leaveResults('CHAR_LOCKER')}
+        onTitle={() => leaveResults('BOOT_TITLE')}
+        onPauseCheckpoint={() => engine.enterPause('PAUSED')}
+        onCloseDrawer={() => setActiveMenuDrawer('NONE')}
+      />
+      <PauseAndBossCurtain
+        onResume={() => engine.resumeFromPause()}
+        onSaveAndExit={() => {
+          engine.saveRunSnapshot();
+          goToPhase('BOOT_TITLE');
+        }}
+        onToggleSilent={() => toggleProfileFlag('silentMode')}
+        onToggleCrt={() => toggleProfileFlag('crtEnabled')}
+        onToggleBeatVisualizer={() => toggleProfileFlag('beatVisualizerEnabled')}
+        onCloseDrawer={() => setActiveMenuDrawer('NONE')}
       />
     </main>
   );

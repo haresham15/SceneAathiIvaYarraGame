@@ -67,6 +67,7 @@ export function HudOverlay({
           display: 'flex',
           alignItems: 'flex-start',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
           gap: '8px',
         }}
       >
@@ -152,6 +153,8 @@ export function HudOverlay({
                 pointerEvents: 'auto',
                 display: 'grid',
                 gridTemplateColumns: 'repeat(5, 14px)',
+                alignContent: 'center',
+                minHeight: '44px',
                 gap: '2px',
                 padding: '2px',
                 backgroundColor: PALETTE.INK_BLACK,
@@ -209,7 +212,15 @@ export function HudOverlay({
         </div>
 
         {/* Top-Right: EXIT Pill + Pause + Stealth (-) */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', pointerEvents: 'auto' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '6px',
+            pointerEvents: 'auto',
+            marginLeft: 'auto',
+          }}
+        >
           <button
             type="button"
             onClick={() => {
@@ -221,8 +232,8 @@ export function HudOverlay({
             style={{
               backgroundColor: PALETTE.DEEP_PURPLE,
               color: PALETTE.ELECTRIC_CYAN,
-              minWidth: '40px',
-              minHeight: '40px',
+              minWidth: '44px',
+              minHeight: '44px',
               fontSize: '10px',
               padding: '4px 8px',
             }}
@@ -240,8 +251,8 @@ export function HudOverlay({
             style={{
               backgroundColor: PALETTE.DARK_PURPLE,
               color: PALETTE.ELECTRIC_CYAN,
-              minWidth: '40px',
-              minHeight: '40px',
+              minWidth: '44px',
+              minHeight: '44px',
               fontSize: '12px',
               padding: '4px 8px',
             }}
@@ -259,7 +270,8 @@ export function HudOverlay({
               backgroundColor: PALETTE.ACID_YELLOW,
               color: PALETTE.INK_BLACK,
               borderRadius: '8px',
-              minHeight: '40px',
+              minWidth: '44px',
+              minHeight: '44px',
               fontSize: '10px',
               padding: '6px 10px',
             }}
@@ -330,8 +342,8 @@ export function HudOverlay({
             style={{
               pointerEvents: 'auto',
               display: 'grid',
-              gridTemplateColumns: '34px 34px 34px',
-              gridTemplateRows: '34px 34px 34px',
+              gridTemplateColumns: '44px 44px 44px',
+              gridTemplateRows: '44px 44px 44px',
               alignItems: 'center',
               justifyItems: 'center',
             }}
@@ -345,7 +357,17 @@ export function HudOverlay({
                 onUserGesture();
                 onAction('JUMP');
               }}
-              style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+                padding: 0,
+                width: '44px',
+                height: '44px',
+                display: 'grid',
+                placeItems: 'center',
+                touchAction: 'none',
+              }}
             >
               <PixelSpriteCanvas
                 source={
@@ -365,7 +387,17 @@ export function HudOverlay({
                 onUserGesture();
                 onAction('LEFT');
               }}
-              style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+                padding: 0,
+                width: '44px',
+                height: '44px',
+                display: 'grid',
+                placeItems: 'center',
+                touchAction: 'none',
+              }}
             >
               <PixelSpriteCanvas
                 source={
@@ -385,7 +417,17 @@ export function HudOverlay({
                 onUserGesture();
                 onAction('RIGHT');
               }}
-              style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+                padding: 0,
+                width: '44px',
+                height: '44px',
+                display: 'grid',
+                placeItems: 'center',
+                touchAction: 'none',
+              }}
             >
               <PixelSpriteCanvas
                 source={
@@ -405,7 +447,17 @@ export function HudOverlay({
                 onUserGesture();
                 onAction('SLIDE');
               }}
-              style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+                padding: 0,
+                width: '44px',
+                height: '44px',
+                display: 'grid',
+                placeItems: 'center',
+                touchAction: 'none',
+              }}
             >
               <PixelSpriteCanvas
                 source={

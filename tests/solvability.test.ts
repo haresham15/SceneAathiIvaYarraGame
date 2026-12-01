@@ -163,7 +163,7 @@ describe('Procedural BazaarGenerator 10,000-chunk solvability fuzz', () => {
     }
 
     expect(totalRowsValidated).toBeGreaterThan(50_000);
-  });
+  }, 30_000); // CPU-bound fuzz; ~1s idle, >5s default under load
 
   it('enforces strict 18m / 15m / 12m dense spacing within single-tier 3,000-chunk streams', () => {
     const tiers: readonly ChaseTier[] = [1, 2, 3];

@@ -20,7 +20,6 @@ import type {
 } from '../types/game';
 import {
   computeEaswaranZ,
-  getPerspectiveConfig,
   projectPoint,
   type ProjectedPoint,
 } from './PerspectiveMath';
