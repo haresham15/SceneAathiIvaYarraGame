@@ -2,6 +2,7 @@ node_modules/
 dist/
 coverage/
 .visual-audit/
+.playwright-mcp/
 graphify-out/
 .codegraph/
 *.tsbuildinfo

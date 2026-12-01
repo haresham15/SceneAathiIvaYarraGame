@@ -206,31 +206,79 @@ export class PersistenceService {
       const parsed = JSON.parse(raw) as Partial<PlayerProfile>;
       if (!parsed || parsed.schemaVersion !== 1) return fallback;
 
+      const rawTag =
+        typeof parsed.playerTag === "string" && parsed.playerTag.trim()
+          ? parsed.playerTag.trim().slice(0, 14)
+          : fallback.playerTag;
+      const numOr = (val: unknown, min: number, def = 0): number =>
+        typeof val === "number" && Number.isFinite(val)
+          ? Math.max(min, Math.floor(val))
+          : def;
+      const validBadges = Array.isArray(parsed.unlocks?.badges)
+        ? (parsed.unlocks.badges.filter(
+            (b): b is MasteryBadgeId =>
+              b === "WAVE_3_VETERAN" ||
+              b === "ZERO_HIT_GHOST" ||
+              b === "HUNDRED_K_CLUB" ||
+              b === "SEVEN_DAY_STREAK",
+          ) as MasteryBadgeId[])
+        : [];
+      const validMissions =
+        Array.isArray(parsed.activeMissions) &&
+        parsed.activeMissions.length === 3 &&
+        parsed.activeMissions.every(
+          (m) =>
+            m &&
+            typeof m === "object" &&
+            typeof m.id === "string" &&
+            typeof m.templateId === "string" &&
+            typeof m.label === "string" &&
+            typeof m.target === "number" &&
+            Number.isFinite(m.target) &&
+            typeof m.progress === "number" &&
+            Number.isFinite(m.progress) &&
+            typeof m.completed === "boolean",
+        )
+          ? parsed.activeMissions
+          : fallback.activeMissions;
+
       const profile: PlayerProfile = {
         ...fallback,
-        ...parsed,
+        playerTag: rawTag,
         selectedCharacter: VALID_CHARS.has(String(parsed.selectedCharacter))
           ? (parsed.selectedCharacter as CharacterId)
           : "INBARAJ",
         permanentMultiplier: Math.min(
           30,
-          Math.max(1, Number(parsed.permanentMultiplier) || 1),
+          Math.max(1, numOr(parsed.permanentMultiplier, 1, 1)),
         ),
-        missionSetIndex: Math.max(0, Number(parsed.missionSetIndex) || 0),
-        activeMissions:
-          Array.isArray(parsed.activeMissions) &&
-          parsed.activeMissions.length === 3
-            ? parsed.activeMissions
-            : fallback.activeMissions,
+        missionSetIndex: numOr(parsed.missionSetIndex, 0, 0),
+        activeMissions: validMissions,
+        runsAttempted: numOr(parsed.runsAttempted, 0, 0),
+        bestTakedownScore: numOr(parsed.bestTakedownScore, 0, 0),
+        bestEndlessScore: numOr(parsed.bestEndlessScore, 0, 0),
+        bestWave: numOr(parsed.bestWave, 0, 0),
+        crtEnabled: Boolean(parsed.crtEnabled),
+        beatVisualizerEnabled: Boolean(parsed.beatVisualizerEnabled),
+        silentMode: Boolean(parsed.silentMode),
+        dailyUtcDate:
+          typeof parsed.dailyUtcDate === "string"
+            ? parsed.dailyUtcDate
+            : fallback.dailyUtcDate,
+        dailyAttemptsToday: numOr(parsed.dailyAttemptsToday, 0, 0),
+        dailyFirstAttemptCrown: Boolean(parsed.dailyFirstAttemptCrown),
+        dailyStreak: numOr(parsed.dailyStreak, 0, 0),
+        lastDailyPlayedDate:
+          typeof parsed.lastDailyPlayedDate === "string"
+            ? parsed.lastDailyPlayedDate
+            : null,
         unlocks: {
           mayaUnlocked: Boolean(parsed.unlocks?.mayaUnlocked),
           crtFilterUnlocked: Boolean(parsed.unlocks?.crtFilterUnlocked),
           beatVisualizerUnlocked: Boolean(
             parsed.unlocks?.beatVisualizerUnlocked,
           ),
-          badges: Array.isArray(parsed.unlocks?.badges)
-            ? (parsed.unlocks.badges as MasteryBadgeId[])
-            : [],
+          badges: validBadges,
         },
         leaderboards: {
           TAKEDOWN_TIME: sanitizeLeaderboard(
@@ -337,6 +385,8 @@ function sanitizeLeaderboard(raw: unknown): LeaderboardEntry[] {
       typeof e.timeSec === "number" &&
       Number.isFinite(e.timeSec) &&
       typeof e.wave === "number" &&
+      Number.isFinite(e.wave) &&
+      e.wave >= 1 &&
       typeof e.character === "string" &&
       VALID_CHARS.has(e.character) &&
       typeof e.grade === "string" &&

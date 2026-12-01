@@ -76,6 +76,7 @@ export function HudOverlay({
         {/* Top-Left: 6 Crimson Hearts + Live Comms Portrait Directly Beneath (12% width) */}
         <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
           <div
+            role="img"
             style={{ display: "flex", gap: "3px" }}
             aria-label={`${hud.hearts} of 6 Hearts`}
           >

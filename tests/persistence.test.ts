@@ -203,4 +203,50 @@ describe("PersistenceService — RunSnapshot v1 & Profile Lifecycle", () => {
     expect(infoB).toEqual(infoA);
     expect(infoNext).toEqual({ dateStr: "2026-12-01", seed: 20261201 });
   });
+
+  it("sanitizes tampered profile fields and non-finite leaderboard values safely", () => {
+    const store = new Map<string, string>();
+    const mockStorage = {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+      removeItem: (k: string) => void store.delete(k),
+    };
+    mockStorage.setItem(
+      "scene_pursuit_profile_v1",
+      JSON.stringify({
+        schemaVersion: 1,
+        playerTag: { malicious: true },
+        permanentMultiplier: 999,
+        unlocks: {
+          mayaUnlocked: 1,
+          badges: ["ZERO_HIT_GHOST", "FAKE_BADGE"],
+        },
+        leaderboards: {
+          TAKEDOWN_TIME: [
+            {
+              id: "bad",
+              playerTag: "HACK",
+              mode: "TAKEDOWN_SPEEDRUN",
+              score: 50000,
+              timeSec: 12,
+              wave: null,
+              character: "INBARAJ",
+              grade: "S",
+              dateUtc: "2026-12-01",
+            },
+          ],
+        },
+      }),
+    );
+
+    const persistence = new PersistenceService(mockStorage);
+    const loaded = persistence.loadProfile(
+      new Date(Date.UTC(2026, 11, 1, 12, 0, 0)),
+    );
+    expect(loaded.playerTag).toBe("PLAYER 01");
+    expect(loaded.permanentMultiplier).toBe(30);
+    expect(loaded.unlocks.mayaUnlocked).toBe(true);
+    expect(loaded.unlocks.badges).toEqual(["ZERO_HIT_GHOST"]);
+    expect(loaded.leaderboards.TAKEDOWN_TIME).toHaveLength(0);
+  });
 });

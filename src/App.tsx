@@ -70,8 +70,11 @@ export function App() {
 
   useEffect(() => {
     engine.startLoop();
-    return () => engine.stopLoop();
-  }, [engine]);
+    return () => {
+      engine.stopLoop();
+      audio.dispose();
+    };
+  }, [audio, engine]);
 
   useEffect(() => {
     if (import.meta.env.DEV) {
@@ -211,12 +214,13 @@ export function App() {
         onUserGesture={unlockAudio}
       />
       <ResultsLeaderboard
-        onRetry={() =>
+        onRetry={() => {
+          mayaEarnedInRun.current = false;
           engine.startNewRun(
             useGameStore.getState().hud.mode,
             profile.selectedCharacter,
-          )
-        }
+          );
+        }}
         onLocker={() => leaveResults("CHAR_LOCKER")}
         onTitle={() => leaveResults("BOOT_TITLE")}
         onPauseCheckpoint={() => engine.enterPause("PAUSED")}

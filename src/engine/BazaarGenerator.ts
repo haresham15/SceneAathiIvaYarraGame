@@ -78,7 +78,7 @@ const LOW_KINDS: readonly ObstacleKind[] = [
 
 const HIGH_KINDS: readonly ObstacleKind[] = ["ANGRY_EMOJI_PAIR"];
 
-const FULL_KINDS: readonly ObstacleKind[] = ["MOVING_AUTO", "CAMEO_BLOCKER"];
+const FULL_KINDS: readonly ObstacleKind[] = ["CAMEO_BLOCKER"];
 
 const LEFT_SHOPFRONT_KINDS: readonly ShopfrontKind[] = [
   "TEXTILE_SHOP",
@@ -99,7 +99,7 @@ const RIGHT_SHOPFRONT_KINDS: readonly ShopfrontKind[] = [
   "SHUTTERED_TERRACOTTA",
 ];
 
-const SHOPFRONT_Z_POSITIONS: readonly number[] = [10, 30, 50, 70, 90];
+const SHOPFRONT_Z_POSITIONS: readonly number[] = [0, 20, 40, 60, 80];
 
 export function getPassableStances(
   cell: ObstacleHeight | null,

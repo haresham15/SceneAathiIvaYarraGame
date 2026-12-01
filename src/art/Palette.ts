@@ -9,6 +9,7 @@ export const PALETTE = {
   GOLD_SHADOW: "#B57C08",
   HOT_MAGENTA: "#FF00AA",
   ARCADE_PINK: "#FF2E7E",
+  ARCADE_PINK_BTN: "#C41458",
   ARCADE_PINK_SHADOW: "#A3144F",
 
   // Synthwave Purples (never pure #000000)

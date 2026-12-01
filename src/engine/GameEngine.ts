@@ -69,6 +69,17 @@ const ENDLESS_MODIFIERS: readonly RunModifier[] = [
   "NIGHT_NEON",
 ];
 
+function compactInPlace<T>(arr: T[], keep: (item: T) => boolean): void {
+  let write = 0;
+  for (let read = 0; read < arr.length; read++) {
+    const item = arr[read];
+    if (keep(item)) {
+      arr[write++] = item;
+    }
+  }
+  arr.length = write;
+}
+
 export interface EngineCallbacks {
   onHudSnapshot: (hud: HudSnapshot) => void;
   onProfileUpdated: (profile: PlayerProfile) => void;
@@ -142,7 +153,6 @@ export class GameEngine {
   private lastRafTs = 0;
   private accumulatorMs = 0;
   private lastHudPushTs = 0;
-  private lastDiscreteKey = "";
   private avgFrameTimeMs = 1.0;
 
   private readonly scratchProj: ProjectedPoint = {
@@ -333,6 +343,11 @@ export class GameEngine {
     this.syncBonusTotal = snapshot.syncBonusTotal;
     this.overdriveSmashes = snapshot.overdriveSmashes;
     this.waveBonusTotal = snapshot.waveBonusTotal;
+    this.tookDamageThisRun = Boolean(snapshot.tookDamageThisRun);
+    this.coinsNoDamage = snapshot.coinsNoDamage ?? 0;
+    this.overwatchMatchedCount = snapshot.overwatchMatchedCount ?? 0;
+    this.fastFallSlidesCount = snapshot.fastFallSlidesCount ?? 0;
+    this.bestFastClashSec = snapshot.bestFastClashSec ?? null;
     this.lastBreakdown = null;
 
     this.resetWorldChunks();
@@ -414,13 +429,16 @@ export class GameEngine {
         action === "OVERDRIVE"
       ) {
         const cfg = getPerspectiveConfig(this.orientation);
-        const wasAirborneSlide = action === "SLIDE" && this.player.y > 0.05;
+        const wasAirborneSlide =
+          action === "SLIDE" &&
+          this.player.y > 0.05 &&
+          !this.player.isFastFalling;
         const fired = this.physics.triggerAction(
           this.player,
           action,
           cfg.lanes,
         );
-        if (wasAirborneSlide) {
+        if (wasAirborneSlide && fired) {
           this.fastFallSlidesCount++;
         }
         if (fired) {
@@ -496,7 +514,10 @@ export class GameEngine {
         this.phase = target;
         if (target === "CHASE_3D") {
           this.audio.startChaseLoop(this.getChaseTier());
-        } else if (target === "AATHIRAM_CLIMAX") {
+        } else if (
+          target === "AATHIRAM_CLIMAX" &&
+          this.aathiram.getState().elapsedMs < 400
+        ) {
           this.audio.triggerAathiramCue();
         }
         this.pushHudSnapshot(true);
@@ -599,19 +620,56 @@ export class GameEngine {
     for (let i = 0; i < this.obstacles.length; i++) {
       const obs = this.obstacles[i];
       obs.z -= advanceM;
-      // Moving auto-rickshaws advance faster / weave in Rush Hour
+      // Moving auto-rickshaws advance faster / weave safely in Rush Hour
       if (obs.kind === "MOVING_AUTO") {
         obs.z -= 4.5 * dtSec;
-        if (this.modifier === "RUSH_HOUR" && obs.z > 12 && obs.z < 36) {
-          const targetX = cfg.lanes[obs.targetLane + 1];
-          obs.worldX += (targetX - obs.worldX) * Math.min(1, dtSec * 3.2);
+        if (
+          this.modifier === "RUSH_HOUR" &&
+          obs.z > 12 &&
+          obs.z < 36 &&
+          obs.lane !== obs.targetLane
+        ) {
+          let blockedTarget = false;
+          for (let j = 0; j < this.obstacles.length; j++) {
+            if (j === i) continue;
+            const other = this.obstacles[j];
+            if (
+              other.lane === obs.targetLane &&
+              Math.abs(other.z - obs.z) < 6.5 &&
+              other.height === "FULL"
+            ) {
+              blockedTarget = true;
+              break;
+            }
+          }
+          if (!blockedTarget) {
+            const targetX = cfg.lanes[obs.targetLane + 1];
+            obs.worldX += (targetX - obs.worldX) * Math.min(1, dtSec * 3.2);
+            if (Math.abs(targetX - obs.worldX) < 0.25) {
+              obs.worldX = targetX;
+              obs.lane = obs.targetLane;
+            }
+          } else {
+            obs.worldX = cfg.lanes[obs.lane + 1];
+          }
+        } else {
+          obs.worldX = cfg.lanes[obs.lane + 1];
         }
+      } else {
+        obs.worldX = cfg.lanes[obs.lane + 1];
       }
       // Collision evaluation
       const outcome = evaluateObstacleCollision(this.player, obs);
       if (outcome !== "NONE") {
         this.applyCollisionOutcome(obs, outcome, cfg);
+        if ((this.phase as GamePhase) !== "CHASE_3D") {
+          break;
+        }
       }
+    }
+
+    if (this.phase !== "CHASE_3D") {
+      return;
     }
 
     for (let i = 0; i < this.coinEntities.length; i++) {
@@ -1042,6 +1100,11 @@ export class GameEngine {
       overdriveSmashes: this.overdriveSmashes,
       waveBonusTotal: this.waveBonusTotal,
       score: this.computeCurrentLiveScore(),
+      tookDamageThisRun: this.tookDamageThisRun,
+      coinsNoDamage: this.coinsNoDamage,
+      overwatchMatchedCount: this.overwatchMatchedCount,
+      fastFallSlidesCount: this.fastFallSlidesCount,
+      bestFastClashSec: this.bestFastClashSec,
     };
     this.persistence.saveRunSnapshot(snapshot);
     this.callbacks.onSnapshotSaved(snapshot);
@@ -1069,7 +1132,8 @@ export class GameEngine {
   }
 
   private ensureAheadChunks(lanes: readonly [number, number, number]): void {
-    let maxShopZ = 0;
+    const isInitial = this.shopfronts.length === 0;
+    let maxShopZ = isInitial ? -12 : 0;
     for (let i = 0; i < this.shopfronts.length; i++) {
       if (this.shopfronts[i].z > maxShopZ) maxShopZ = this.shopfronts[i].z;
     }
@@ -1082,16 +1146,17 @@ export class GameEngine {
         this.prng,
         this.lastGeneratedRow,
       );
-      const baseZ = maxShopZ + 12;
+      const shopBaseZ = maxShopZ + 12;
+      const obstacleBaseZ = Math.max(12, shopBaseZ);
       for (const slot of chunk.shopfronts) {
         this.shopfronts.push({
-          z: baseZ + slot.z,
+          z: shopBaseZ + slot.z,
           leftKind: slot.leftKind,
           rightKind: slot.rightKind,
         });
       }
       for (const row of chunk.rows) {
-        const z = baseZ + row.zOffsetM;
+        const z = obstacleBaseZ + row.zOffsetM;
         for (let idx = 0; idx < 3; idx++) {
           const h = row.cells[idx];
           const k = row.kinds[idx];
@@ -1126,35 +1191,65 @@ export class GameEngine {
         this.lastGeneratedRow = chunk.rows[chunk.rows.length - 1];
       }
       this.nextChunkIndex++;
-      maxShopZ = baseZ + chunk.lengthM;
+      maxShopZ = shopBaseZ + chunk.lengthM;
     }
   }
 
   private prunePassedEntities(): void {
-    this.obstacles = this.obstacles.filter((o) => o.z > -4 && !o.smashed);
-    this.coinEntities = this.coinEntities.filter(
-      (c) => c.z > -4 && !c.collected,
-    );
-    this.shopfronts = this.shopfronts.filter((s) => s.z > -18);
-    this.activePings = this.activePings.filter((p) => p.z > -4 && !p.resolved);
+    compactInPlace(this.obstacles, (o) => o.z > -4 && !o.smashed);
+    compactInPlace(this.coinEntities, (c) => c.z > -4 && !c.collected);
+    compactInPlace(this.shopfronts, (s) => s.z > -18);
+    compactInPlace(this.activePings, (p) => p.z > -4 && !p.resolved);
   }
 
   private findUpcomingSafeHint(): {
     lane: LaneIndex;
     action: "LANE" | "JUMP" | "SLIDE";
   } {
+    let minZ = Infinity;
+    let closest: ObstacleEntity | null = null;
     for (let i = 0; i < this.obstacles.length; i++) {
       const obs = this.obstacles[i];
-      if (obs.z > 14 && obs.z < 44) {
-        if (obs.height === "LOW") {
-          return { lane: obs.lane, action: "JUMP" };
-        }
-        if (obs.height === "HIGH") {
-          return { lane: obs.lane, action: "SLIDE" };
-        }
-        const safeLane: LaneIndex = obs.lane === 0 ? 1 : 0;
-        return { lane: safeLane, action: "LANE" };
+      if (!obs.smashed && obs.z > 14 && obs.z < 44 && obs.z < minZ) {
+        minZ = obs.z;
+        closest = obs;
       }
+    }
+    if (closest) {
+      // Inspect all 3 lanes around the nearest hazard row so Overwatch never routes into a FULL blocker
+      let occLeft = false;
+      let occMid = false;
+      let occRight = false;
+      let fullLeft = false;
+      let fullMid = false;
+      let fullRight = false;
+      for (let i = 0; i < this.obstacles.length; i++) {
+        const obs = this.obstacles[i];
+        if (!obs.smashed && Math.abs(obs.z - minZ) <= 2.5) {
+          if (obs.lane === -1) {
+            occLeft = true;
+            if (obs.height === "FULL") fullLeft = true;
+          } else if (obs.lane === 0) {
+            occMid = true;
+            if (obs.height === "FULL") fullMid = true;
+          } else {
+            occRight = true;
+            if (obs.height === "FULL") fullRight = true;
+          }
+        }
+      }
+      if (!occMid) return { lane: 0, action: "LANE" };
+      if (!occLeft) return { lane: -1, action: "LANE" };
+      if (!occRight) return { lane: 1, action: "LANE" };
+      if (closest.height === "LOW") {
+        return { lane: closest.lane, action: "JUMP" };
+      }
+      if (closest.height === "HIGH") {
+        return { lane: closest.lane, action: "SLIDE" };
+      }
+      if (!fullMid) return { lane: 0, action: "JUMP" };
+      if (!fullLeft) return { lane: -1, action: "JUMP" };
+      if (!fullRight) return { lane: 1, action: "JUMP" };
     }
     const lanes: readonly LaneIndex[] = [-1, 0, 1];
     return { lane: lanes[this.prng.nextInt(0, 2)], action: "LANE" };
@@ -1211,20 +1306,13 @@ export class GameEngine {
   }
 
   private pushHudSnapshot(force: boolean, nowTs = performance.now()): void {
+    if (!force && nowTs - this.lastHudPushTs < HUD_THROTTLE_MS) {
+      return;
+    }
     const comms = this.comms.getSnapshot();
     const clashState = this.clash.getState();
     const score = this.computeCurrentLiveScore();
-    const discreteKey = `${this.phase}|${this.player.hearts}|${Math.floor(this.player.stamina * 2)}|${Math.round(this.distanceRemainingM)}|${this.coins}|${this.syncStreak}|${comms.callout}|${comms.dpadFlash}|${this.wave}|${this.profile.silentMode}|${this.profile.crtEnabled}`;
 
-    if (
-      !force &&
-      discreteKey === this.lastDiscreteKey &&
-      nowTs - this.lastHudPushTs < HUD_THROTTLE_MS
-    ) {
-      return;
-    }
-
-    this.lastDiscreteKey = discreteKey;
     this.lastHudPushTs = nowTs;
 
     this.callbacks.onHudSnapshot({

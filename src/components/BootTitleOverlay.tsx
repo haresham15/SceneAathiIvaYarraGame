@@ -147,7 +147,7 @@ export function BootTitleOverlay({
             position: "absolute",
             bottom: "max(16px, env(safe-area-inset-bottom))",
             right: "max(18px, env(safe-area-inset-right))",
-            backgroundColor: PALETTE.ARCADE_PINK,
+            backgroundColor: PALETTE.ARCADE_PINK_BTN,
             color: PALETTE.PURE_WHITE,
             padding: "10px 16px",
             fontSize: "clamp(10px, 1.4vw, 13px)",
@@ -532,7 +532,7 @@ export function BootTitleOverlay({
                   }}
                   className="arcade-btn-3d"
                   style={{
-                    backgroundColor: PALETTE.ARCADE_PINK,
+                    backgroundColor: PALETTE.ARCADE_PINK_BTN,
                     color: PALETTE.PURE_WHITE,
                     padding: "12px 18px",
                     minWidth: "112px",
@@ -551,7 +551,7 @@ export function BootTitleOverlay({
                   }}
                   className="arcade-btn-3d"
                   style={{
-                    backgroundColor: PALETTE.ARCADE_PINK,
+                    backgroundColor: PALETTE.ARCADE_PINK_BTN,
                     color: PALETTE.PURE_WHITE,
                     padding: "12px 18px",
                     minWidth: "112px",
@@ -577,7 +577,7 @@ export function BootTitleOverlay({
                   className="arcade-btn-3d"
                   style={{
                     backgroundColor: !hud.silentMode
-                      ? PALETTE.ARCADE_PINK
+                      ? PALETTE.ARCADE_PINK_BTN
                       : PALETTE.ARCADE_PINK_SHADOW,
                     color: PALETTE.PURE_WHITE,
                     padding: "10px 14px",
@@ -601,7 +601,7 @@ export function BootTitleOverlay({
                   aria-label="Power On and Launch"
                   className="arcade-btn-3d"
                   style={{
-                    backgroundColor: PALETTE.ARCADE_PINK,
+                    backgroundColor: PALETTE.ARCADE_PINK_BTN,
                     color: PALETTE.PURE_WHITE,
                     width: "54px",
                     height: "54px",
@@ -638,7 +638,7 @@ export function BootTitleOverlay({
                   className="arcade-btn-3d"
                   style={{
                     backgroundColor: hud.silentMode
-                      ? PALETTE.ARCADE_PINK
+                      ? PALETTE.ARCADE_PINK_BTN
                       : PALETTE.ARCADE_PINK_SHADOW,
                     color: PALETTE.PURE_WHITE,
                     padding: "10px 14px",
@@ -734,6 +734,7 @@ export function BootTitleOverlay({
                   alt="Bazaar Home Icon"
                 />
                 <div
+                  role="img"
                   style={{ display: "flex", gap: "3px" }}
                   aria-label="2.5 of 5 Preview Hearts"
                 >

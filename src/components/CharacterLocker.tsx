@@ -43,6 +43,8 @@ export function CharacterLocker({
   const [tagInput, setTagInput] = useState(profile.playerTag);
   const passwordInputRef = useRef<HTMLInputElement | null>(null);
   const dragStartXRef = useRef<number | null>(null);
+  const focusTimerRef = useRef<number | null>(null);
+  const bannerTimerRef = useRef<number | null>(null);
 
   const isLocker = hud.phase === "CHAR_LOCKER";
   const isPasswordModal = hud.phase === "PASSWORD_MODAL";
@@ -53,9 +55,32 @@ export function CharacterLocker({
   }, [profile.selectedCharacter]);
 
   useEffect(() => {
+    if (!isPasswordModal) {
+      setTagInput(profile.playerTag);
+    }
+  }, [profile.playerTag, isPasswordModal]);
+
+  useEffect(() => {
+    return () => {
+      if (focusTimerRef.current !== null) {
+        window.clearTimeout(focusTimerRef.current);
+      }
+      if (bannerTimerRef.current !== null) {
+        window.clearTimeout(bannerTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     if (isPasswordModal) {
       setPasswordError(null);
-      setTimeout(() => passwordInputRef.current?.focus(), 20);
+      if (focusTimerRef.current !== null) {
+        window.clearTimeout(focusTimerRef.current);
+      }
+      focusTimerRef.current = window.setTimeout(
+        () => passwordInputRef.current?.focus(),
+        20,
+      );
     }
   }, [isPasswordModal, setPasswordError]);
 
@@ -83,7 +108,13 @@ export function CharacterLocker({
     setPreviewChar(next);
     setTurntableAngle(turntableAngle + dir);
     setBannerActive(true);
-    setTimeout(() => setBannerActive(false), 320);
+    if (bannerTimerRef.current !== null) {
+      window.clearTimeout(bannerTimerRef.current);
+    }
+    bannerTimerRef.current = window.setTimeout(
+      () => setBannerActive(false),
+      320,
+    );
     if (next === "INBARAJ" || mayaUnlocked) {
       onSelectCharacter(next);
     }
@@ -153,7 +184,11 @@ export function CharacterLocker({
           }}
         >
           {/* 6 Crimson Pixel Hearts */}
-          <div style={{ display: "flex", gap: "3px" }} aria-label="6 Hearts">
+          <div
+            role="img"
+            style={{ display: "flex", gap: "3px" }}
+            aria-label="6 Hearts"
+          >
             {atlas &&
               Array.from({ length: 6 }).map((_, i) => (
                 <PixelSpriteCanvas
@@ -506,7 +541,7 @@ export function CharacterLocker({
               }}
               className="arcade-btn-3d"
               style={{
-                backgroundColor: PALETTE.ARCADE_PINK,
+                backgroundColor: PALETTE.ARCADE_PINK_BTN,
                 color: PALETTE.PURE_WHITE,
                 padding: "10px 18px",
                 minHeight: "44px",
@@ -674,6 +709,7 @@ export function CharacterLocker({
         {/* Bottom-Right: Golden 100000! (coin replacing 4th zero) + Red-Magenta Diamond Chevrons */}
         <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
           <div
+            role="img"
             aria-label={`Best Score ${displayScoreDigits}`}
             style={{
               display: "inline-flex",
@@ -841,7 +877,7 @@ export function CharacterLocker({
                 type="submit"
                 className="arcade-btn-3d"
                 style={{
-                  backgroundColor: PALETTE.ARCADE_PINK,
+                  backgroundColor: PALETTE.ARCADE_PINK_BTN,
                   color: PALETTE.PURE_WHITE,
                   padding: "10px 16px",
                   minHeight: "44px",

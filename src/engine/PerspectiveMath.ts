@@ -9,25 +9,27 @@ export const LANDSCAPE_PERSPECTIVE: PerspectiveConfig = {
   orientation: "LANDSCAPE",
   width: 480,
   height: 270,
-  vpX: 240,
-  horizonY: 102,
-  focalLength: 190,
-  camY: 2.6,
-  zOffset: 2.2,
+  vpX: 368,
+  horizonY: 66,
+  focalLength: 176,
+  camX: 4.9,
+  camY: 4.6,
+  zOffset: 3.2,
   lanes: [-2.2, 0.0, 2.2],
   roadHalfWidth: 3.6,
-  wallOffsetX: 4.4,
+  wallOffsetX: 4.5,
 };
 
 export const PORTRAIT_PERSPECTIVE: PerspectiveConfig = {
   orientation: "PORTRAIT",
   width: 270,
   height: 480,
-  vpX: 135,
-  horizonY: 164,
-  focalLength: 165,
-  camY: 3.1,
-  zOffset: 2.4,
+  vpX: 202,
+  horizonY: 112,
+  focalLength: 154,
+  camX: 2.3,
+  camY: 5.2,
+  zOffset: 3.2,
   lanes: [-1.8, 0.0, 1.8],
   roadHalfWidth: 3.0,
   wallOffsetX: 3.7,
@@ -48,8 +50,8 @@ export interface ProjectedPoint {
 }
 
 /**
- * Projects a 3D world coordinate into 2D screen space, mutating `out` in place
- * with zero allocations.
+ * Projects a 3D world coordinate into an elevated 3/4 isometric-perspective
+ * 2D screen coordinate, mutating `out` in place with zero allocations.
  */
 export function projectPoint(
   worldX: number,
@@ -60,7 +62,7 @@ export function projectPoint(
 ): ProjectedPoint {
   const depth = Math.max(0.1, z + cfg.zOffset);
   const scale = cfg.focalLength / depth;
-  out.screenX = cfg.vpX + worldX * scale;
+  out.screenX = cfg.vpX + (worldX - cfg.camX) * scale;
   out.screenY = cfg.horizonY + (cfg.camY - worldY) * scale;
   out.scale = scale;
   return out;

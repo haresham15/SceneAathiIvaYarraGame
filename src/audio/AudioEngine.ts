@@ -177,6 +177,7 @@ export class AudioEngine {
   private distortionCurve: Float32Array<ArrayBuffer> | null = null;
 
   private chaseBusGain: GainNode | null = null;
+  private chaseDisconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private aathiramBusGain: GainNode | null = null;
   private aathiramNodes: ScheduledStoppable[] = [];
   private aathiramClearTimer: ReturnType<typeof setTimeout> | null = null;
@@ -258,10 +259,15 @@ export class AudioEngine {
   }
 
   unlock(): void {
-    if (this.disposed || !this.audioCtx) {
+    if (this.disposed) {
       return;
     }
-    if (this.audioCtx.state === "suspended") {
+    if (!this.audioCtx) {
+      void this.init();
+      return;
+    }
+    const ctxState = this.audioCtx.state as string;
+    if (ctxState === "suspended" || ctxState === "interrupted") {
       void this.audioCtx.resume().catch(() => {
         // Ignore browser autoplay rejection until subsequent user gesture
       });
@@ -270,6 +276,22 @@ export class AudioEngine {
 
   setSilentMode(silent: boolean): void {
     this.silentMode = silent;
+    if (silent) {
+      if (this.schedulerTimer !== null) {
+        clearInterval(this.schedulerTimer);
+        this.schedulerTimer = null;
+      }
+      this.stopAathiramNodes();
+    } else if (
+      this.chaseLoopActive &&
+      this.audioCtx &&
+      this.musicGain &&
+      !this.disposed
+    ) {
+      this.ensureChaseBus();
+      this.nextNoteTime = this.audioCtx.currentTime + 0.02;
+      this.startSchedulerTimer();
+    }
     if (this.disposed || !this.audioCtx || !this.masterGain) {
       return;
     }
@@ -306,7 +328,7 @@ export class AudioEngine {
     this.chaseLoopActive = true;
     this.stepIndex = 0;
 
-    if (this.audioCtx && this.musicGain) {
+    if (!this.silentMode && this.audioCtx && this.musicGain) {
       this.ensureChaseBus();
       this.nextNoteTime = this.audioCtx.currentTime + 0.02;
       this.startSchedulerTimer();
@@ -348,7 +370,11 @@ export class AudioEngine {
         // Ignore teardown errors
       }
       this.chaseBusGain = null;
-      setTimeout(() => {
+      if (this.chaseDisconnectTimer !== null) {
+        clearTimeout(this.chaseDisconnectTimer);
+      }
+      this.chaseDisconnectTimer = setTimeout(() => {
+        this.chaseDisconnectTimer = null;
         try {
           bus.disconnect();
         } catch {
@@ -372,7 +398,13 @@ export class AudioEngine {
     this.beatAnchorMs = getNowMs();
     this.beatPhaseBase = 0;
 
-    if (!this.audioCtx || !this.musicGain || !this.noiseBuffer) {
+    if (
+      this.silentMode ||
+      !this.audioCtx ||
+      this.audioCtx.state !== "running" ||
+      !this.musicGain ||
+      !this.noiseBuffer
+    ) {
       return;
     }
 
@@ -539,7 +571,13 @@ export class AudioEngine {
   }
 
   playSfx(kind: SfxKind, intensity = 1): void {
-    if (this.disposed || !this.audioCtx || !this.sfxGain) {
+    if (
+      this.disposed ||
+      this.silentMode ||
+      !this.audioCtx ||
+      !this.sfxGain ||
+      this.audioCtx.state !== "running"
+    ) {
       return;
     }
 
@@ -601,6 +639,10 @@ export class AudioEngine {
     }
     this.disposed = true;
     this.stopAllLoops();
+    if (this.chaseDisconnectTimer !== null) {
+      clearTimeout(this.chaseDisconnectTimer);
+      this.chaseDisconnectTimer = null;
+    }
     this.activeSfxEndTimes.clear();
 
     try {
@@ -647,7 +689,13 @@ export class AudioEngine {
   }
 
   private schedulerTick(): void {
-    if (!this.chaseLoopActive || !this.audioCtx || !this.chaseBusGain) {
+    if (
+      this.silentMode ||
+      !this.chaseLoopActive ||
+      !this.audioCtx ||
+      !this.chaseBusGain ||
+      this.audioCtx.state !== "running"
+    ) {
       return;
     }
 

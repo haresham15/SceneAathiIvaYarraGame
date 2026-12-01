@@ -1,10 +1,6 @@
 import type { GameAssetAtlas } from "../art/AtlasBaker";
 import { PALETTE } from "../art/Palette";
-import {
-  STOREFRONT_HEIGHT,
-  STOREFRONT_WIDTH,
-  drawStorefrontMirrored,
-} from "../art/StorefrontPainter";
+import { STOREFRONT_HEIGHT, STOREFRONT_WIDTH } from "../art/StorefrontPainter";
 import type {
   AathiramState,
   ClashState,
@@ -98,8 +94,24 @@ export class GameRenderer {
     screenY: 0,
     scale: 1,
   };
+  private readonly scratchProjC: ProjectedPoint = {
+    screenX: 0,
+    screenY: 0,
+    scale: 1,
+  };
+  private readonly scratchProjD: ProjectedPoint = {
+    screenX: 0,
+    screenY: 0,
+    scale: 1,
+  };
   private readonly beamAngles: Float32Array;
   private readonly glitchBandOffsets: Int8Array;
+
+  private cachedSkyKey = "";
+  private cachedSkyGrad: CanvasGradient | null = null;
+  private cachedHaloKey = "";
+  private cachedHaloGrad: CanvasGradient | null = null;
+  private cachedCrtPattern: CanvasPattern | null = null;
 
   constructor() {
     this.particles = Array.from({ length: MAX_PARTICLES }, () => ({
@@ -224,7 +236,20 @@ export class GameRenderer {
     // Optional CRT TV Hardware Shader (18% opacity scanlines + curvature bezel)
     if (world.crtEnabled) {
       ctx.save();
-      ctx.drawImage(atlas.comics.crtScanlines, 0, 0, w, h);
+      if (!this.cachedCrtPattern) {
+        this.cachedCrtPattern = ctx.createPattern(
+          atlas.comics.crtScanlines,
+          "repeat",
+        );
+      }
+      if (w >= h) {
+        ctx.drawImage(atlas.comics.crtScanlines, 0, 0, w, h);
+      } else if (this.cachedCrtPattern) {
+        ctx.fillStyle = this.cachedCrtPattern;
+        ctx.fillRect(0, 0, w, h);
+      } else {
+        ctx.drawImage(atlas.comics.crtScanlines, 0, 0, w, h);
+      }
       ctx.restore();
     }
 
@@ -241,15 +266,20 @@ export class GameRenderer {
     const h = cfg.height;
     const isNightNeon = world.modifier === "NIGHT_NEON";
 
-    // 1. Synthwave Sky
-    const skyGrad = ctx.createLinearGradient(0, 0, 0, cfg.horizonY);
-    skyGrad.addColorStop(0, isNightNeon ? "#1A0430" : PALETTE.DARK_PURPLE);
-    skyGrad.addColorStop(
-      0.55,
-      isNightNeon ? PALETTE.DEEP_PURPLE : PALETTE.SYNTH_PURPLE,
-    );
-    skyGrad.addColorStop(1, PALETTE.HOT_MAGENTA);
-    ctx.fillStyle = skyGrad;
+    // 1. Synthwave Sky (cached per viewport/modifier)
+    const skyKey = `${w}x${cfg.horizonY}:${isNightNeon ? 1 : 0}`;
+    if (!this.cachedSkyGrad || this.cachedSkyKey !== skyKey) {
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, cfg.horizonY);
+      skyGrad.addColorStop(0, isNightNeon ? "#1A0430" : PALETTE.DARK_PURPLE);
+      skyGrad.addColorStop(
+        0.55,
+        isNightNeon ? PALETTE.DEEP_PURPLE : PALETTE.SYNTH_PURPLE,
+      );
+      skyGrad.addColorStop(1, PALETTE.HOT_MAGENTA);
+      this.cachedSkyGrad = skyGrad;
+      this.cachedSkyKey = skyKey;
+    }
+    ctx.fillStyle = this.cachedSkyGrad;
     ctx.fillRect(0, 0, w, cfg.horizonY + 2);
 
     // 2. Glowing Magenta Halftone Horizon Lights + Distant Blocky Skyline (Ref 06)
@@ -261,20 +291,25 @@ export class GameRenderer {
       ctx.restore();
     }
 
-    // Glowing radial horizon halo behind vanishing point
+    // Glowing radial horizon halo behind vanishing point (cached per viewport)
     const haloRadius = Math.round(w * 0.24);
-    const haloGrad = ctx.createRadialGradient(
-      cfg.vpX,
-      cfg.horizonY - 8,
-      4,
-      cfg.vpX,
-      cfg.horizonY - 8,
-      haloRadius,
-    );
-    haloGrad.addColorStop(0, "rgba(255, 46, 126, 0.85)");
-    haloGrad.addColorStop(0.55, "rgba(255, 0, 170, 0.35)");
-    haloGrad.addColorStop(1, "rgba(42, 8, 69, 0)");
-    ctx.fillStyle = haloGrad;
+    const haloKey = `${cfg.vpX}x${cfg.horizonY}:${haloRadius}`;
+    if (!this.cachedHaloGrad || this.cachedHaloKey !== haloKey) {
+      const haloGrad = ctx.createRadialGradient(
+        cfg.vpX,
+        cfg.horizonY - 8,
+        4,
+        cfg.vpX,
+        cfg.horizonY - 8,
+        haloRadius,
+      );
+      haloGrad.addColorStop(0, "rgba(255, 46, 126, 0.85)");
+      haloGrad.addColorStop(0.55, "rgba(255, 0, 170, 0.35)");
+      haloGrad.addColorStop(1, "rgba(42, 8, 69, 0)");
+      this.cachedHaloGrad = haloGrad;
+      this.cachedHaloKey = haloKey;
+    }
+    ctx.fillStyle = this.cachedHaloGrad;
     ctx.fillRect(cfg.vpX - haloRadius, 0, haloRadius * 2, cfg.horizonY + 8);
 
     // Blocky dark purple skyline silhouettes
@@ -287,45 +322,139 @@ export class GameRenderer {
       ctx.fillRect(bx - Math.floor(bw / 2), cfg.horizonY - bh, bw, bh);
     }
 
-    // 3. Perspective Purple Asphalt & Lane Stripes
+    // 3. Isometric Elevated Top-Down Asphalt, Raised Sidewalks & Paving Grid
     ctx.fillStyle = PALETTE.ASPHALT_DARK;
     ctx.fillRect(0, cfg.horizonY, w, h - cfg.horizonY);
 
-    const farLeft = projectPoint(
+    const farLx = projectPoint(
       -cfg.roadHalfWidth,
       0,
       120,
       cfg,
       this.scratchProj,
-    );
-    const farLx = farLeft.screenX;
-    const farLy = farLeft.screenY;
-    const farRight = projectPoint(
+    ).screenX;
+    const farLy = this.scratchProj.screenY;
+    const farRx = projectPoint(
       cfg.roadHalfWidth,
       0,
       120,
       cfg,
       this.scratchProjB,
-    );
-    const farRx = farRight.screenX;
+    ).screenX;
+    const nearLx = projectPoint(
+      -cfg.roadHalfWidth,
+      0,
+      -1.2,
+      cfg,
+      this.scratchProj,
+    ).screenX;
+    const nearLy = this.scratchProj.screenY;
+    const nearRx = projectPoint(
+      cfg.roadHalfWidth,
+      0,
+      -1.2,
+      cfg,
+      this.scratchProjB,
+    ).screenX;
 
-    const nearLeft = projectPoint(
-      -cfg.roadHalfWidth,
-      0,
-      0.2,
+    // Raised bazaar sidewalks (left terracotta dusk, right deep neon plum)
+    const sideFarLx = projectPoint(
+      -cfg.wallOffsetX,
+      0.22,
+      120,
       cfg,
       this.scratchProj,
-    );
-    const nearLx = nearLeft.screenX;
-    const nearLy = nearLeft.screenY;
-    const nearRight = projectPoint(
-      cfg.roadHalfWidth,
-      0,
-      0.2,
+    ).screenX;
+    const sideFarLy = this.scratchProj.screenY;
+    const sideCurbFarLx = projectPoint(
+      -cfg.roadHalfWidth,
+      0.22,
+      120,
       cfg,
       this.scratchProjB,
-    );
-    const nearRx = nearRight.screenX;
+    ).screenX;
+    const sideNearLx = projectPoint(
+      -cfg.wallOffsetX,
+      0.22,
+      -1.2,
+      cfg,
+      this.scratchProj,
+    ).screenX;
+    const sideNearLy = this.scratchProj.screenY;
+    const sideCurbNearLx = projectPoint(
+      -cfg.roadHalfWidth,
+      0.22,
+      -1.2,
+      cfg,
+      this.scratchProjB,
+    ).screenX;
+
+    ctx.fillStyle = "#3A164A";
+    ctx.beginPath();
+    ctx.moveTo(sideFarLx, sideFarLy);
+    ctx.lineTo(sideCurbFarLx, sideFarLy);
+    ctx.lineTo(sideCurbNearLx, sideNearLy);
+    ctx.lineTo(sideNearLx, sideNearLy);
+    ctx.closePath();
+    ctx.fill();
+
+    // Left curb riser face (top-down 3D depth)
+    ctx.fillStyle = PALETTE.BAZAAR_TERRACOTTA_DARK;
+    ctx.beginPath();
+    ctx.moveTo(sideCurbFarLx, sideFarLy);
+    ctx.lineTo(farLx, farLy);
+    ctx.lineTo(nearLx, nearLy);
+    ctx.lineTo(sideCurbNearLx, sideNearLy);
+    ctx.closePath();
+    ctx.fill();
+
+    const sideFarRx = projectPoint(
+      cfg.wallOffsetX,
+      0.22,
+      120,
+      cfg,
+      this.scratchProj,
+    ).screenX;
+    const sideCurbFarRx = projectPoint(
+      cfg.roadHalfWidth,
+      0.22,
+      120,
+      cfg,
+      this.scratchProjB,
+    ).screenX;
+    const sideNearRx = projectPoint(
+      cfg.wallOffsetX,
+      0.22,
+      -1.2,
+      cfg,
+      this.scratchProj,
+    ).screenX;
+    const sideCurbNearRx = projectPoint(
+      cfg.roadHalfWidth,
+      0.22,
+      -1.2,
+      cfg,
+      this.scratchProjB,
+    ).screenX;
+
+    ctx.fillStyle = "#301242";
+    ctx.beginPath();
+    ctx.moveTo(sideCurbFarRx, sideFarLy);
+    ctx.lineTo(sideFarRx, sideFarLy);
+    ctx.lineTo(sideNearRx, sideNearLy);
+    ctx.lineTo(sideCurbNearRx, sideNearLy);
+    ctx.closePath();
+    ctx.fill();
+
+    // Right curb riser face
+    ctx.fillStyle = PALETTE.BAZAAR_BLUE_BRICK_DARK;
+    ctx.beginPath();
+    ctx.moveTo(farRx, farLy);
+    ctx.lineTo(sideCurbFarRx, sideFarLy);
+    ctx.lineTo(sideCurbNearRx, sideNearLy);
+    ctx.lineTo(nearRx, nearLy);
+    ctx.closePath();
+    ctx.fill();
 
     // Road trapezoid
     ctx.fillStyle = "#24103F";
@@ -337,20 +466,47 @@ export class GameRenderer {
     ctx.closePath();
     ctx.fill();
 
+    // Transverse isometric street paver seams (reinforces top-down angle & speed)
+    ctx.strokeStyle = "#33165C";
+    ctx.lineWidth = 1;
+    const seamPhase = world.scrollDistanceM % 6;
+    for (let s = 0; s < 16; s++) {
+      const sz = 1 + s * 6 - seamPhase;
+      if (sz < 0.3 || sz > 95) continue;
+      const pSL = projectPoint(
+        -cfg.roadHalfWidth,
+        0,
+        sz,
+        cfg,
+        this.scratchProj,
+      );
+      const pSR = projectPoint(
+        cfg.roadHalfWidth,
+        0,
+        sz,
+        cfg,
+        this.scratchProjB,
+      );
+      ctx.beginPath();
+      ctx.moveTo(pSL.screenX, pSL.screenY);
+      ctx.lineTo(pSR.screenX, pSR.screenY);
+      ctx.stroke();
+    }
+
     // Glowing cyan road curbs & perspective lane stripes
     ctx.strokeStyle = PALETTE.ELECTRIC_CYAN;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(farLx, farLy);
-    ctx.lineTo(nearLx, nearLy);
-    ctx.moveTo(farRx, farLy);
-    ctx.lineTo(nearRx, nearLy);
+    ctx.moveTo(sideCurbFarLx, sideFarLy);
+    ctx.lineTo(sideCurbNearLx, sideNearLy);
+    ctx.moveTo(sideCurbFarRx, sideFarLy);
+    ctx.lineTo(sideCurbNearRx, sideNearLy);
     ctx.stroke();
 
     const dividerL = (cfg.lanes[0] + cfg.lanes[1]) * 0.5;
     const dividerR = (cfg.lanes[1] + cfg.lanes[2]) * 0.5;
     ctx.strokeStyle = PALETTE.ASPHALT_STRIPE;
-    ctx.lineWidth = 1;
+    ctx.lineWidth = 1.5;
     const dashPhase = world.scrollDistanceM % 8;
     for (let d = 0; d < 15; d++) {
       const z0 = 2 + d * 8 - dashPhase;
@@ -376,7 +532,7 @@ export class GameRenderer {
       ctx.stroke();
     }
 
-    // 4. Maya Holographic Cyan Lane Pings (z = 2..55m, pulsing at 8 Hz)
+    // 4. Maya Holographic Cyan Lane Pings lying flat on isometric ground plane
     const pingPulse =
       0.55 + 0.45 * Math.sin(world.animTimeMs * 0.001 * Math.PI * 16);
     for (let i = 0; i < world.activePings.length; i++) {
@@ -393,14 +549,28 @@ export class GameRenderer {
       ctx.lineWidth = 2;
       for (let c = 0; c < 3; c++) {
         const cz = ping.z + c * 3.0;
-        const pCenter = projectPoint(laneX, 0.05, cz, cfg, this.scratchProj);
-        const span = Math.max(4, Math.round(0.75 * pCenter.scale));
-        const cx = Math.round(pCenter.screenX + glitchOffset);
-        const cy = Math.round(pCenter.screenY);
+        const pL = projectPoint(laneX - 0.72, 0.04, cz, cfg, this.scratchProj);
+        const pTip = projectPoint(
+          laneX,
+          0.04,
+          cz + 1.8,
+          cfg,
+          this.scratchProjB,
+        );
+        const pR = projectPoint(laneX + 0.72, 0.04, cz, cfg, this.scratchProjC);
         ctx.beginPath();
-        ctx.moveTo(cx - span, cy + 4);
-        ctx.lineTo(cx, cy - 4);
-        ctx.lineTo(cx + span, cy + 4);
+        ctx.moveTo(
+          Math.round(pL.screenX + glitchOffset),
+          Math.round(pL.screenY),
+        );
+        ctx.lineTo(
+          Math.round(pTip.screenX + glitchOffset),
+          Math.round(pTip.screenY),
+        );
+        ctx.lineTo(
+          Math.round(pR.screenX + glitchOffset),
+          Math.round(pR.screenY),
+        );
         ctx.stroke();
       }
       ctx.restore();
@@ -422,9 +592,10 @@ export class GameRenderer {
 
     for (let i = 0; i < world.shopfronts.length; i++) {
       const s = world.shopfronts[i];
-      if (s.z >= 0.4 && s.z <= 120) {
-        pushItem(s.z, "SHOP_L", i);
-        pushItem(s.z, "SHOP_R", i);
+      if (s.z >= -14 && s.z <= 120) {
+        const sortZ = Math.max(0.4, s.z);
+        pushItem(sortZ, "SHOP_L", i);
+        pushItem(sortZ, "SHOP_R", i);
       }
     }
     for (let i = 0; i < world.obstacles.length; i++) {
@@ -467,51 +638,26 @@ export class GameRenderer {
       switch (item.kind) {
         case "SHOP_L": {
           const slot = world.shopfronts[item.index];
-          const p = projectPoint(
-            -cfg.wallOffsetX,
-            0,
+          this.drawIsometricStorefront(
+            ctx,
+            atlas.storefronts[slot.leftKind],
+            slot.leftKind,
             slot.z,
             cfg,
-            this.scratchProj,
-          );
-          const sw = Math.max(8, Math.round((STOREFRONT_WIDTH * p.scale) / 56));
-          const sh = Math.max(
-            8,
-            Math.round((STOREFRONT_HEIGHT * p.scale) / 56),
-          );
-          const tile = atlas.storefronts[slot.leftKind];
-          ctx.drawImage(
-            tile,
-            Math.round(p.screenX - sw),
-            Math.round(p.screenY - sh),
-            sw,
-            sh,
+            true,
+            false,
           );
           break;
         }
         case "SHOP_R": {
           const slot = world.shopfronts[item.index];
-          const p = projectPoint(
-            cfg.wallOffsetX,
-            0,
+          this.drawIsometricStorefront(
+            ctx,
+            atlas.storefronts[slot.rightKind],
+            slot.rightKind,
             slot.z,
             cfg,
-            this.scratchProj,
-          );
-          const sw = Math.max(8, Math.round((STOREFRONT_WIDTH * p.scale) / 56));
-          const sh = Math.max(
-            8,
-            Math.round((STOREFRONT_HEIGHT * p.scale) / 56),
-          );
-          const tile = atlas.storefronts[slot.rightKind];
-          // Horizontally mirror HARDWARE_STORE on right wall -> authentic EROTS ERAWDRAH
-          drawStorefrontMirrored(
-            ctx,
-            tile,
-            Math.round(p.screenX),
-            Math.round(p.screenY - sh),
-            sw,
-            sh,
+            false,
             slot.rightKind === "HARDWARE_STORE",
           );
           break;
@@ -519,6 +665,13 @@ export class GameRenderer {
         case "COIN": {
           const coin = world.coins[item.index];
           const coinX = cfg.lanes[coin.lane + 1];
+          const groundP = projectPoint(
+            coinX,
+            0,
+            coin.z,
+            cfg,
+            this.scratchProjB,
+          );
           const p = projectPoint(
             coinX,
             coin.worldY,
@@ -530,6 +683,22 @@ export class GameRenderer {
           const sprite = atlas.collectibles.bitcoinFrames[frameIdx];
           const dw = Math.max(4, Math.round((sprite.width * p.scale) / 68));
           const dh = Math.max(4, Math.round((sprite.height * p.scale) / 68));
+          // Ground contact shadow on road plane
+          ctx.save();
+          ctx.globalAlpha = 0.36;
+          ctx.fillStyle = PALETTE.INK_BLACK;
+          ctx.beginPath();
+          ctx.ellipse(
+            Math.round(groundP.screenX),
+            Math.round(groundP.screenY),
+            Math.max(3, Math.round(dw * 0.4)),
+            Math.max(1.5, Math.round(dw * 0.14)),
+            0,
+            0,
+            Math.PI * 2,
+          );
+          ctx.fill();
+          ctx.restore();
           ctx.drawImage(
             sprite,
             Math.round(p.screenX - dw / 2),
@@ -554,8 +723,23 @@ export class GameRenderer {
             Math.floor(world.animTimeMs / 260) % 4 === 0
               ? atlas.easwaran.tauntToss[Math.floor(world.animTimeMs / 130) % 2]
               : atlas.easwaran.rearRun[frameIdx];
-          const dw = Math.max(8, Math.round((sprite.width * p.scale) / 40));
-          const dh = Math.max(12, Math.round((sprite.height * p.scale) / 40));
+          const dw = Math.max(8, Math.round((sprite.width * p.scale) / 34));
+          const dh = Math.max(12, Math.round((sprite.height * p.scale) / 34));
+          ctx.save();
+          ctx.globalAlpha = 0.42;
+          ctx.fillStyle = PALETTE.INK_BLACK;
+          ctx.beginPath();
+          ctx.ellipse(
+            Math.round(p.screenX),
+            Math.round(p.screenY),
+            Math.max(5, Math.round(dw * 0.42)),
+            Math.max(2, Math.round(dw * 0.14)),
+            0,
+            0,
+            Math.PI * 2,
+          );
+          ctx.fill();
+          ctx.restore();
           ctx.drawImage(
             sprite,
             Math.round(p.screenX - dw / 2),
@@ -649,31 +833,23 @@ export class GameRenderer {
     const dw = Math.max(6, Math.round((sprite.width * p.scale) / denom));
     const dh = Math.max(6, Math.round((sprite.height * p.scale) / denom));
 
-    // Ground shadow
-    if (obs.height === "HIGH") {
-      const groundP = projectPoint(
-        obs.worldX,
-        0,
-        obs.z,
-        cfg,
-        this.scratchProjB,
-      );
-      ctx.save();
-      ctx.globalAlpha = 0.45;
-      ctx.fillStyle = PALETTE.INK_BLACK;
-      ctx.beginPath();
-      ctx.ellipse(
-        Math.round(groundP.screenX),
-        Math.round(groundP.screenY),
-        Math.max(4, Math.round(dw * 0.42)),
-        Math.max(2, Math.round(dw * 0.14)),
-        0,
-        0,
-        Math.PI * 2,
-      );
-      ctx.fill();
-      ctx.restore();
-    }
+    // Ground shadow for all obstacles to anchor height in isometric view
+    const groundP = projectPoint(obs.worldX, 0, obs.z, cfg, this.scratchProjB);
+    ctx.save();
+    ctx.globalAlpha = obs.height === "HIGH" ? 0.42 : 0.48;
+    ctx.fillStyle = PALETTE.INK_BLACK;
+    ctx.beginPath();
+    ctx.ellipse(
+      Math.round(groundP.screenX),
+      Math.round(groundP.screenY),
+      Math.max(4, Math.round(dw * 0.44)),
+      Math.max(2, Math.round(dw * 0.15)),
+      0,
+      0,
+      Math.PI * 2,
+    );
+    ctx.fill();
+    ctx.restore();
 
     ctx.drawImage(
       sprite,
@@ -682,6 +858,180 @@ export class GameRenderer {
       dw,
       dh,
     );
+  }
+
+  private drawIsometricStorefront(
+    ctx: CanvasRenderingContext2D,
+    tile: HTMLCanvasElement,
+    kind: ShopfrontKind,
+    slotZ: number,
+    cfg: PerspectiveConfig,
+    isLeft: boolean,
+    mirrorX: boolean,
+  ): void {
+    const shopDepthZ = 17.5;
+    const zNear = Math.max(0.45, slotZ);
+    const zFar = slotZ + shopDepthZ;
+    if (zFar <= 0.5) return;
+
+    const wallX = isLeft ? -cfg.wallOffsetX : cfg.wallOffsetX;
+    const outerX = isLeft ? wallX - 3.4 : wallX + 3.4;
+    const baseY = 0.22;
+    const roofY = 3.05;
+
+    // 1. Isometric Rooftop Deck (elevated top-down plane)
+    const rOuterNear = projectPoint(
+      outerX,
+      roofY,
+      zNear,
+      cfg,
+      this.scratchProj,
+    );
+    const rAx = rOuterNear.screenX;
+    const rAy = rOuterNear.screenY;
+    const rInnerNear = projectPoint(
+      wallX,
+      roofY,
+      zNear,
+      cfg,
+      this.scratchProjB,
+    );
+    const rBx = rInnerNear.screenX;
+    const rBy = rInnerNear.screenY;
+    const rInnerFar = projectPoint(wallX, roofY, zFar, cfg, this.scratchProjC);
+    const rCx = rInnerFar.screenX;
+    const rCy = rInnerFar.screenY;
+    const rOuterFar = projectPoint(outerX, roofY, zFar, cfg, this.scratchProjD);
+    const rDx = rOuterFar.screenX;
+    const rDy = rOuterFar.screenY;
+
+    ctx.fillStyle =
+      kind === "SWEET_SHOP" || kind === "TEA_STALL"
+        ? "#5E243B"
+        : kind === "ELECTRONICS_REPAIR" || kind === "PROVISION_STORE"
+          ? "#262B5C"
+          : "#3D1D56";
+    ctx.beginPath();
+    ctx.moveTo(rAx, rAy);
+    ctx.lineTo(rBx, rBy);
+    ctx.lineTo(rCx, rCy);
+    ctx.lineTo(rDx, rDy);
+    ctx.closePath();
+    ctx.fill();
+
+    // Street-side glowing rooftop parapet edge
+    ctx.strokeStyle = isLeft
+      ? PALETTE.BAZAAR_MARIGOLD_BRIGHT
+      : PALETTE.ELECTRIC_CYAN;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(rBx, rBy);
+    ctx.lineTo(rCx, rCy);
+    ctx.stroke();
+
+    // 2. Front End-Wall facing the camera at zNear with brick course & parapet shadow
+    const fOuterBot = projectPoint(outerX, baseY, zNear, cfg, this.scratchProj);
+    const fInnerBot = projectPoint(wallX, baseY, zNear, cfg, this.scratchProjB);
+    ctx.fillStyle = isLeft ? PALETTE.BAZAAR_TERRACOTTA_DARK : "#24163D";
+    ctx.beginPath();
+    ctx.moveTo(rAx, rAy);
+    ctx.lineTo(rBx, rBy);
+    ctx.lineTo(fInnerBot.screenX, fInnerBot.screenY);
+    ctx.lineTo(fOuterBot.screenX, fOuterBot.screenY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Decorative masonry stripes & dark outline on Front End-Wall
+    ctx.strokeStyle = PALETTE.INK_BLACK;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = isLeft ? "#6E2E1D" : "#37215C";
+    for (let row = 1; row <= 3; row++) {
+      const yBand = baseY + ((roofY - baseY) * row) / 4;
+      const pL = projectPoint(outerX, yBand, zNear, cfg, this.scratchProj);
+      const pR = projectPoint(wallX, yBand, zNear, cfg, this.scratchProjB);
+      ctx.beginPath();
+      ctx.moveTo(pL.screenX, pL.screenY);
+      ctx.lineTo(pR.screenX, pR.screenY);
+      ctx.strokeStyle = isLeft ? "#6B2D1F" : "#44286E";
+      ctx.stroke();
+    }
+
+    // 3. Street-Facing Horizontal 2D Facade (perspective slices along wallX)
+    const uStart = (zNear - slotZ) / shopDepthZ;
+    const SLICES = zNear < 14 ? 8 : zNear < 40 ? 4 : 2;
+    for (let s = 0; s < SLICES; s++) {
+      const fA = s / SLICES;
+      const fB = (s + 1) / SLICES;
+      const zA = zNear + (zFar - zNear) * fA;
+      const zB = zNear + (zFar - zNear) * fB;
+
+      const pABot = projectPoint(wallX, baseY, zA, cfg, this.scratchProj);
+      const pATop = projectPoint(wallX, roofY, zA, cfg, this.scratchProjB);
+      const pBBot = projectPoint(wallX, baseY, zB, cfg, this.scratchProjC);
+      const pBTop = projectPoint(wallX, roofY, zB, cfg, this.scratchProjD);
+
+      const xA = pABot.screenX;
+      const xB = pBBot.screenX;
+      const dxScreen = xB - xA;
+      if (Math.abs(dxScreen) < 0.35) continue;
+
+      const uA = uStart + (1 - uStart) * fA;
+      const uB = uStart + (1 - uStart) * fB;
+
+      // On Right wall without mirrorX, flip source U so signage stays readable left-to-right;
+      // with mirrorX (HARDWARE_STORE -> EROTS ERAWDRAH), keep uA->uB along xA->xB for exact flip.
+      const flipSourceOrder = !isLeft && !mirrorX;
+      const sxRaw = flipSourceOrder
+        ? (1 - uB) * STOREFRONT_WIDTH
+        : uA * STOREFRONT_WIDTH;
+      const sw = Math.max(1, (uB - uA) * STOREFRONT_WIDTH);
+      const sx = Math.max(0, Math.min(STOREFRONT_WIDTH - sw, sxRaw));
+
+      const hA = pABot.screenY - pATop.screenY;
+      const hB = pBBot.screenY - pBTop.screenY;
+      const avgH = 0.5 * (hA + hB);
+      if (avgH <= 1) continue;
+
+      const dyTop = pBTop.screenY - pATop.screenY;
+      const dyBot = pBBot.screenY - pABot.screenY;
+      const avgDy = 0.5 * (dyTop + dyBot);
+
+      ctx.save();
+      if (flipSourceOrder) {
+        // Map sw left-to-right from xB (left) -> xA (right)
+        ctx.transform(
+          (xA - xB) / sw,
+          -avgDy / sw,
+          0,
+          avgH / STOREFRONT_HEIGHT,
+          xB,
+          pBTop.screenY,
+        );
+      } else {
+        // Left wall or mirrored Right wall (EROTS ERAWDRAH): map xA -> xB
+        ctx.transform(
+          dxScreen / sw,
+          avgDy / sw,
+          0,
+          avgH / STOREFRONT_HEIGHT,
+          xA,
+          pATop.screenY,
+        );
+      }
+      ctx.drawImage(
+        tile,
+        sx,
+        0,
+        sw,
+        STOREFRONT_HEIGHT,
+        0,
+        0,
+        sw,
+        STOREFRONT_HEIGHT,
+      );
+      ctx.restore();
+    }
   }
 
   private drawPlayer3D(
@@ -722,8 +1072,8 @@ export class GameRenderer {
       this.scratchProj,
     );
 
-    const dw = Math.round((sprite.width * bodyP.scale) / 38);
-    const dh = Math.round((sprite.height * bodyP.scale) / 38);
+    const dw = Math.round((sprite.width * bodyP.scale) / 33);
+    const dh = Math.round((sprite.height * bodyP.scale) / 33);
 
     // Ground shadow beneath jump
     ctx.save();

@@ -197,6 +197,7 @@ export class InputManager {
 
       if (phase === "CLASH_2D") {
         if (
+          event.pointerType === "mouse" ||
           isInLowerClashRegion(event.clientY) ||
           isClashTapButton(event.target)
         ) {

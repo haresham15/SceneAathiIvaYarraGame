@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   LANDSCAPE_PERSPECTIVE,
+  PORTRAIT_PERSPECTIVE,
   evaluateObstacleCollision,
+  projectPoint,
 } from "../src/engine/PerspectiveMath";
 import {
   PhysicsController,
@@ -253,5 +255,26 @@ describe("PerspectiveMath — Glancing Graze vs Direct Hit", () => {
     expect(evaluateObstacleCollision(overdrivePlayer, obs)).toBe(
       "OVERDRIVE_SMASH",
     );
+  });
+
+  it("projects 3/4 isometric street diagonally upward-right while keeping all 3 lanes on-screen", () => {
+    const out = { screenX: 0, screenY: 0, scale: 1 };
+    for (const cfg of [LANDSCAPE_PERSPECTIVE, PORTRAIT_PERSPECTIVE]) {
+      const nearCenter = projectPoint(0, 0, 2.0, cfg, { ...out });
+      const farCenter = projectPoint(0, 0, 40.0, cfg, { ...out });
+      expect(farCenter.screenX).toBeGreaterThan(nearCenter.screenX);
+      expect(farCenter.screenY).toBeLessThan(nearCenter.screenY);
+      expect(farCenter.scale).toBeLessThan(nearCenter.scale);
+
+      const leftCurb = projectPoint(-cfg.roadHalfWidth, 0, 2.0, cfg, {
+        ...out,
+      });
+      const rightCurb = projectPoint(cfg.roadHalfWidth, 0, 2.0, cfg, {
+        ...out,
+      });
+      expect(leftCurb.screenX).toBeGreaterThan(0);
+      expect(rightCurb.screenX).toBeLessThan(cfg.width);
+      expect(nearCenter.screenY).toBeLessThan(cfg.height);
+    }
   });
 });

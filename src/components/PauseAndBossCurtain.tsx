@@ -438,7 +438,7 @@ export function PauseAndBossCurtain({
               padding: "10px 16px",
               backgroundColor: isPaused
                 ? PALETTE.NEON_LIME
-                : PALETTE.ARCADE_PINK,
+                : PALETTE.ARCADE_PINK_BTN,
               color: isPaused ? PALETTE.INK_BLACK : PALETTE.PURE_WHITE,
               fontSize: "11px",
             }}

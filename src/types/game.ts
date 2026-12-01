@@ -84,6 +84,11 @@ export interface RunSnapshot {
   overdriveSmashes: number;
   waveBonusTotal: number;
   score: number;
+  tookDamageThisRun?: boolean;
+  coinsNoDamage?: number;
+  overwatchMatchedCount?: number;
+  fastFallSlidesCount?: number;
+  bestFastClashSec?: number | null;
 }
 
 // Extended deterministic engine, art, audio & progression contracts
@@ -98,6 +103,7 @@ export interface PerspectiveConfig {
   vpX: number;
   horizonY: number;
   focalLength: number;
+  camX: number;
   camY: number;
   zOffset: number;
   lanes: readonly [number, number, number];
