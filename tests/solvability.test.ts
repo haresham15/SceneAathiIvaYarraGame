@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from "vitest";
 import {
   MIN_DENSE_SPACING_BY_TIER,
   Mulberry32,
@@ -7,23 +7,35 @@ import {
   getPassableStances,
   validateChunkSolvability,
   validateRowTransition,
-} from '../src/engine/BazaarGenerator';
-import type { ChaseTier, ObstacleRow, RunModifier } from '../src/types/game';
+} from "../src/engine/BazaarGenerator";
+import type { ChaseTier, ObstacleRow, RunModifier } from "../src/types/game";
 
 const DAILY_SCENE_SEED = 20261130;
 
 function makeRow(
   zOffsetM: number,
-  cells: ObstacleRow['cells'],
+  cells: ObstacleRow["cells"],
   isDense: boolean,
 ): ObstacleRow {
   return {
     zOffsetM,
     cells,
     kinds: [
-      cells[0] === null ? null : cells[0] === 'HIGH' ? 'ANGRY_EMOJI_PAIR' : 'PARKED_AUTO',
-      cells[1] === null ? null : cells[1] === 'HIGH' ? 'ANGRY_EMOJI_PAIR' : 'PARKED_AUTO',
-      cells[2] === null ? null : cells[2] === 'HIGH' ? 'ANGRY_EMOJI_PAIR' : 'PARKED_AUTO',
+      cells[0] === null
+        ? null
+        : cells[0] === "HIGH"
+          ? "ANGRY_EMOJI_PAIR"
+          : "PARKED_AUTO",
+      cells[1] === null
+        ? null
+        : cells[1] === "HIGH"
+          ? "ANGRY_EMOJI_PAIR"
+          : "PARKED_AUTO",
+      cells[2] === null
+        ? null
+        : cells[2] === "HIGH"
+          ? "ANGRY_EMOJI_PAIR"
+          : "PARKED_AUTO",
     ],
     coinLanes: [],
     coinArcHeight: 0.6,
@@ -31,8 +43,8 @@ function makeRow(
   };
 }
 
-describe('Mulberry32 PRNG', () => {
-  it('produces deterministic sequences for the same seed and diverges for different seeds', () => {
+describe("Mulberry32 PRNG", () => {
+  it("produces deterministic sequences for the same seed and diverges for different seeds", () => {
     const a = new Mulberry32(DAILY_SCENE_SEED);
     const b = new Mulberry32(DAILY_SCENE_SEED);
     const c = new Mulberry32(DAILY_SCENE_SEED + 1);
@@ -56,7 +68,7 @@ describe('Mulberry32 PRNG', () => {
     expect(seqA).not.toEqual(seqC);
   });
 
-  it('supports nextInt inclusive bounds and exact state save/restore', () => {
+  it("supports nextInt inclusive bounds and exact state save/restore", () => {
     const prng = new Mulberry32(DAILY_SCENE_SEED);
     for (let i = 0; i < 50; i++) {
       const v = prng.nextInt(-1, 1);
@@ -76,59 +88,71 @@ describe('Mulberry32 PRNG', () => {
   });
 });
 
-describe('Solvability invariants and transition validator', () => {
-  it('maps cell heights to exact passable stances', () => {
-    expect(getPassableStances(null)).toEqual(['RUN', 'JUMP', 'SLIDE']);
-    expect(getPassableStances('LOW')).toEqual(['JUMP']);
-    expect(getPassableStances('HIGH')).toEqual(['SLIDE']);
-    expect(getPassableStances('FULL')).toEqual([]);
+describe("Solvability invariants and transition validator", () => {
+  it("maps cell heights to exact passable stances", () => {
+    expect(getPassableStances(null)).toEqual(["RUN", "JUMP", "SLIDE"]);
+    expect(getPassableStances("LOW")).toEqual(["JUMP"]);
+    expect(getPassableStances("HIGH")).toEqual(["SLIDE"]);
+    expect(getPassableStances("FULL")).toEqual([]);
   });
 
-  it('enforces strict 18m / 15m / 12m dense row spacing per tier', () => {
+  it("enforces strict 18m / 15m / 12m dense row spacing per tier", () => {
     const tiers: readonly ChaseTier[] = [1, 2, 3];
     for (const tier of tiers) {
       const minSpacing = MIN_DENSE_SPACING_BY_TIER[tier];
-      const prev = makeRow(10, ['HIGH', null, 'HIGH'], true);
-      const tooClose = makeRow(10 + minSpacing - 0.1, ['LOW', 'FULL', null], true);
-      const exactBoundary = makeRow(10 + minSpacing, ['LOW', 'FULL', null], true);
+      const prev = makeRow(10, ["HIGH", null, "HIGH"], true);
+      const tooClose = makeRow(
+        10 + minSpacing - 0.1,
+        ["LOW", "FULL", null],
+        true,
+      );
+      const exactBoundary = makeRow(
+        10 + minSpacing,
+        ["LOW", "FULL", null],
+        true,
+      );
 
       expect(validateRowTransition(prev, tooClose, tier, 10)).toBe(false);
       expect(validateRowTransition(prev, exactBoundary, tier, 10)).toBe(true);
     }
   });
 
-  it('rejects transitions requiring more than 1 lane switch', () => {
-    const prev = makeRow(10, [null, 'FULL', 'FULL'], true);
-    const unreachable = makeRow(28, ['FULL', 'FULL', null], true);
-    const reachable = makeRow(28, ['FULL', null, 'FULL'], true);
+  it("rejects transitions requiring more than 1 lane switch", () => {
+    const prev = makeRow(10, [null, "FULL", "FULL"], true);
+    const unreachable = makeRow(28, ["FULL", "FULL", null], true);
+    const reachable = makeRow(28, ["FULL", null, "FULL"], true);
 
     expect(validateRowTransition(prev, unreachable, 1, 10)).toBe(false);
     expect(validateRowTransition(prev, reachable, 1, 10)).toBe(true);
   });
 
-  it('rejects FULL blockers inside forced jump landing windows without escape margin', () => {
+  it("rejects FULL blockers inside forced jump landing windows without escape margin", () => {
     const tiers: readonly ChaseTier[] = [1, 2, 3];
     for (const tier of tiers) {
       const speed = SCROLL_SPEED_BY_TIER[tier];
-      const prev = makeRow(20, ['FULL', 'LOW', 'FULL'], true);
+      const prev = makeRow(20, ["FULL", "LOW", "FULL"], true);
       const forcedLandingDz = speed * 0.48; // Strictly inside [0.35, 0.62] * speed
-      const invalidNext = makeRow(20 + forcedLandingDz, [null, 'FULL', null], false);
+      const invalidNext = makeRow(
+        20 + forcedLandingDz,
+        [null, "FULL", null],
+        false,
+      );
 
       expect(validateRowTransition(prev, invalidNext, tier, 20)).toBe(false);
     }
   });
 });
 
-describe('Procedural BazaarGenerator 10,000-chunk solvability fuzz', () => {
-  it('generates and validates 10,000 consecutive chunks across Tiers 1, 2, and 3 (Daily Scene seed 20261130)', () => {
+describe("Procedural BazaarGenerator 10,000-chunk solvability fuzz", () => {
+  it("generates and validates 10,000 consecutive chunks across Tiers 1, 2, and 3 (Daily Scene seed 20261130)", () => {
     const prng = new Mulberry32(DAILY_SCENE_SEED);
     const tiers: readonly ChaseTier[] = [1, 2, 3];
     const modifiers: readonly RunModifier[] = [
-      'STANDARD',
-      'RUSH_HOUR',
-      'FESTIVAL_BAZAAR',
-      'COMMS_STATIC',
-      'NIGHT_NEON',
+      "STANDARD",
+      "RUSH_HOUR",
+      "FESTIVAL_BAZAAR",
+      "COMMS_STATIC",
+      "NIGHT_NEON",
     ];
 
     let prevRow: ObstacleRow | null = null;
@@ -139,7 +163,13 @@ describe('Procedural BazaarGenerator 10,000-chunk solvability fuzz', () => {
       const tier = tiers[chunkIndex % tiers.length];
       const modifier = modifiers[chunkIndex % modifiers.length];
 
-      const chunk = generateBazaarChunk(chunkIndex, tier, modifier, prng, prevRow);
+      const chunk = generateBazaarChunk(
+        chunkIndex,
+        tier,
+        modifier,
+        prng,
+        prevRow,
+      );
       const validation = validateChunkSolvability(chunk, prevRow);
       expect(validation.valid).toBe(true);
       expect(chunk.lengthM).toBe(100);
@@ -147,14 +177,18 @@ describe('Procedural BazaarGenerator 10,000-chunk solvability fuzz', () => {
 
       // Verify 5 ShopfrontSlot pairs including HARDWARE_STORE on right wall
       expect(chunk.shopfronts).toHaveLength(5);
-      expect(chunk.shopfronts.some((slot) => slot.rightKind === 'HARDWARE_STORE')).toBe(true);
+      expect(
+        chunk.shopfronts.some((slot) => slot.rightKind === "HARDWARE_STORE"),
+      ).toBe(true);
 
       for (const row of chunk.rows) {
         totalRowsValidated++;
         const globalZ = chunk.chunkIndex * chunk.lengthM + row.zOffsetM;
         if (row.isDense) {
           const denseGap = globalZ - lastGlobalDenseZ;
-          expect(denseGap).toBeGreaterThanOrEqual(MIN_DENSE_SPACING_BY_TIER[tier]);
+          expect(denseGap).toBeGreaterThanOrEqual(
+            MIN_DENSE_SPACING_BY_TIER[tier],
+          );
           lastGlobalDenseZ = globalZ;
         }
       }
@@ -165,7 +199,7 @@ describe('Procedural BazaarGenerator 10,000-chunk solvability fuzz', () => {
     expect(totalRowsValidated).toBeGreaterThan(50_000);
   }, 30_000); // CPU-bound fuzz; ~1s idle, >5s default under load
 
-  it('enforces strict 18m / 15m / 12m dense spacing within single-tier 3,000-chunk streams', () => {
+  it("enforces strict 18m / 15m / 12m dense spacing within single-tier 3,000-chunk streams", () => {
     const tiers: readonly ChaseTier[] = [1, 2, 3];
 
     for (const tier of tiers) {
@@ -174,7 +208,13 @@ describe('Procedural BazaarGenerator 10,000-chunk solvability fuzz', () => {
       let lastGlobalDenseZ = -Infinity;
 
       for (let chunkIndex = 0; chunkIndex < 3_000; chunkIndex++) {
-        const chunk = generateBazaarChunk(chunkIndex, tier, 'STANDARD', prng, prevRow);
+        const chunk = generateBazaarChunk(
+          chunkIndex,
+          tier,
+          "STANDARD",
+          prng,
+          prevRow,
+        );
         const validation = validateChunkSolvability(chunk, prevRow);
         expect(validation.valid).toBe(true);
 
@@ -193,7 +233,7 @@ describe('Procedural BazaarGenerator 10,000-chunk solvability fuzz', () => {
     }
   });
 
-  it('spawns at least +20% extra coins under FESTIVAL_BAZAAR modifier', () => {
+  it("spawns at least +20% extra coins under FESTIVAL_BAZAAR modifier", () => {
     const sampleChunks = 300;
     const standardPrng = new Mulberry32(DAILY_SCENE_SEED);
     const festivalPrng = new Mulberry32(DAILY_SCENE_SEED);
@@ -204,8 +244,20 @@ describe('Procedural BazaarGenerator 10,000-chunk solvability fuzz', () => {
     let festPrev: ObstacleRow | null = null;
 
     for (let i = 0; i < sampleChunks; i++) {
-      const stdChunk = generateBazaarChunk(i, 2, 'STANDARD', standardPrng, stdPrev);
-      const festChunk = generateBazaarChunk(i, 2, 'FESTIVAL_BAZAAR', festivalPrng, festPrev);
+      const stdChunk = generateBazaarChunk(
+        i,
+        2,
+        "STANDARD",
+        standardPrng,
+        stdPrev,
+      );
+      const festChunk = generateBazaarChunk(
+        i,
+        2,
+        "FESTIVAL_BAZAAR",
+        festivalPrng,
+        festPrev,
+      );
 
       for (const r of stdChunk.rows) standardCoins += r.coinLanes.length;
       for (const r of festChunk.rows) festivalCoins += r.coinLanes.length;

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef } from "react";
 
 interface PixelSpriteCanvasProps {
   source: HTMLCanvasElement;
@@ -14,7 +14,7 @@ interface PixelSpriteCanvasProps {
 export function PixelSpriteCanvas({
   source,
   scale = 2,
-  className = '',
+  className = "",
   alt,
 }: PixelSpriteCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -24,7 +24,7 @@ export function PixelSpriteCanvas({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext("2d");
     if (!ctx) return;
     ctx.imageSmoothingEnabled = false;
     ctx.clearRect(0, 0, w, h);
@@ -36,7 +36,7 @@ export function PixelSpriteCanvas({
       ref={canvasRef}
       width={w}
       height={h}
-      role={alt ? 'img' : undefined}
+      role={alt ? "img" : undefined}
       aria-label={alt}
       aria-hidden={alt ? undefined : true}
       className={`pixel-canvas ${className}`}

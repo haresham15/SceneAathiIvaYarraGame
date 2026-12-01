@@ -6,3 +6,5 @@ graphify-out/
 .codegraph/
 *.tsbuildinfo
 .DS_Store
+
+.vercel

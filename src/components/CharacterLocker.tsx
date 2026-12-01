@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
-import type { GameAssetAtlas } from '../art/AtlasBaker';
-import { PALETTE } from '../art/Palette';
-import { getDailySceneUtcInfo } from '../storage/Persistence';
-import { useGameStore } from '../state/useGameStore';
-import type { CharacterId, GameMode } from '../types/game';
-import { PixelSpriteCanvas } from './PixelSpriteImg';
+import { useEffect, useRef, useState } from "react";
+import type { GameAssetAtlas } from "../art/AtlasBaker";
+import { PALETTE } from "../art/Palette";
+import { getDailySceneUtcInfo } from "../storage/Persistence";
+import { useGameStore } from "../state/useGameStore";
+import type { CharacterId, GameMode } from "../types/game";
+import { PixelSpriteCanvas } from "./PixelSpriteImg";
 
 interface CharacterLockerProps {
   atlas: GameAssetAtlas | null;
@@ -12,7 +12,9 @@ interface CharacterLockerProps {
   onAttemptPassword: (password: string, playerTag: string) => boolean;
   onStartMode: (mode: GameMode) => void;
   onBackToTitle: () => void;
-  onOpenDrawer: (drawer: 'MISSIONS' | 'OPTIONS' | 'LEADERBOARD' | 'CONTROLS') => void;
+  onOpenDrawer: (
+    drawer: "MISSIONS" | "OPTIONS" | "LEADERBOARD" | "CONTROLS",
+  ) => void;
   onUserGesture: () => void;
 }
 
@@ -33,16 +35,18 @@ export function CharacterLocker({
   const setPasswordError = useGameStore((s) => s.setPasswordError);
   const setPhase = useGameStore((s) => s.setPhase);
 
-  const [previewChar, setPreviewChar] = useState<CharacterId>(profile.selectedCharacter);
+  const [previewChar, setPreviewChar] = useState<CharacterId>(
+    profile.selectedCharacter,
+  );
   const [bannerActive, setBannerActive] = useState(false);
-  const [passwordInput, setPasswordInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState("");
   const [tagInput, setTagInput] = useState(profile.playerTag);
   const passwordInputRef = useRef<HTMLInputElement | null>(null);
   const dragStartXRef = useRef<number | null>(null);
 
-  const isLocker = hud.phase === 'CHAR_LOCKER';
-  const isPasswordModal = hud.phase === 'PASSWORD_MODAL';
-  const isModeSelect = hud.phase === 'MODE_SELECT';
+  const isLocker = hud.phase === "CHAR_LOCKER";
+  const isPasswordModal = hud.phase === "PASSWORD_MODAL";
+  const isModeSelect = hud.phase === "MODE_SELECT";
 
   useEffect(() => {
     setPreviewChar(profile.selectedCharacter);
@@ -58,12 +62,12 @@ export function CharacterLocker({
   useEffect(() => {
     if (!isPasswordModal) return;
     const onEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setPhase('CHAR_LOCKER');
+      if (e.key === "Escape") {
+        setPhase("CHAR_LOCKER");
       }
     };
-    window.addEventListener('keydown', onEsc);
-    return () => window.removeEventListener('keydown', onEsc);
+    window.addEventListener("keydown", onEsc);
+    return () => window.removeEventListener("keydown", onEsc);
   }, [isPasswordModal, setPhase]);
 
   if (!isLocker && !isPasswordModal && !isModeSelect) return null;
@@ -75,44 +79,44 @@ export function CharacterLocker({
 
   const handleCycleCharacter = (dir: -1 | 1) => {
     onUserGesture();
-    const next: CharacterId = previewChar === 'INBARAJ' ? 'MAYA' : 'INBARAJ';
+    const next: CharacterId = previewChar === "INBARAJ" ? "MAYA" : "INBARAJ";
     setPreviewChar(next);
     setTurntableAngle(turntableAngle + dir);
     setBannerActive(true);
     setTimeout(() => setBannerActive(false), 320);
-    if (next === 'INBARAJ' || mayaUnlocked) {
+    if (next === "INBARAJ" || mayaUnlocked) {
       onSelectCharacter(next);
     }
   };
 
   const displayScoreDigits = String(
     Math.max(100000, profile.bestEndlessScore, profile.bestTakedownScore),
-  ).padStart(6, '0');
+  ).padStart(6, "0");
 
   return (
     <section
       aria-label="Character Select Locker and Mode Selection"
       className="safe-area-hud"
       style={{
-        position: 'relative',
-        width: '100%',
-        height: '100%',
-        overflow: 'hidden',
+        position: "relative",
+        width: "100%",
+        height: "100%",
+        overflow: "hidden",
         background: `conic-gradient(from 15deg at 50% 50%, ${PALETTE.SYNTH_PURPLE} 0deg 45deg, ${PALETTE.HOT_MAGENTA} 45deg 90deg, ${PALETTE.ELECTRIC_CYAN} 90deg 115deg, ${PALETTE.NEON_LIME} 115deg 130deg, ${PALETTE.DEEP_PURPLE} 130deg 210deg, ${PALETTE.HOT_MAGENTA} 210deg 275deg, ${PALETTE.ELECTRIC_CYAN} 275deg 310deg, ${PALETTE.SYNTH_PURPLE} 310deg 360deg)`,
-        display: 'grid',
-        gridTemplateRows: 'auto 1fr auto',
+        display: "grid",
+        gridTemplateRows: "auto 1fr auto",
       }}
     >
       {/* Ben-Day Halftone Pattern Overlay */}
       <div
         aria-hidden="true"
         style={{
-          position: 'absolute',
+          position: "absolute",
           inset: 0,
           backgroundImage: `radial-gradient(${PALETTE.INK_BLACK} 1.5px, transparent 1.5px)`,
-          backgroundSize: '8px 8px',
+          backgroundSize: "8px 8px",
           opacity: 0.24,
-          pointerEvents: 'none',
+          pointerEvents: "none",
         }}
       />
 
@@ -120,44 +124,60 @@ export function CharacterLocker({
       <div
         aria-hidden="true"
         style={{
-          position: 'absolute',
-          inset: '14% 6% 10%',
+          position: "absolute",
+          inset: "14% 6% 10%",
           background: `repeating-linear-gradient(180deg, ${PALETTE.ACID_YELLOW} 0 18px, rgba(255, 238, 0, 0.82) 18px 22px, transparent 22px 24px)`,
-          clipPath: 'polygon(0% 0%, 100% 0%, 50% 100%)',
-          pointerEvents: 'none',
+          clipPath: "polygon(0% 0%, 100% 0%, 50% 100%)",
+          pointerEvents: "none",
         }}
       />
 
       {/* Top Persistent Arcade HUD Bar (6 Hearts + 5-Bar Stamina + SIGN IN / EXIT / LEVEL UP) */}
       <header
         style={{
-          position: 'relative',
+          position: "relative",
           zIndex: 2,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '8px',
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: "8px",
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "12px",
+            flexWrap: "wrap",
+          }}
+        >
           {/* 6 Crimson Pixel Hearts */}
-          <div style={{ display: 'flex', gap: '3px' }} aria-label="6 Hearts">
+          <div style={{ display: "flex", gap: "3px" }} aria-label="6 Hearts">
             {atlas &&
               Array.from({ length: 6 }).map((_, i) => (
-                <PixelSpriteCanvas key={i} source={atlas.hudIcons.heartFull} scale={1.5} />
+                <PixelSpriteCanvas
+                  key={i}
+                  source={atlas.hudIcons.heartFull}
+                  scale={1.5}
+                />
               ))}
           </div>
 
           {/* Gold Coin + 5-Segment Stamina Bar */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-            {atlas && <PixelSpriteCanvas source={atlas.hudIcons.coinDigitZero} scale={1.5} />}
+          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            {atlas && (
+              <PixelSpriteCanvas
+                source={atlas.hudIcons.coinDigitZero}
+                scale={1.5}
+              />
+            )}
             <div
               style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(5, 14px)',
-                gap: '2px',
-                padding: '2px',
+                display: "grid",
+                gridTemplateColumns: "repeat(5, 14px)",
+                gap: "2px",
+                padding: "2px",
                 backgroundColor: PALETTE.INK_BLACK,
                 border: `2px solid ${PALETTE.PURE_WHITE}`,
               }}
@@ -166,7 +186,7 @@ export function CharacterLocker({
                 <span
                   key={i}
                   style={{
-                    height: '12px',
+                    height: "12px",
                     backgroundColor: PALETTE.GOLD_COIN,
                     boxShadow: `inset 0 2px 0 ${PALETTE.ACID_YELLOW}`,
                   }}
@@ -177,21 +197,21 @@ export function CharacterLocker({
         </div>
 
         {/* Right Top Pills: SIGN IN (Password/Tag) + EXIT + LEVEL UP */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <button
             type="button"
             onClick={() => {
               onUserGesture();
-              setPhase('PASSWORD_MODAL');
+              setPhase("PASSWORD_MODAL");
             }}
             className="arcade-btn-3d"
             style={{
               backgroundColor: PALETTE.GOLD_COIN,
               color: PALETTE.INK_BLACK,
-              padding: '8px 12px',
-              minHeight: '44px',
-              borderRadius: '8px',
-              fontSize: '10px',
+              padding: "8px 12px",
+              minHeight: "44px",
+              borderRadius: "8px",
+              fontSize: "10px",
             }}
           >
             SIGN IN
@@ -206,10 +226,10 @@ export function CharacterLocker({
             style={{
               backgroundColor: PALETTE.HERO_CRIMSON,
               color: PALETTE.PURE_WHITE,
-              padding: '8px 12px',
-              minHeight: '44px',
-              borderRadius: '8px',
-              fontSize: '10px',
+              padding: "8px 12px",
+              minHeight: "44px",
+              borderRadius: "8px",
+              fontSize: "10px",
             }}
           >
             EXIT
@@ -218,15 +238,15 @@ export function CharacterLocker({
             type="button"
             onClick={() => {
               onUserGesture();
-              onOpenDrawer('MISSIONS');
+              onOpenDrawer("MISSIONS");
             }}
             className="arcade-btn-3d"
             style={{
               backgroundColor: PALETTE.ACID_YELLOW,
               color: PALETTE.INK_BLACK,
-              padding: '6px 10px',
-              minHeight: '44px',
-              fontSize: '9px',
+              padding: "6px 10px",
+              minHeight: "44px",
+              fontSize: "9px",
               lineHeight: 1.2,
             }}
           >
@@ -238,36 +258,36 @@ export function CharacterLocker({
       {/* Main Locker Body: Left Rail (PLAY/PAUSE/OPTIONS) + Center Turntable + Right Lightning */}
       <div
         style={{
-          position: 'relative',
+          position: "relative",
           zIndex: 2,
-          display: 'grid',
-          gridTemplateColumns: 'auto 1fr auto',
-          alignItems: 'center',
-          gap: '8px',
+          display: "grid",
+          gridTemplateColumns: "auto 1fr auto",
+          alignItems: "center",
+          gap: "8px",
         }}
       >
         {/* Left Action Rail (Ref 03) */}
         <nav
           aria-label="Locker Menu"
-          style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}
+          style={{ display: "flex", flexDirection: "column", gap: "10px" }}
         >
           <button
             type="button"
             onClick={() => {
               onUserGesture();
-              if (previewChar === 'MAYA' && !mayaUnlocked) {
-                setPhase('PASSWORD_MODAL');
+              if (previewChar === "MAYA" && !mayaUnlocked) {
+                setPhase("PASSWORD_MODAL");
                 return;
               }
-              setPhase('MODE_SELECT');
+              setPhase("MODE_SELECT");
             }}
             className="arcade-btn-3d"
             style={{
               backgroundColor: PALETTE.SILVER_LIGHT,
               color: PALETTE.INK_BLACK,
-              padding: '10px 14px',
-              minHeight: '44px',
-              fontSize: '11px',
+              padding: "10px 14px",
+              minHeight: "44px",
+              fontSize: "11px",
             }}
           >
             PLAY
@@ -276,15 +296,15 @@ export function CharacterLocker({
             type="button"
             onClick={() => {
               onUserGesture();
-              onOpenDrawer('MISSIONS');
+              onOpenDrawer("MISSIONS");
             }}
             className="arcade-btn-3d"
             style={{
               backgroundColor: PALETTE.SILVER_LIGHT,
               color: PALETTE.INK_BLACK,
-              padding: '10px 14px',
-              minHeight: '44px',
-              fontSize: '11px',
+              padding: "10px 14px",
+              minHeight: "44px",
+              fontSize: "11px",
             }}
           >
             PAUSE
@@ -293,15 +313,15 @@ export function CharacterLocker({
             type="button"
             onClick={() => {
               onUserGesture();
-              onOpenDrawer('OPTIONS');
+              onOpenDrawer("OPTIONS");
             }}
             className="arcade-btn-3d"
             style={{
               backgroundColor: PALETTE.SILVER_LIGHT,
               color: PALETTE.INK_BLACK,
-              padding: '10px 14px',
-              minHeight: '44px',
-              fontSize: '11px',
+              padding: "10px 14px",
+              minHeight: "44px",
+              fontSize: "11px",
             }}
           >
             OPTIONS
@@ -311,26 +331,26 @@ export function CharacterLocker({
         {/* Center Character Stage (THE ONE / INBARAJ or MAYA + Turntable Sprite) */}
         <div
           style={{
-            position: 'relative',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px',
+            position: "relative",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "8px",
           }}
         >
           {bannerActive && (
             <div
               role="status"
               style={{
-                position: 'absolute',
-                top: '-8px',
+                position: "absolute",
+                top: "-8px",
                 backgroundColor: PALETTE.ACID_YELLOW,
                 color: PALETTE.INK_BLACK,
                 border: `2px solid ${PALETTE.INK_BLACK}`,
-                padding: '4px 10px',
-                fontFamily: 'var(--font-display)',
-                fontSize: '10px',
+                padding: "4px 10px",
+                fontFamily: "var(--font-display)",
+                fontSize: "10px",
                 boxShadow: `3px 0 0 ${PALETTE.ELECTRIC_CYAN}, -3px 0 0 ${PALETTE.HOT_MAGENTA}`,
               }}
             >
@@ -340,17 +360,17 @@ export function CharacterLocker({
 
           <div
             style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: 'clamp(12px, 1.8vw, 18px)',
-              color: '#6E1B2A',
-              letterSpacing: '0.28em',
+              fontFamily: "var(--font-display)",
+              fontSize: "clamp(12px, 1.8vw, 18px)",
+              color: "#6E1B2A",
+              letterSpacing: "0.28em",
             }}
           >
             THE ONE
           </div>
 
           {/* 3D Purple-to-White Beveled Nameplate + <- -> Switchers */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
             <button
               type="button"
               onClick={() => handleCycleCharacter(-1)}
@@ -359,9 +379,9 @@ export function CharacterLocker({
               style={{
                 backgroundColor: PALETTE.PURE_WHITE,
                 color: PALETTE.INK_BLACK,
-                minWidth: '44px',
-                minHeight: '44px',
-                fontSize: '14px',
+                minWidth: "44px",
+                minHeight: "44px",
+                fontSize: "14px",
               }}
             >
               &lt;-
@@ -370,12 +390,12 @@ export function CharacterLocker({
             <h2
               style={{
                 margin: 0,
-                fontFamily: 'var(--font-display)',
-                fontSize: 'clamp(22px, 4.4vw, 46px)',
-                letterSpacing: '0.06em',
+                fontFamily: "var(--font-display)",
+                fontSize: "clamp(22px, 4.4vw, 46px)",
+                letterSpacing: "0.06em",
                 background: `linear-gradient(180deg, ${PALETTE.SYNTH_PURPLE} 0%, ${PALETTE.PURE_WHITE} 72%)`,
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent',
+                WebkitBackgroundClip: "text",
+                WebkitTextFillColor: "transparent",
                 filter: `drop-shadow(0 4px 0 ${PALETTE.INK_BLACK})`,
               }}
             >
@@ -390,9 +410,9 @@ export function CharacterLocker({
               style={{
                 backgroundColor: PALETTE.PURE_WHITE,
                 color: PALETTE.INK_BLACK,
-                minWidth: '44px',
-                minHeight: '44px',
-                fontSize: '14px',
+                minWidth: "44px",
+                minHeight: "44px",
+                fontSize: "14px",
               }}
             >
               -&gt;
@@ -421,21 +441,21 @@ export function CharacterLocker({
             }}
             title="Click or drag to rotate 360 turntable"
             style={{
-              position: 'relative',
-              cursor: 'grab',
-              padding: '8px 20px',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
+              position: "relative",
+              cursor: "grab",
+              padding: "8px 20px",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
             }}
           >
             {turntableFrame && (
               <div
                 style={{
                   filter:
-                    previewChar === 'MAYA' && !mayaUnlocked
-                      ? 'brightness(0.28) contrast(1.4)'
-                      : 'none',
+                    previewChar === "MAYA" && !mayaUnlocked
+                      ? "brightness(0.28) contrast(1.4)"
+                      : "none",
                 }}
               >
                 <PixelSpriteCanvas
@@ -448,30 +468,30 @@ export function CharacterLocker({
             <div
               aria-hidden="true"
               style={{
-                width: '120px',
-                height: '18px',
-                borderRadius: '50%',
-                backgroundColor: 'rgba(42, 8, 69, 0.7)',
-                marginTop: '-10px',
+                width: "120px",
+                height: "18px",
+                borderRadius: "50%",
+                backgroundColor: "rgba(42, 8, 69, 0.7)",
+                marginTop: "-10px",
               }}
             />
           </div>
 
           {/* Unlock Banner or Direct Launch CTA */}
-          {previewChar === 'MAYA' && !mayaUnlocked ? (
+          {previewChar === "MAYA" && !mayaUnlocked ? (
             <button
               type="button"
               onClick={() => {
                 onUserGesture();
-                setPhase('PASSWORD_MODAL');
+                setPhase("PASSWORD_MODAL");
               }}
               className="arcade-btn-3d"
               style={{
                 backgroundColor: PALETTE.DEEP_PURPLE,
                 color: PALETTE.ACID_YELLOW,
-                padding: '10px 14px',
-                minHeight: '44px',
-                fontSize: '10px',
+                padding: "10px 14px",
+                minHeight: "44px",
+                fontSize: "10px",
               }}
             >
               LOCKED — ENTER PASSWORD OR CLEAR WAVE 1
@@ -482,15 +502,15 @@ export function CharacterLocker({
               onClick={() => {
                 onUserGesture();
                 onSelectCharacter(previewChar);
-                setPhase('MODE_SELECT');
+                setPhase("MODE_SELECT");
               }}
               className="arcade-btn-3d"
               style={{
                 backgroundColor: PALETTE.ARCADE_PINK,
                 color: PALETTE.PURE_WHITE,
-                padding: '10px 18px',
-                minHeight: '44px',
-                fontSize: '12px',
+                padding: "10px 18px",
+                minHeight: "44px",
+                fontSize: "12px",
               }}
             >
               SELECT MODE &amp; CHASE
@@ -499,9 +519,18 @@ export function CharacterLocker({
         </div>
 
         {/* Right Side Lightning Bolt (Ref 03) */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
           {atlas && (
-            <PixelSpriteCanvas source={atlas.hudIcons.lightningBolt} scale={2.0} />
+            <PixelSpriteCanvas
+              source={atlas.hudIcons.lightningBolt}
+              scale={2.0}
+            />
           )}
         </div>
       </div>
@@ -509,24 +538,24 @@ export function CharacterLocker({
       {/* Bottom Row: Cyan 4-Way D-Pad + Silver O / □ Buttons (left) & Golden 100000! + Red Diamonds (right) */}
       <footer
         style={{
-          position: 'relative',
+          position: "relative",
           zIndex: 2,
-          display: 'flex',
-          alignItems: 'flex-end',
-          justifyContent: 'space-between',
-          gap: '12px',
+          display: "flex",
+          alignItems: "flex-end",
+          justifyContent: "space-between",
+          gap: "12px",
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
           {/* Interactive Cyan 4-Way D-Pad */}
           {atlas && (
             <div
               style={{
-                display: 'grid',
-                gridTemplateColumns: '32px 32px 32px',
-                gridTemplateRows: '32px 32px 32px',
-                alignItems: 'center',
-                justifyItems: 'center',
+                display: "grid",
+                gridTemplateColumns: "32px 32px 32px",
+                gridTemplateRows: "32px 32px 32px",
+                alignItems: "center",
+                justifyItems: "center",
               }}
             >
               <span />
@@ -534,36 +563,68 @@ export function CharacterLocker({
                 type="button"
                 aria-label="Turn Sprite Forward"
                 onClick={() => setTurntableAngle(0)}
-                style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  padding: 0,
+                }}
               >
-                <PixelSpriteCanvas source={atlas.hudIcons.dpadArrows.UP.normal} scale={1.5} />
+                <PixelSpriteCanvas
+                  source={atlas.hudIcons.dpadArrows.UP.normal}
+                  scale={1.5}
+                />
               </button>
               <span />
               <button
                 type="button"
                 aria-label="Rotate Left"
                 onClick={() => setTurntableAngle(turntableAngle - 1)}
-                style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  padding: 0,
+                }}
               >
-                <PixelSpriteCanvas source={atlas.hudIcons.dpadArrows.LEFT.normal} scale={1.5} />
+                <PixelSpriteCanvas
+                  source={atlas.hudIcons.dpadArrows.LEFT.normal}
+                  scale={1.5}
+                />
               </button>
               <span />
               <button
                 type="button"
                 aria-label="Rotate Right"
                 onClick={() => setTurntableAngle(turntableAngle + 1)}
-                style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  padding: 0,
+                }}
               >
-                <PixelSpriteCanvas source={atlas.hudIcons.dpadArrows.RIGHT.normal} scale={1.5} />
+                <PixelSpriteCanvas
+                  source={atlas.hudIcons.dpadArrows.RIGHT.normal}
+                  scale={1.5}
+                />
               </button>
               <span />
               <button
                 type="button"
                 aria-label="Turn Sprite Back"
                 onClick={() => setTurntableAngle(4)}
-                style={{ background: 'transparent', border: 'none', cursor: 'pointer', padding: 0 }}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  padding: 0,
+                }}
               >
-                <PixelSpriteCanvas source={atlas.hudIcons.dpadArrows.DOWN.normal} scale={1.5} />
+                <PixelSpriteCanvas
+                  source={atlas.hudIcons.dpadArrows.DOWN.normal}
+                  scale={1.5}
+                />
               </button>
               <span />
             </div>
@@ -571,60 +632,76 @@ export function CharacterLocker({
 
           {/* Diagonal Silver O & □ Buttons (Ref 03) */}
           {atlas && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+            <div
+              style={{ display: "flex", flexDirection: "column", gap: "4px" }}
+            >
               <button
                 type="button"
                 onClick={() => handleCycleCharacter(-1)}
                 aria-label="Switch Character O"
                 style={{
-                  background: 'transparent',
-                  border: 'none',
-                  cursor: 'pointer',
-                  transform: 'translateX(-12px)',
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  transform: "translateX(-12px)",
                 }}
               >
-                <PixelSpriteCanvas source={atlas.hudIcons.silverButtonO} scale={1.7} />
+                <PixelSpriteCanvas
+                  source={atlas.hudIcons.silverButtonO}
+                  scale={1.7}
+                />
               </button>
               <button
                 type="button"
                 onClick={() => handleCycleCharacter(1)}
                 aria-label="Switch Character Square"
                 style={{
-                  background: 'transparent',
-                  border: 'none',
-                  cursor: 'pointer',
-                  transform: 'translateX(10px)',
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  transform: "translateX(10px)",
                 }}
               >
-                <PixelSpriteCanvas source={atlas.hudIcons.silverButtonSquare} scale={1.7} />
+                <PixelSpriteCanvas
+                  source={atlas.hudIcons.silverButtonSquare}
+                  scale={1.7}
+                />
               </button>
             </div>
           )}
         </div>
 
         {/* Bottom-Right: Golden 100000! (coin replacing 4th zero) + Red-Magenta Diamond Chevrons */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
           <div
             aria-label={`Best Score ${displayScoreDigits}`}
             style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '2px',
-              fontFamily: 'var(--font-display)',
-              fontSize: 'clamp(14px, 2vw, 20px)',
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "2px",
+              fontFamily: "var(--font-display)",
+              fontSize: "clamp(14px, 2vw, 20px)",
               color: PALETTE.ACID_YELLOW,
               textShadow: `2px 2px 0 ${PALETTE.INK_BLACK}`,
             }}
           >
             <span>{displayScoreDigits.slice(0, 3)}</span>
             {atlas ? (
-              <PixelSpriteCanvas source={atlas.hudIcons.coinDigitZero} scale={1.4} />
+              <PixelSpriteCanvas
+                source={atlas.hudIcons.coinDigitZero}
+                scale={1.4}
+              />
             ) : (
               <span>0</span>
             )}
             <span>{displayScoreDigits.slice(4)}!</span>
           </div>
-          {atlas && <PixelSpriteCanvas source={atlas.hudIcons.redDiamondPair} scale={2.1} />}
+          {atlas && (
+            <PixelSpriteCanvas
+              source={atlas.hudIcons.redDiamondPair}
+              scale={2.1}
+            />
+          )}
         </div>
       </footer>
 
@@ -635,14 +712,14 @@ export function CharacterLocker({
           aria-modal="true"
           aria-labelledby="password-modal-title"
           style={{
-            position: 'fixed',
+            position: "fixed",
             inset: 0,
             zIndex: 40,
-            backgroundColor: 'rgba(13, 10, 20, 0.84)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '16px',
+            backgroundColor: "rgba(13, 10, 20, 0.84)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "16px",
           }}
         >
           <form
@@ -651,33 +728,40 @@ export function CharacterLocker({
               onUserGesture();
               const ok = onAttemptPassword(passwordInput, tagInput);
               if (ok) {
-                setPasswordInput('');
+                setPasswordInput("");
               }
             }}
             style={{
-              width: 'min(440px, 100%)',
+              width: "min(440px, 100%)",
               backgroundColor: PALETTE.DEEP_PURPLE,
               border: `3px solid ${PALETTE.ELECTRIC_CYAN}`,
               boxShadow: `0 8px 0 ${PALETTE.INK_BLACK}`,
-              padding: '20px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '14px',
+              padding: "20px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "14px",
             }}
           >
             <h3
               id="password-modal-title"
               style={{
                 margin: 0,
-                fontFamily: 'var(--font-display)',
-                fontSize: '14px',
+                fontFamily: "var(--font-display)",
+                fontSize: "14px",
                 color: PALETTE.ACID_YELLOW,
               }}
             >
               ENTER PASSWORD TO UNLOCK
             </h3>
 
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '11px' }}>
+            <label
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "6px",
+                fontSize: "11px",
+              }}
+            >
               <span>PLAYER TAG (LEADERBOARD NAME)</span>
               <input
                 type="text"
@@ -685,18 +769,25 @@ export function CharacterLocker({
                 value={tagInput}
                 onChange={(e) => setTagInput(e.target.value.toUpperCase())}
                 style={{
-                  padding: '10px',
+                  padding: "10px",
                   backgroundColor: PALETTE.DARK_PURPLE,
                   color: PALETTE.PURE_WHITE,
                   border: `2px solid ${PALETTE.ELECTRIC_CYAN}`,
-                  fontFamily: 'var(--font-display)',
-                  fontSize: '12px',
-                  minHeight: '44px',
+                  fontFamily: "var(--font-display)",
+                  fontSize: "12px",
+                  minHeight: "44px",
                 }}
               />
             </label>
 
-            <label style={{ display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '11px' }}>
+            <label
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                gap: "6px",
+                fontSize: "11px",
+              }}
+            >
               <span>SECRET PASSWORD (UNLOCKS PLAYABLE MAYA)</span>
               <input
                 ref={passwordInputRef}
@@ -705,34 +796,43 @@ export function CharacterLocker({
                 placeholder="Type secret password..."
                 onChange={(e) => setPasswordInput(e.target.value)}
                 style={{
-                  padding: '10px',
+                  padding: "10px",
                   backgroundColor: PALETTE.DARK_PURPLE,
                   color: PALETTE.ACID_YELLOW,
                   border: `2px solid ${PALETTE.HOT_MAGENTA}`,
-                  fontFamily: 'var(--font-display)',
-                  fontSize: '12px',
-                  minHeight: '44px',
+                  fontFamily: "var(--font-display)",
+                  fontSize: "12px",
+                  minHeight: "44px",
                 }}
               />
             </label>
 
             {passwordError && (
-              <div role="alert" style={{ color: PALETTE.ARCADE_PINK, fontSize: '11px' }}>
+              <div
+                role="alert"
+                style={{ color: PALETTE.ARCADE_PINK, fontSize: "11px" }}
+              >
                 {passwordError}
               </div>
             )}
 
-            <div style={{ display: 'flex', gap: '10px', justifyContent: 'flex-end' }}>
+            <div
+              style={{
+                display: "flex",
+                gap: "10px",
+                justifyContent: "flex-end",
+              }}
+            >
               <button
                 type="button"
-                onClick={() => setPhase('CHAR_LOCKER')}
+                onClick={() => setPhase("CHAR_LOCKER")}
                 className="arcade-btn-3d"
                 style={{
                   backgroundColor: PALETTE.DARK_PURPLE,
                   color: PALETTE.PURE_WHITE,
-                  padding: '10px 14px',
-                  minHeight: '44px',
-                  fontSize: '11px',
+                  padding: "10px 14px",
+                  minHeight: "44px",
+                  fontSize: "11px",
                 }}
               >
                 CANCEL
@@ -743,9 +843,9 @@ export function CharacterLocker({
                 style={{
                   backgroundColor: PALETTE.ARCADE_PINK,
                   color: PALETTE.PURE_WHITE,
-                  padding: '10px 16px',
-                  minHeight: '44px',
-                  fontSize: '11px',
+                  padding: "10px 16px",
+                  minHeight: "44px",
+                  fontSize: "11px",
                 }}
               >
                 UNLOCK
@@ -762,34 +862,40 @@ export function CharacterLocker({
           aria-modal="true"
           aria-labelledby="mode-select-title"
           style={{
-            position: 'fixed',
+            position: "fixed",
             inset: 0,
             zIndex: 40,
-            backgroundColor: 'rgba(13, 10, 20, 0.86)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '16px',
+            backgroundColor: "rgba(13, 10, 20, 0.86)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "16px",
           }}
         >
           <div
             style={{
-              width: 'min(760px, 100%)',
+              width: "min(760px, 100%)",
               backgroundColor: PALETTE.DARK_PURPLE,
               border: `3px solid ${PALETTE.ELECTRIC_CYAN}`,
-              padding: '20px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '14px',
+              padding: "20px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "14px",
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
               <h3
                 id="mode-select-title"
                 style={{
                   margin: 0,
-                  fontFamily: 'var(--font-display)',
-                  fontSize: 'clamp(13px, 2vw, 18px)',
+                  fontFamily: "var(--font-display)",
+                  fontSize: "clamp(13px, 2vw, 18px)",
                   color: PALETTE.ACID_YELLOW,
                 }}
               >
@@ -797,14 +903,14 @@ export function CharacterLocker({
               </h3>
               <button
                 type="button"
-                onClick={() => setPhase('CHAR_LOCKER')}
+                onClick={() => setPhase("CHAR_LOCKER")}
                 className="arcade-btn-3d"
                 style={{
                   backgroundColor: PALETTE.HERO_CRIMSON,
                   color: PALETTE.PURE_WHITE,
-                  padding: '8px 12px',
-                  minHeight: '44px',
-                  fontSize: '10px',
+                  padding: "8px 12px",
+                  minHeight: "44px",
+                  fontSize: "10px",
                 }}
               >
                 BACK
@@ -813,33 +919,40 @@ export function CharacterLocker({
 
             <div
               style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-                gap: '12px',
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                gap: "12px",
               }}
             >
               <button
                 type="button"
                 onClick={() => {
                   onUserGesture();
-                  onStartMode('TAKEDOWN_SPEEDRUN');
+                  onStartMode("TAKEDOWN_SPEEDRUN");
                 }}
                 className="arcade-btn-3d"
                 style={{
                   backgroundColor: PALETTE.DEEP_PURPLE,
                   color: PALETTE.PURE_WHITE,
-                  padding: '14px',
-                  textAlign: 'left',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '8px',
+                  padding: "14px",
+                  textAlign: "left",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "8px",
                 }}
               >
-                <span style={{ color: PALETTE.ACID_YELLOW, fontSize: '12px' }}>
+                <span style={{ color: PALETTE.ACID_YELLOW, fontSize: "12px" }}>
                   1. TAKEDOWN SPEEDRUN
                 </span>
-                <span style={{ fontFamily: 'var(--font-pixel-ui)', fontSize: '12px', lineHeight: 1.4 }}>
-                  Catch Easwaran across 150m, hit the Aathiram beat drop, and chase S+ THE ONE rank.
+                <span
+                  style={{
+                    fontFamily: "var(--font-pixel-ui)",
+                    fontSize: "12px",
+                    lineHeight: 1.4,
+                  }}
+                >
+                  Catch Easwaran across 150m, hit the Aathiram beat drop, and
+                  chase S+ THE ONE rank.
                 </span>
               </button>
 
@@ -847,24 +960,34 @@ export function CharacterLocker({
                 type="button"
                 onClick={() => {
                   onUserGesture();
-                  onStartMode('ENDLESS_PURSUIT');
+                  onStartMode("ENDLESS_PURSUIT");
                 }}
                 className="arcade-btn-3d"
                 style={{
                   backgroundColor: PALETTE.ARCADE_PINK_SHADOW,
                   color: PALETTE.PURE_WHITE,
-                  padding: '14px',
-                  textAlign: 'left',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '8px',
+                  padding: "14px",
+                  textAlign: "left",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "8px",
                 }}
               >
-                <span style={{ color: PALETTE.ELECTRIC_CYAN, fontSize: '12px' }}>
+                <span
+                  style={{ color: PALETTE.ELECTRIC_CYAN, fontSize: "12px" }}
+                >
                   2. ENDLESS PURSUIT
                 </span>
-                <span style={{ fontFamily: 'var(--font-pixel-ui)', fontSize: '12px', lineHeight: 1.4 }}>
-                  Wave 2, 3, 4... forever! Remixing bazaar modifiers, speed ramps (+8%/wave) &amp; {profile.permanentMultiplier}x multiplier.
+                <span
+                  style={{
+                    fontFamily: "var(--font-pixel-ui)",
+                    fontSize: "12px",
+                    lineHeight: 1.4,
+                  }}
+                >
+                  Wave 2, 3, 4... forever! Remixing bazaar modifiers, speed
+                  ramps (+8%/wave) &amp; {profile.permanentMultiplier}x
+                  multiplier.
                 </span>
               </button>
 
@@ -872,25 +995,33 @@ export function CharacterLocker({
                 type="button"
                 onClick={() => {
                   onUserGesture();
-                  onStartMode('DAILY_SCENE');
+                  onStartMode("DAILY_SCENE");
                 }}
                 className="arcade-btn-3d"
                 style={{
-                  backgroundColor: '#1E334F',
+                  backgroundColor: "#1E334F",
                   color: PALETTE.PURE_WHITE,
-                  padding: '14px',
-                  textAlign: 'left',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '8px',
+                  padding: "14px",
+                  textAlign: "left",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "8px",
                 }}
               >
-                <span style={{ color: PALETTE.NEON_LIME, fontSize: '12px' }}>
+                <span style={{ color: PALETTE.NEON_LIME, fontSize: "12px" }}>
                   3. DAILY SCENE ({dailyInfo.seed})
                 </span>
-                <span style={{ fontFamily: 'var(--font-pixel-ui)', fontSize: '12px', lineHeight: 1.4 }}>
-                  Global UTC daily seed. Streak: {profile.dailyStreak}d{' '}
-                  {profile.dailyAttemptsToday === 0 ? '· FIRST-ATTEMPT CROWN OPEN' : '· PRACTICE RETRY'}
+                <span
+                  style={{
+                    fontFamily: "var(--font-pixel-ui)",
+                    fontSize: "12px",
+                    lineHeight: 1.4,
+                  }}
+                >
+                  Global UTC daily seed. Streak: {profile.dailyStreak}d{" "}
+                  {profile.dailyAttemptsToday === 0
+                    ? "· FIRST-ATTEMPT CROWN OPEN"
+                    : "· PRACTICE RETRY"}
                 </span>
               </button>
             </div>

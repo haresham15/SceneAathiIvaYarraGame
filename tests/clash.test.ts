@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from "vitest";
 import {
   CLASH_BASE_PUSHBACK,
   CLASH_DUTCH_ANGLE_MS,
@@ -11,10 +11,10 @@ import {
   CLASH_WHITE_OUTLINE_MS,
   ClashController,
   computeWavePushback,
-} from '../src/engine/ClashController';
+} from "../src/engine/ClashController";
 
-describe('ClashController', () => {
-  it('starts at gauge = 35 and accepts an immediate tap at t = 0', () => {
+describe("ClashController", () => {
+  it("starts at gauge = 35 and accepts an immediate tap at t = 0", () => {
     const controller = new ClashController();
     const initial = controller.reset(1);
 
@@ -22,23 +22,26 @@ describe('ClashController', () => {
     expect(initial.gauge).toBe(35);
     expect(initial.elapsedMs).toBe(0);
     expect(initial.hitCount).toBe(0);
-    expect(controller.getOutcome()).toBe('ACTIVE');
+    expect(controller.getOutcome()).toBe("ACTIVE");
 
     const tap = controller.registerTap(0);
     expect(tap).toEqual({
       accepted: true,
       crossedThreshold: null,
-      outcome: 'ACTIVE',
+      outcome: "ACTIVE",
     });
 
     const afterTap = controller.getState();
     expect(afterTap.hitCount).toBe(1);
     expect(afterTap.lastAcceptedTapMs).toBe(0);
-    expect(afterTap.gauge).toBeCloseTo(CLASH_START_GAUGE + CLASH_TAP_IMPULSE, 6);
+    expect(afterTap.gauge).toBeCloseTo(
+      CLASH_START_GAUGE + CLASH_TAP_IMPULSE,
+      6,
+    );
     expect(afterTap.whiteOutlineTimerMs).toBe(CLASH_WHITE_OUTLINE_MS);
   });
 
-  it('enforces the 14 CPS cap (>= 71.4ms between accepted taps) during a rapid burst', () => {
+  it("enforces the 14 CPS cap (>= 71.4ms between accepted taps) during a rapid burst", () => {
     const controller = new ClashController();
     controller.reset(1);
 
@@ -72,7 +75,7 @@ describe('ClashController', () => {
     expect(boundary.registerTap().accepted).toBe(true);
   });
 
-  it('escalates pushback across Waves 1..8 and caps at 32%/sec', () => {
+  it("escalates pushback across Waves 1..8 and caps at 32%/sec", () => {
     expect(CLASH_BASE_PUSHBACK).toBe(14);
     expect(CLASH_WAVE_PUSHBACK_STEP).toBe(3.5);
     expect(CLASH_MAX_PUSHBACK).toBe(32);
@@ -92,12 +95,13 @@ describe('ClashController', () => {
     expect(controller.reset(8).pushbackPerSec).toBe(32);
   });
 
-  it('triggers dutchAngleTimerMs = 260 and hitStopTimerMs = 50 at 50%, 75%, and 100% thresholds', () => {
+  it("triggers dutchAngleTimerMs = 260 and hitStopTimerMs = 50 at 50%, 75%, and 100% thresholds", () => {
     const controller = new ClashController();
     controller.reset(1);
 
     let timeMs = 0;
-    const seenCrossings: Array<{ threshold: 50 | 75 | 100; gauge: number }> = [];
+    const seenCrossings: Array<{ threshold: 50 | 75 | 100; gauge: number }> =
+      [];
 
     // Mash with 80ms spacing so taps are accepted without draining gauge in step()
     for (let i = 0; i < 20; i++) {
@@ -109,7 +113,10 @@ describe('ClashController', () => {
         expect(state.dutchAngleTimerMs).toBe(260);
         expect(state.hitStopTimerMs).toBe(50);
 
-        seenCrossings.push({ threshold: res.crossedThreshold, gauge: state.gauge });
+        seenCrossings.push({
+          threshold: res.crossedThreshold,
+          gauge: state.gauge,
+        });
 
         // Verify hit-stop freezes pushback drain during the 50ms impact freeze
         const gaugeBeforeHitStopStep = state.gauge;
@@ -123,7 +130,7 @@ describe('ClashController', () => {
     }
 
     expect(seenCrossings.map((c) => c.threshold)).toEqual([50, 75, 100]);
-    expect(controller.getOutcome()).toBe('WIN');
+    expect(controller.getOutcome()).toBe("WIN");
 
     // Verify 50% threshold does not re-trigger if gauge drains below 50 and is tapped back over 50
     const reCross = new ClashController();
@@ -151,23 +158,23 @@ describe('ClashController', () => {
     expect(reCross.getState().hitStopTimerMs).toBe(0);
   });
 
-  it('transitions to LOSS when drained to 0% and WIN when mashed to 100%', () => {
+  it("transitions to LOSS when drained to 0% and WIN when mashed to 100%", () => {
     // Loss scenario: Wave 1 pushback is 14%/sec, so 35% drains in 2500ms
     const lossController = new ClashController();
     lossController.reset(1);
 
-    expect(lossController.step(1000)).toBe('ACTIVE');
+    expect(lossController.step(1000)).toBe("ACTIVE");
     expect(lossController.getState().gauge).toBeCloseTo(21, 6);
 
-    expect(lossController.step(1500)).toBe('LOSS');
+    expect(lossController.step(1500)).toBe("LOSS");
     expect(lossController.getState().gauge).toBe(0);
-    expect(lossController.getOutcome()).toBe('LOSS');
+    expect(lossController.getOutcome()).toBe("LOSS");
 
     // Subsequent taps are rejected after LOSS
     expect(lossController.registerTap(3000)).toEqual({
       accepted: false,
       crossedThreshold: null,
-      outcome: 'LOSS',
+      outcome: "LOSS",
     });
 
     // Win scenario: 16 accepted taps from 35% -> 35 + 16 * 4.2 = 102.2 clamped to 100
@@ -181,20 +188,20 @@ describe('ClashController', () => {
       outcome = res.outcome;
     }
 
-    expect(outcome).toBe('WIN');
+    expect(outcome).toBe("WIN");
     expect(winController.getState().gauge).toBe(100);
-    expect(winController.getOutcome()).toBe('WIN');
+    expect(winController.getOutcome()).toBe("WIN");
 
     // Stepping after WIN keeps gauge at 100 and outcome as WIN
-    expect(winController.step(50)).toBe('WIN');
-    expect(winController.step(1000)).toBe('WIN');
+    expect(winController.step(50)).toBe("WIN");
+    expect(winController.step(1000)).toBe("WIN");
     expect(winController.getState().gauge).toBe(100);
 
     // Subsequent taps are rejected after WIN
     expect(winController.registerTap(5000)).toEqual({
       accepted: false,
       crossedThreshold: null,
-      outcome: 'WIN',
+      outcome: "WIN",
     });
   });
 });

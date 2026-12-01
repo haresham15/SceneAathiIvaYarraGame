@@ -1,13 +1,16 @@
-import { describe, expect, it } from 'vitest';
-import { applyMissionProgress, applyRunUnlocks } from '../src/progression/MissionEngine';
+import { describe, expect, it } from "vitest";
+import {
+  applyMissionProgress,
+  applyRunUnlocks,
+} from "../src/progression/MissionEngine";
 import {
   PersistenceService,
   type StorageLike,
   createDefaultProfile,
   getDailySceneUtcInfo,
   isValidRunSnapshot,
-} from '../src/storage/Persistence';
-import type { RunSnapshot } from '../src/types/game';
+} from "../src/storage/Persistence";
+import type { RunSnapshot } from "../src/types/game";
 
 class MemoryStorage implements StorageLike {
   public readonly store = new Map<string, string>();
@@ -28,13 +31,13 @@ class MemoryStorage implements StorageLike {
 function makeValidSnapshot(overrides: Partial<RunSnapshot> = {}): RunSnapshot {
   return {
     schemaVersion: 1,
-    savedAtIso: '2026-05-17T12:00:00.000Z',
-    mode: 'ENDLESS_PURSUIT',
-    character: 'INBARAJ',
+    savedAtIso: "2026-05-17T12:00:00.000Z",
+    mode: "ENDLESS_PURSUIT",
+    character: "INBARAJ",
     seed: 20260517,
     prngState: 987654321,
     wave: 2,
-    modifier: 'FESTIVAL_BAZAAR',
+    modifier: "FESTIVAL_BAZAAR",
     distanceRemainingM: 640.5,
     totalDistanceM: 1500,
     chaseElapsedMs: 31250,
@@ -50,8 +53,8 @@ function makeValidSnapshot(overrides: Partial<RunSnapshot> = {}): RunSnapshot {
   };
 }
 
-describe('PersistenceService — RunSnapshot v1 & Profile Lifecycle', () => {
-  it('round-trips a valid RunSnapshot v1 including seed, prngState, wave, hearts, and score', () => {
+describe("PersistenceService — RunSnapshot v1 & Profile Lifecycle", () => {
+  it("round-trips a valid RunSnapshot v1 including seed, prngState, wave, hearts, and score", () => {
     const storage = new MemoryStorage();
     const persistence = new PersistenceService(storage);
     const snapshot = makeValidSnapshot();
@@ -71,17 +74,17 @@ describe('PersistenceService — RunSnapshot v1 & Profile Lifecycle', () => {
     expect(persistence.loadRunSnapshot()).toBeNull();
   });
 
-  it('rejects corrupt, malformed, or out-of-range RunSnapshots', () => {
+  it("rejects corrupt, malformed, or out-of-range RunSnapshots", () => {
     const storage = new MemoryStorage();
     const persistence = new PersistenceService(storage);
 
     // Corrupt JSON directly in storage
-    storage.setItem('scene_pursuit_run_snapshot_v1', '{not-valid-json');
+    storage.setItem("scene_pursuit_run_snapshot_v1", "{not-valid-json");
     expect(persistence.loadRunSnapshot()).toBeNull();
 
     // Wrong schemaVersion
     storage.setItem(
-      'scene_pursuit_run_snapshot_v1',
+      "scene_pursuit_run_snapshot_v1",
       JSON.stringify({ ...makeValidSnapshot(), schemaVersion: 2 }),
     );
     expect(persistence.loadRunSnapshot()).toBeNull();
@@ -97,12 +100,12 @@ describe('PersistenceService — RunSnapshot v1 & Profile Lifecycle', () => {
     expect(isValidRunSnapshot(badStamina)).toBe(false);
     expect(isValidRunSnapshot(badSeed)).toBe(false);
 
-    storage.removeItem('scene_pursuit_run_snapshot_v1');
+    storage.removeItem("scene_pursuit_run_snapshot_v1");
     persistence.saveRunSnapshot(deadHearts);
     expect(persistence.loadRunSnapshot()).toBeNull();
   });
 
-  it('saves/loads PlayerProfile and enforces the 30x permanentMultiplier cap', () => {
+  it("saves/loads PlayerProfile and enforces the 30x permanentMultiplier cap", () => {
     const storage = new MemoryStorage();
     const persistence = new PersistenceService(storage);
     const now = new Date(Date.UTC(2026, 4, 17, 10, 0, 0));
@@ -115,13 +118,13 @@ describe('PersistenceService — RunSnapshot v1 & Profile Lifecycle', () => {
     // Saving an over-cap multiplier clamps on load to 30
     const overCapped = {
       ...initial,
-      playerTag: 'CHENNAI_ACE',
+      playerTag: "CHENNAI_ACE",
       permanentMultiplier: 99,
       bestTakedownScore: 112500,
     };
     persistence.saveProfile(overCapped);
     const reloaded = persistence.loadProfile(now);
-    expect(reloaded.playerTag).toBe('CHENNAI_ACE');
+    expect(reloaded.playerTag).toBe("CHENNAI_ACE");
     expect(reloaded.permanentMultiplier).toBe(30);
     expect(reloaded.bestTakedownScore).toBe(112500);
 
@@ -149,28 +152,28 @@ describe('PersistenceService — RunSnapshot v1 & Profile Lifecycle', () => {
     expect(missionRes.profile.missionSetIndex).toBe(1);
     // Set 1 deals the remaining 3 MissionTemplateIds
     expect(missionRes.profile.activeMissions.map((m) => m.templateId)).toEqual([
-      'NO_DAMAGE_COINS',
-      'REACH_WAVE',
-      'FAST_CLASH',
+      "NO_DAMAGE_COINS",
+      "REACH_WAVE",
+      "FAST_CLASH",
     ]);
   });
 
-  it('unlocks Maya, CRT, Beat Visualizer, and Mastery Badges deterministically', () => {
+  it("unlocks Maya, CRT, Beat Visualizer, and Mastery Badges deterministically", () => {
     const now = new Date(Date.UTC(2026, 4, 17, 10, 0, 0));
     const base = {
       ...createDefaultProfile(now),
       runsAttempted: 3,
       dailyStreak: 6,
-      lastDailyPlayedDate: '2026-05-16',
+      lastDailyPlayedDate: "2026-05-16",
     };
 
     const res = applyRunUnlocks(base, {
       waveCleared: 3,
-      grade: 'S+',
+      grade: "S+",
       score: 108600,
       tookDamage: false,
       isDaily: true,
-      dailyDateUtc: '2026-05-17',
+      dailyDateUtc: "2026-05-17",
     });
 
     expect(res.profile.unlocks.mayaUnlocked).toBe(true);
@@ -179,15 +182,15 @@ describe('PersistenceService — RunSnapshot v1 & Profile Lifecycle', () => {
     expect(res.profile.dailyStreak).toBe(7);
     expect(res.profile.unlocks.badges).toEqual(
       expect.arrayContaining([
-        'WAVE_3_VETERAN',
-        'ZERO_HIT_GHOST',
-        'HUNDRED_K_CLUB',
-        'SEVEN_DAY_STREAK',
+        "WAVE_3_VETERAN",
+        "ZERO_HIT_GHOST",
+        "HUNDRED_K_CLUB",
+        "SEVEN_DAY_STREAK",
       ]),
     );
   });
 
-  it('produces consistent YYYYMMDD integer Daily Scene UTC seeds across the same UTC day', () => {
+  it("produces consistent YYYYMMDD integer Daily Scene UTC seeds across the same UTC day", () => {
     const morningUtc = new Date(Date.UTC(2026, 10, 30, 0, 0, 1));
     const lateNightUtc = new Date(Date.UTC(2026, 10, 30, 23, 59, 59));
     const nextDayUtc = new Date(Date.UTC(2026, 11, 1, 0, 0, 0));
@@ -196,8 +199,8 @@ describe('PersistenceService — RunSnapshot v1 & Profile Lifecycle', () => {
     const infoB = getDailySceneUtcInfo(lateNightUtc);
     const infoNext = getDailySceneUtcInfo(nextDayUtc);
 
-    expect(infoA).toEqual({ dateStr: '2026-11-30', seed: 20261130 });
+    expect(infoA).toEqual({ dateStr: "2026-11-30", seed: 20261130 });
     expect(infoB).toEqual(infoA);
-    expect(infoNext).toEqual({ dateStr: '2026-12-01', seed: 20261201 });
+    expect(infoNext).toEqual({ dateStr: "2026-12-01", seed: 20261201 });
   });
 });

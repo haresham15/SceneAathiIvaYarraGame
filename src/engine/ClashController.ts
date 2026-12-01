@@ -1,4 +1,4 @@
-import type { ClashState } from '../types/game';
+import type { ClashState } from "../types/game";
 
 export const CLASH_START_GAUGE = 35;
 export const CLASH_TAP_IMPULSE = 4.2;
@@ -10,7 +10,7 @@ export const CLASH_DUTCH_ANGLE_MS = 260;
 export const CLASH_HIT_STOP_MS = 50;
 export const CLASH_WHITE_OUTLINE_MS = 110;
 
-export type ClashOutcome = 'ACTIVE' | 'WIN' | 'LOSS';
+export type ClashOutcome = "ACTIVE" | "WIN" | "LOSS";
 
 export interface ClashTapResult {
   accepted: boolean;
@@ -56,7 +56,7 @@ export class ClashController {
 
   public registerTap(nowMs: number = this.state.elapsedMs): ClashTapResult {
     const currentOutcome = this.getOutcome();
-    if (currentOutcome !== 'ACTIVE') {
+    if (currentOutcome !== "ACTIVE") {
       return {
         accepted: false,
         crossedThreshold: null,
@@ -64,7 +64,10 @@ export class ClashController {
       };
     }
 
-    if (nowMs - this.state.lastAcceptedTapMs + 1e-6 < CLASH_MIN_TAP_INTERVAL_MS) {
+    if (
+      nowMs - this.state.lastAcceptedTapMs + 1e-6 <
+      CLASH_MIN_TAP_INTERVAL_MS
+    ) {
       return {
         accepted: false,
         crossedThreshold: null,
@@ -109,12 +112,18 @@ export class ClashController {
     }
 
     const wasInHitStop = this.state.hitStopTimerMs > 0;
-    const isActiveBeforeStep = this.getOutcome() === 'ACTIVE';
+    const isActiveBeforeStep = this.getOutcome() === "ACTIVE";
 
     this.state.elapsedMs += dtMs;
-    this.state.dutchAngleTimerMs = Math.max(0, this.state.dutchAngleTimerMs - dtMs);
+    this.state.dutchAngleTimerMs = Math.max(
+      0,
+      this.state.dutchAngleTimerMs - dtMs,
+    );
     this.state.hitStopTimerMs = Math.max(0, this.state.hitStopTimerMs - dtMs);
-    this.state.whiteOutlineTimerMs = Math.max(0, this.state.whiteOutlineTimerMs - dtMs);
+    this.state.whiteOutlineTimerMs = Math.max(
+      0,
+      this.state.whiteOutlineTimerMs - dtMs,
+    );
 
     if (isActiveBeforeStep && !wasInHitStop) {
       this.state.gauge = Math.max(
@@ -128,12 +137,12 @@ export class ClashController {
 
   public getOutcome(): ClashOutcome {
     if (this.state.gauge >= 100) {
-      return 'WIN';
+      return "WIN";
     }
     if (this.state.gauge <= 0) {
-      return 'LOSS';
+      return "LOSS";
     }
-    return 'ACTIVE';
+    return "ACTIVE";
   }
 
   public getState(): ClashState {

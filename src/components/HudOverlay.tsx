@@ -1,8 +1,8 @@
-import type { GameAssetAtlas } from '../art/AtlasBaker';
-import { PALETTE } from '../art/Palette';
-import { useGameStore } from '../state/useGameStore';
-import type { InputAction } from '../types/game';
-import { PixelSpriteCanvas } from './PixelSpriteImg';
+import type { GameAssetAtlas } from "../art/AtlasBaker";
+import { PALETTE } from "../art/Palette";
+import { useGameStore } from "../state/useGameStore";
+import type { InputAction } from "../types/game";
+import { PixelSpriteCanvas } from "./PixelSpriteImg";
 
 interface HudOverlayProps {
   atlas: GameAssetAtlas | null;
@@ -20,16 +20,18 @@ export function HudOverlay({
   const hud = useGameStore((s) => s.hud);
 
   const visible =
-    hud.phase === 'CHASE_3D' ||
-    hud.phase === 'AATHIRAM_CLIMAX' ||
-    hud.phase === 'CLASH_2D' ||
-    hud.phase === 'RESUME_COUNTDOWN';
+    hud.phase === "CHASE_3D" ||
+    hud.phase === "AATHIRAM_CLIMAX" ||
+    hud.phase === "CLASH_2D" ||
+    hud.phase === "RESUME_COUNTDOWN";
 
   if (!visible) return null;
 
-  const isClash = hud.phase === 'CLASH_2D';
+  const isClash = hud.phase === "CLASH_2D";
   const commsFrames =
-    hud.comms.speaker === 'MAYA' ? atlas?.comics.commsMaya : atlas?.comics.commsInba;
+    hud.comms.speaker === "MAYA"
+      ? atlas?.comics.commsMaya
+      : atlas?.comics.commsInba;
   const commsPortrait = commsFrames?.[hud.comms.talkFrame];
 
   const renderHearts = () => {
@@ -52,47 +54,52 @@ export function HudOverlay({
     <div
       className="safe-area-hud"
       style={{
-        position: 'absolute',
+        position: "absolute",
         inset: 0,
         zIndex: 10,
-        pointerEvents: 'none',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
+        pointerEvents: "none",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
       }}
     >
       {/* TOP HUD CLUSTER */}
       <div
         style={{
-          display: 'flex',
-          alignItems: 'flex-start',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '8px',
+          display: "flex",
+          alignItems: "flex-start",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: "8px",
         }}
       >
         {/* Top-Left: 6 Crimson Hearts + Live Comms Portrait Directly Beneath (12% width) */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-          <div style={{ display: 'flex', gap: '3px' }} aria-label={`${hud.hearts} of 6 Hearts`}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+          <div
+            style={{ display: "flex", gap: "3px" }}
+            aria-label={`${hud.hearts} of 6 Hearts`}
+          >
             {renderHearts()}
           </div>
 
           {/* Live Earpiece Puppeteer Comms Widget (12% viewport width so lanes stay clear) */}
           <div
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              maxWidth: 'clamp(190px, 34vw, 340px)',
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              maxWidth: "clamp(190px, 34vw, 340px)",
             }}
           >
             {commsPortrait && (
               <div
                 style={{
-                  width: 'clamp(44px, 12vw, 72px)',
+                  width: "clamp(44px, 12vw, 72px)",
                   flexShrink: 0,
                   border: `2px solid ${
-                    hud.comms.glitched ? PALETTE.HOT_MAGENTA : PALETTE.ELECTRIC_CYAN
+                    hud.comms.glitched
+                      ? PALETTE.HOT_MAGENTA
+                      : PALETTE.ELECTRIC_CYAN
                   }`,
                   backgroundColor: PALETTE.DARK_PURPLE,
                   boxShadow: `2px 2px 0 ${PALETTE.INK_BLACK}`,
@@ -109,21 +116,31 @@ export function HudOverlay({
               role="status"
               aria-live="polite"
               style={{
-                backgroundColor: 'rgba(13, 10, 20, 0.88)',
+                backgroundColor: "rgba(13, 10, 20, 0.88)",
                 border: `2px solid ${
-                  hud.comms.glitched ? PALETTE.HOT_MAGENTA : PALETTE.ELECTRIC_CYAN
+                  hud.comms.glitched
+                    ? PALETTE.HOT_MAGENTA
+                    : PALETTE.ELECTRIC_CYAN
                 }`,
-                padding: '5px 8px',
+                padding: "5px 8px",
                 color:
-                  hud.comms.mood === 'HYPE' ? PALETTE.ACID_YELLOW : PALETTE.PURE_WHITE,
-                fontFamily: 'var(--font-display)',
-                fontSize: 'clamp(8px, 1.05vw, 10px)',
+                  hud.comms.mood === "HYPE"
+                    ? PALETTE.ACID_YELLOW
+                    : PALETTE.PURE_WHITE,
+                fontFamily: "var(--font-display)",
+                fontSize: "clamp(8px, 1.05vw, 10px)",
                 lineHeight: 1.35,
                 boxShadow: `2px 2px 0 ${PALETTE.INK_BLACK}`,
               }}
             >
-              <div style={{ color: PALETTE.ELECTRIC_CYAN, fontSize: '8px', marginBottom: '2px' }}>
-                {hud.comms.speaker} {hud.silentMode ? '[SILENT]' : ''}
+              <div
+                style={{
+                  color: PALETTE.ELECTRIC_CYAN,
+                  fontSize: "8px",
+                  marginBottom: "2px",
+                }}
+              >
+                {hud.comms.speaker} {hud.silentMode ? "[SILENT]" : ""}
               </div>
               <div>{hud.comms.callout}</div>
             </div>
@@ -133,39 +150,44 @@ export function HudOverlay({
         {/* Top-Center: Bitcoin Coin + 5-Segment Stamina + Distance Gap & Score */}
         <div
           style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '5px',
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: "5px",
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {atlas && <PixelSpriteCanvas source={atlas.hudIcons.coinDigitZero} scale={1.4} />}
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            {atlas && (
+              <PixelSpriteCanvas
+                source={atlas.hudIcons.coinDigitZero}
+                scale={1.4}
+              />
+            )}
             <button
               type="button"
               disabled={hud.stamina < 5}
               onClick={() => {
                 onUserGesture();
-                onAction('OVERDRIVE');
+                onAction("OVERDRIVE");
               }}
-              aria-label={`Stamina ${hud.stamina.toFixed(1)} of 5 segments. ${hud.stamina >= 5 ? 'Tap for Overdrive Dash' : ''}`}
+              aria-label={`Stamina ${hud.stamina.toFixed(1)} of 5 segments. ${hud.stamina >= 5 ? "Tap for Overdrive Dash" : ""}`}
               style={{
-                pointerEvents: 'auto',
-                display: 'grid',
-                gridTemplateColumns: 'repeat(5, 14px)',
-                alignContent: 'center',
-                minHeight: '44px',
-                gap: '2px',
-                padding: '2px',
+                pointerEvents: "auto",
+                display: "grid",
+                gridTemplateColumns: "repeat(5, 14px)",
+                alignContent: "center",
+                minHeight: "44px",
+                gap: "2px",
+                padding: "2px",
                 backgroundColor: PALETTE.INK_BLACK,
                 border: `2px solid ${
                   hud.stamina >= 5 || hud.overdriveActive
                     ? PALETTE.ELECTRIC_CYAN
                     : PALETTE.PURE_WHITE
                 }`,
-                cursor: hud.stamina >= 5 ? 'pointer' : 'default',
+                cursor: hud.stamina >= 5 ? "pointer" : "default",
                 boxShadow:
-                  hud.stamina >= 5 ? `0 0 12px ${PALETTE.ACID_YELLOW}` : 'none',
+                  hud.stamina >= 5 ? `0 0 12px ${PALETTE.ACID_YELLOW}` : "none",
               }}
             >
               {Array.from({ length: 5 }).map((_, i) => {
@@ -174,7 +196,7 @@ export function HudOverlay({
                   <span
                     key={i}
                     style={{
-                      height: '12px',
+                      height: "12px",
                       backgroundColor:
                         fill >= 0.99
                           ? PALETTE.ACID_YELLOW
@@ -190,23 +212,29 @@ export function HudOverlay({
 
           <div
             style={{
-              backgroundColor: 'rgba(13, 10, 20, 0.85)',
+              backgroundColor: "rgba(13, 10, 20, 0.85)",
               border: `1.5px solid ${PALETTE.ELECTRIC_CYAN}`,
-              padding: '3px 8px',
-              display: 'flex',
-              gap: '10px',
-              alignItems: 'center',
-              fontFamily: 'var(--font-display)',
-              fontSize: 'clamp(8px, 1.05vw, 10px)',
+              padding: "3px 8px",
+              display: "flex",
+              gap: "10px",
+              alignItems: "center",
+              fontFamily: "var(--font-display)",
+              fontSize: "clamp(8px, 1.05vw, 10px)",
             }}
           >
             <span style={{ color: PALETTE.ACID_YELLOW }}>
               GAP {hud.distanceRemainingM.toFixed(1)}M
             </span>
-            <span style={{ color: PALETTE.ELECTRIC_CYAN }}>W{hud.wave}·T{hud.tier}</span>
-            <span style={{ color: PALETTE.PURE_WHITE }}>{hud.score.toLocaleString()}</span>
+            <span style={{ color: PALETTE.ELECTRIC_CYAN }}>
+              W{hud.wave}·T{hud.tier}
+            </span>
+            <span style={{ color: PALETTE.PURE_WHITE }}>
+              {hud.score.toLocaleString()}
+            </span>
             {hud.syncStreak > 0 && (
-              <span style={{ color: PALETTE.NEON_LIME }}>x{hud.syncStreak}</span>
+              <span style={{ color: PALETTE.NEON_LIME }}>
+                x{hud.syncStreak}
+              </span>
             )}
           </div>
         </div>
@@ -214,28 +242,28 @@ export function HudOverlay({
         {/* Top-Right: EXIT Pill + Pause + Stealth (-) */}
         <div
           style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            pointerEvents: 'auto',
-            marginLeft: 'auto',
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
+            pointerEvents: "auto",
+            marginLeft: "auto",
           }}
         >
           <button
             type="button"
             onClick={() => {
               onUserGesture();
-              onAction('PAUSE');
+              onAction("PAUSE");
             }}
             aria-label="Pause Game (P)"
             className="arcade-btn-3d"
             style={{
               backgroundColor: PALETTE.DEEP_PURPLE,
               color: PALETTE.ELECTRIC_CYAN,
-              minWidth: '44px',
-              minHeight: '44px',
-              fontSize: '10px',
-              padding: '4px 8px',
+              minWidth: "44px",
+              minHeight: "44px",
+              fontSize: "10px",
+              padding: "4px 8px",
             }}
           >
             II
@@ -244,17 +272,17 @@ export function HudOverlay({
             type="button"
             onClick={() => {
               onUserGesture();
-              onAction('BOSS_KEY');
+              onAction("BOSS_KEY");
             }}
             aria-label="Class Mode Boss Key (B)"
             className="arcade-btn-3d"
             style={{
               backgroundColor: PALETTE.DARK_PURPLE,
               color: PALETTE.ELECTRIC_CYAN,
-              minWidth: '44px',
-              minHeight: '44px',
-              fontSize: '12px',
-              padding: '4px 8px',
+              minWidth: "44px",
+              minHeight: "44px",
+              fontSize: "12px",
+              padding: "4px 8px",
             }}
           >
             -
@@ -269,11 +297,11 @@ export function HudOverlay({
             style={{
               backgroundColor: PALETTE.ACID_YELLOW,
               color: PALETTE.INK_BLACK,
-              borderRadius: '8px',
-              minWidth: '44px',
-              minHeight: '44px',
-              fontSize: '10px',
-              padding: '6px 10px',
+              borderRadius: "8px",
+              minWidth: "44px",
+              minHeight: "44px",
+              fontSize: "10px",
+              padding: "6px 10px",
             }}
           >
             EXIT
@@ -285,23 +313,24 @@ export function HudOverlay({
       {isClash && (
         <div
           style={{
-            alignSelf: 'center',
-            width: 'min(420px, 86vw)',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '6px',
+            alignSelf: "center",
+            width: "min(420px, 86vw)",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: "6px",
           }}
         >
           <div
             style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: 'clamp(10px, 1.4vw, 13px)',
+              fontFamily: "var(--font-display)",
+              fontSize: "clamp(10px, 1.4vw, 13px)",
               color: PALETTE.ACID_YELLOW,
               textShadow: `2px 2px 0 ${PALETTE.INK_BLACK}`,
             }}
           >
-            AATHIRAM CLASH! MASH TAP / SPACE / CLICK ({Math.round(hud.clashGauge)}%)
+            AATHIRAM CLASH! MASH TAP / SPACE / CLICK (
+            {Math.round(hud.clashGauge)}%)
           </div>
           <div
             role="progressbar"
@@ -309,17 +338,17 @@ export function HudOverlay({
             aria-valuemax={100}
             aria-valuenow={Math.round(hud.clashGauge)}
             style={{
-              width: '100%',
-              height: '20px',
+              width: "100%",
+              height: "20px",
               backgroundColor: PALETTE.INK_BLACK,
               border: `2px solid ${PALETTE.PURE_WHITE}`,
-              padding: '2px',
+              padding: "2px",
             }}
           >
             <div
               style={{
                 width: `${Math.max(0, Math.min(100, hud.clashGauge))}%`,
-                height: '100%',
+                height: "100%",
                 background: `linear-gradient(90deg, ${PALETTE.HERO_CRIMSON} 0%, ${PALETTE.ACID_YELLOW} 60%, ${PALETTE.ELECTRIC_CYAN} 100%)`,
               }}
             />
@@ -330,22 +359,22 @@ export function HudOverlay({
       {/* BOTTOM CONTROLS ROW: Cyan D-Pad (Left) + Red Diamond Mash Buttons (Right) */}
       <div
         style={{
-          display: 'flex',
-          alignItems: 'flex-end',
-          justifyContent: 'space-between',
-          gap: '12px',
+          display: "flex",
+          alignItems: "flex-end",
+          justifyContent: "space-between",
+          gap: "12px",
         }}
       >
         {/* Interactive Cyan 4-Way D-Pad */}
         {atlas && (
           <div
             style={{
-              pointerEvents: 'auto',
-              display: 'grid',
-              gridTemplateColumns: '44px 44px 44px',
-              gridTemplateRows: '44px 44px 44px',
-              alignItems: 'center',
-              justifyItems: 'center',
+              pointerEvents: "auto",
+              display: "grid",
+              gridTemplateColumns: "44px 44px 44px",
+              gridTemplateRows: "44px 44px 44px",
+              alignItems: "center",
+              justifyItems: "center",
             }}
           >
             <span />
@@ -355,23 +384,23 @@ export function HudOverlay({
               onPointerDown={(e) => {
                 e.stopPropagation();
                 onUserGesture();
-                onAction('JUMP');
+                onAction("JUMP");
               }}
               style={{
-                background: 'transparent',
-                border: 'none',
-                cursor: 'pointer',
+                background: "transparent",
+                border: "none",
+                cursor: "pointer",
                 padding: 0,
-                width: '44px',
-                height: '44px',
-                display: 'grid',
-                placeItems: 'center',
-                touchAction: 'none',
+                width: "44px",
+                height: "44px",
+                display: "grid",
+                placeItems: "center",
+                touchAction: "none",
               }}
             >
               <PixelSpriteCanvas
                 source={
-                  hud.dpadFlash === 'UP'
+                  hud.dpadFlash === "UP"
                     ? atlas.hudIcons.dpadArrows.UP.active
                     : atlas.hudIcons.dpadArrows.UP.normal
                 }
@@ -385,23 +414,23 @@ export function HudOverlay({
               onPointerDown={(e) => {
                 e.stopPropagation();
                 onUserGesture();
-                onAction('LEFT');
+                onAction("LEFT");
               }}
               style={{
-                background: 'transparent',
-                border: 'none',
-                cursor: 'pointer',
+                background: "transparent",
+                border: "none",
+                cursor: "pointer",
                 padding: 0,
-                width: '44px',
-                height: '44px',
-                display: 'grid',
-                placeItems: 'center',
-                touchAction: 'none',
+                width: "44px",
+                height: "44px",
+                display: "grid",
+                placeItems: "center",
+                touchAction: "none",
               }}
             >
               <PixelSpriteCanvas
                 source={
-                  hud.dpadFlash === 'LEFT'
+                  hud.dpadFlash === "LEFT"
                     ? atlas.hudIcons.dpadArrows.LEFT.active
                     : atlas.hudIcons.dpadArrows.LEFT.normal
                 }
@@ -415,23 +444,23 @@ export function HudOverlay({
               onPointerDown={(e) => {
                 e.stopPropagation();
                 onUserGesture();
-                onAction('RIGHT');
+                onAction("RIGHT");
               }}
               style={{
-                background: 'transparent',
-                border: 'none',
-                cursor: 'pointer',
+                background: "transparent",
+                border: "none",
+                cursor: "pointer",
                 padding: 0,
-                width: '44px',
-                height: '44px',
-                display: 'grid',
-                placeItems: 'center',
-                touchAction: 'none',
+                width: "44px",
+                height: "44px",
+                display: "grid",
+                placeItems: "center",
+                touchAction: "none",
               }}
             >
               <PixelSpriteCanvas
                 source={
-                  hud.dpadFlash === 'RIGHT'
+                  hud.dpadFlash === "RIGHT"
                     ? atlas.hudIcons.dpadArrows.RIGHT.active
                     : atlas.hudIcons.dpadArrows.RIGHT.normal
                 }
@@ -445,23 +474,23 @@ export function HudOverlay({
               onPointerDown={(e) => {
                 e.stopPropagation();
                 onUserGesture();
-                onAction('SLIDE');
+                onAction("SLIDE");
               }}
               style={{
-                background: 'transparent',
-                border: 'none',
-                cursor: 'pointer',
+                background: "transparent",
+                border: "none",
+                cursor: "pointer",
                 padding: 0,
-                width: '44px',
-                height: '44px',
-                display: 'grid',
-                placeItems: 'center',
-                touchAction: 'none',
+                width: "44px",
+                height: "44px",
+                display: "grid",
+                placeItems: "center",
+                touchAction: "none",
               }}
             >
               <PixelSpriteCanvas
                 source={
-                  hud.dpadFlash === 'DOWN'
+                  hud.dpadFlash === "DOWN"
                     ? atlas.hudIcons.dpadArrows.DOWN.active
                     : atlas.hudIcons.dpadArrows.DOWN.normal
                 }
@@ -477,28 +506,33 @@ export function HudOverlay({
           <button
             type="button"
             data-clash-tap="true"
-            aria-label={isClash ? 'Rapid Clash Strike Tap' : 'Overdrive or Clash Action'}
+            aria-label={
+              isClash ? "Rapid Clash Strike Tap" : "Overdrive or Clash Action"
+            }
             onPointerDown={(e) => {
               e.stopPropagation();
               onUserGesture();
               if (isClash) {
-                onAction('CLASH_TAP');
+                onAction("CLASH_TAP");
               } else if (hud.stamina >= 5) {
-                onAction('OVERDRIVE');
+                onAction("OVERDRIVE");
               }
             }}
             style={{
-              pointerEvents: 'auto',
-              background: 'transparent',
-              border: 'none',
-              cursor: 'pointer',
-              padding: '6px',
-              minWidth: '56px',
-              minHeight: '56px',
-              transform: isClash ? 'scale(1.12)' : 'none',
+              pointerEvents: "auto",
+              background: "transparent",
+              border: "none",
+              cursor: "pointer",
+              padding: "6px",
+              minWidth: "56px",
+              minHeight: "56px",
+              transform: isClash ? "scale(1.12)" : "none",
             }}
           >
-            <PixelSpriteCanvas source={atlas.hudIcons.redDiamondPair} scale={2.1} />
+            <PixelSpriteCanvas
+              source={atlas.hudIcons.redDiamondPair}
+              scale={2.1}
+            />
           </button>
         )}
       </div>

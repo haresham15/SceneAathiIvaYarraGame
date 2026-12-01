@@ -1,15 +1,15 @@
-import type { AathiramState, AathiramSubPhase } from '../types/game';
+import type { AathiramState, AathiramSubPhase } from "../types/game";
 
 export const TOTAL_AATHIRAM_MS = 3450;
 export const BEAT_DROP_MS = 3350;
 export const AATHIRAM_SUBTITLE_WORDS = [
-  'AVAN',
-  'INGA',
-  'THAN',
-  'IRUKAN...',
-  'I',
-  'FEEL',
-  'IT.',
+  "AVAN",
+  "INGA",
+  "THAN",
+  "IRUKAN...",
+  "I",
+  "FEEL",
+  "IT.",
 ] as const;
 
 const VAULT_START_MS = 500;
@@ -34,10 +34,10 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 function resolveSubPhase(elapsedMs: number): AathiramSubPhase {
-  if (elapsedMs < VAULT_START_MS) return 'TRAFFIC_LOCK';
-  if (elapsedMs < I_FEEL_IT_START_MS) return 'CAR_ROOF_VAULT';
-  if (elapsedMs < BEAT_DROP_MS) return 'I_FEEL_IT';
-  return 'I_SEE_YOU_DROP';
+  if (elapsedMs < VAULT_START_MS) return "TRAFFIC_LOCK";
+  if (elapsedMs < I_FEEL_IT_START_MS) return "CAR_ROOF_VAULT";
+  if (elapsedMs < BEAT_DROP_MS) return "I_FEEL_IT";
+  return "I_SEE_YOU_DROP";
 }
 
 function computeWordsVisible(elapsedMs: number): number {
@@ -46,7 +46,9 @@ function computeWordsVisible(elapsedMs: number): number {
   if (elapsedMs >= SUBTITLE_END_MS) return maxWords;
   const spanMs = SUBTITLE_END_MS - I_FEEL_IT_START_MS;
   const steps = maxWords - 1;
-  const progressed = Math.floor(((elapsedMs - I_FEEL_IT_START_MS) * steps) / spanMs);
+  const progressed = Math.floor(
+    ((elapsedMs - I_FEEL_IT_START_MS) * steps) / spanMs,
+  );
   return clamp(1 + progressed, 1, maxWords);
 }
 
@@ -54,8 +56,8 @@ function createInitialState(): AathiramState {
   return {
     elapsedMs: 0,
     totalDurationMs: TOTAL_AATHIRAM_MS,
-    subPhase: 'TRAFFIC_LOCK',
-    subtitleText: '',
+    subPhase: "TRAFFIC_LOCK",
+    subtitleText: "",
     wordsVisible: 0,
     beatRingProgress: 0,
     negativeFlashMs: 0,
@@ -82,19 +84,25 @@ export class AathiramSequencer {
 
   step(dtMs: number): AathiramTickResult {
     const safeDt = Number.isFinite(dtMs) && dtMs > 0 ? dtMs : 0;
-    const elapsedMs = clamp(this.state.elapsedMs + safeDt, 0, TOTAL_AATHIRAM_MS);
+    const elapsedMs = clamp(
+      this.state.elapsedMs + safeDt,
+      0,
+      TOTAL_AATHIRAM_MS,
+    );
 
     const enteredVault = !this.vaultEntered && elapsedMs >= VAULT_START_MS;
     if (enteredVault) {
       this.vaultEntered = true;
     }
 
-    const enteredIFeelIt = !this.iFeelItEntered && elapsedMs >= I_FEEL_IT_START_MS;
+    const enteredIFeelIt =
+      !this.iFeelItEntered && elapsedMs >= I_FEEL_IT_START_MS;
     if (enteredIFeelIt) {
       this.iFeelItEntered = true;
     }
 
-    const triggeredBeatDrop = !this.beatDropTriggered && elapsedMs >= BEAT_DROP_MS;
+    const triggeredBeatDrop =
+      !this.beatDropTriggered && elapsedMs >= BEAT_DROP_MS;
     if (triggeredBeatDrop) {
       this.beatDropTriggered = true;
     }
@@ -102,7 +110,9 @@ export class AathiramSequencer {
     const subPhase = resolveSubPhase(elapsedMs);
     const wordsVisible = computeWordsVisible(elapsedMs);
     const subtitleText =
-      wordsVisible > 0 ? AATHIRAM_SUBTITLE_WORDS.slice(0, wordsVisible).join(' ') : '';
+      wordsVisible > 0
+        ? AATHIRAM_SUBTITLE_WORDS.slice(0, wordsVisible).join(" ")
+        : "";
 
     const beatRingProgress = clamp(
       (elapsedMs - I_FEEL_IT_START_MS) / (BEAT_DROP_MS - I_FEEL_IT_START_MS),

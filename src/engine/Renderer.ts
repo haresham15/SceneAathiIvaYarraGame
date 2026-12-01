@@ -1,10 +1,10 @@
-import type { GameAssetAtlas } from '../art/AtlasBaker';
-import { PALETTE } from '../art/Palette';
+import type { GameAssetAtlas } from "../art/AtlasBaker";
+import { PALETTE } from "../art/Palette";
 import {
   STOREFRONT_HEIGHT,
   STOREFRONT_WIDTH,
   drawStorefrontMirrored,
-} from '../art/StorefrontPainter';
+} from "../art/StorefrontPainter";
 import type {
   AathiramState,
   ClashState,
@@ -17,12 +17,12 @@ import type {
   RunModifier,
   ShopfrontKind,
   ShopfrontSlot,
-} from '../types/game';
+} from "../types/game";
 import {
   computeEaswaranZ,
   projectPoint,
   type ProjectedPoint,
-} from './PerspectiveMath';
+} from "./PerspectiveMath";
 
 export interface RenderableWorld {
   phase: GamePhase;
@@ -63,7 +63,7 @@ interface ParticleSlot {
 
 interface DepthDrawItem {
   z: number;
-  kind: 'SHOP_L' | 'SHOP_R' | 'OBS' | 'COIN' | 'EASWARAN' | 'PLAYER';
+  kind: "SHOP_L" | "SHOP_R" | "OBS" | "COIN" | "EASWARAN" | "PLAYER";
   index: number;
 }
 
@@ -72,13 +72,13 @@ const MAX_DEPTH_ITEMS = 128;
 const MAX_BEAMS = 24;
 
 const ARENA_FACADE_ORDER: readonly ShopfrontKind[] = [
-  'SHUTTERED_TERRACOTTA',
-  'TEXTILE_SHOP',
-  'ELECTRONICS_REPAIR',
-  'SWEET_SHOP',
-  'TEA_STALL',
-  'PROVISION_STORE',
-  'HARDWARE_STORE',
+  "SHUTTERED_TERRACOTTA",
+  "TEXTILE_SHOP",
+  "ELECTRONICS_REPAIR",
+  "SWEET_SHOP",
+  "TEA_STALL",
+  "PROVISION_STORE",
+  "HARDWARE_STORE",
 ];
 
 export class GameRenderer {
@@ -88,8 +88,16 @@ export class GameRenderer {
   private readonly depthQueue: DepthDrawItem[];
   private depthCount = 0;
 
-  private readonly scratchProj: ProjectedPoint = { screenX: 0, screenY: 0, scale: 1 };
-  private readonly scratchProjB: ProjectedPoint = { screenX: 0, screenY: 0, scale: 1 };
+  private readonly scratchProj: ProjectedPoint = {
+    screenX: 0,
+    screenY: 0,
+    scale: 1,
+  };
+  private readonly scratchProjB: ProjectedPoint = {
+    screenX: 0,
+    screenY: 0,
+    scale: 1,
+  };
   private readonly beamAngles: Float32Array;
   private readonly glitchBandOffsets: Int8Array;
 
@@ -108,7 +116,7 @@ export class GameRenderer {
 
     this.depthQueue = Array.from({ length: MAX_DEPTH_ITEMS }, () => ({
       z: 0,
-      kind: 'OBS',
+      kind: "OBS",
       index: 0,
     }));
 
@@ -175,18 +183,22 @@ export class GameRenderer {
     if (!world.reducedMotion && world.shakeTrauma > 0.001) {
       const shake = world.shakeTrauma * world.shakeTrauma;
       const t = world.shakeTimeSec * 30;
-      const ox = Math.round(6 * shake * (0.6 * Math.sin(t * 1.7) + 0.4 * Math.sin(t * 2.3)));
-      const oy = Math.round(4 * shake * (0.6 * Math.sin(t * 1.3) + 0.4 * Math.sin(t * 2.9)));
+      const ox = Math.round(
+        6 * shake * (0.6 * Math.sin(t * 1.7) + 0.4 * Math.sin(t * 2.3)),
+      );
+      const oy = Math.round(
+        4 * shake * (0.6 * Math.sin(t * 1.3) + 0.4 * Math.sin(t * 2.9)),
+      );
       ctx.translate(ox, oy);
     }
 
-    if (world.phase === 'AATHIRAM_CLIMAX' && world.aathiram) {
+    if (world.phase === "AATHIRAM_CLIMAX" && world.aathiram) {
       this.renderAathiramClimax(ctx, atlas, world, w, h);
     } else if (
-      world.phase === 'CLASH_2D' ||
-      world.phase === 'WAVE_CHECKPOINT' ||
-      world.phase === 'MISSION_COMPLETED' ||
-      (world.phase === 'PAUSED' && world.clash !== null)
+      world.phase === "CLASH_2D" ||
+      world.phase === "WAVE_CHECKPOINT" ||
+      world.phase === "MISSION_COMPLETED" ||
+      (world.phase === "PAUSED" && world.clash !== null)
     ) {
       this.renderClash2DArena(ctx, atlas, world, w, h);
     } else {
@@ -227,12 +239,15 @@ export class GameRenderer {
   ): void {
     const w = cfg.width;
     const h = cfg.height;
-    const isNightNeon = world.modifier === 'NIGHT_NEON';
+    const isNightNeon = world.modifier === "NIGHT_NEON";
 
     // 1. Synthwave Sky
     const skyGrad = ctx.createLinearGradient(0, 0, 0, cfg.horizonY);
-    skyGrad.addColorStop(0, isNightNeon ? '#1A0430' : PALETTE.DARK_PURPLE);
-    skyGrad.addColorStop(0.55, isNightNeon ? PALETTE.DEEP_PURPLE : PALETTE.SYNTH_PURPLE);
+    skyGrad.addColorStop(0, isNightNeon ? "#1A0430" : PALETTE.DARK_PURPLE);
+    skyGrad.addColorStop(
+      0.55,
+      isNightNeon ? PALETTE.DEEP_PURPLE : PALETTE.SYNTH_PURPLE,
+    );
     skyGrad.addColorStop(1, PALETTE.HOT_MAGENTA);
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, w, cfg.horizonY + 2);
@@ -256,9 +271,9 @@ export class GameRenderer {
       cfg.horizonY - 8,
       haloRadius,
     );
-    haloGrad.addColorStop(0, 'rgba(255, 46, 126, 0.85)');
-    haloGrad.addColorStop(0.55, 'rgba(255, 0, 170, 0.35)');
-    haloGrad.addColorStop(1, 'rgba(42, 8, 69, 0)');
+    haloGrad.addColorStop(0, "rgba(255, 46, 126, 0.85)");
+    haloGrad.addColorStop(0.55, "rgba(255, 0, 170, 0.35)");
+    haloGrad.addColorStop(1, "rgba(42, 8, 69, 0)");
     ctx.fillStyle = haloGrad;
     ctx.fillRect(cfg.vpX - haloRadius, 0, haloRadius * 2, cfg.horizonY + 8);
 
@@ -276,20 +291,44 @@ export class GameRenderer {
     ctx.fillStyle = PALETTE.ASPHALT_DARK;
     ctx.fillRect(0, cfg.horizonY, w, h - cfg.horizonY);
 
-    const farLeft = projectPoint(-cfg.roadHalfWidth, 0, 120, cfg, this.scratchProj);
+    const farLeft = projectPoint(
+      -cfg.roadHalfWidth,
+      0,
+      120,
+      cfg,
+      this.scratchProj,
+    );
     const farLx = farLeft.screenX;
     const farLy = farLeft.screenY;
-    const farRight = projectPoint(cfg.roadHalfWidth, 0, 120, cfg, this.scratchProjB);
+    const farRight = projectPoint(
+      cfg.roadHalfWidth,
+      0,
+      120,
+      cfg,
+      this.scratchProjB,
+    );
     const farRx = farRight.screenX;
 
-    const nearLeft = projectPoint(-cfg.roadHalfWidth, 0, 0.2, cfg, this.scratchProj);
+    const nearLeft = projectPoint(
+      -cfg.roadHalfWidth,
+      0,
+      0.2,
+      cfg,
+      this.scratchProj,
+    );
     const nearLx = nearLeft.screenX;
     const nearLy = nearLeft.screenY;
-    const nearRight = projectPoint(cfg.roadHalfWidth, 0, 0.2, cfg, this.scratchProjB);
+    const nearRight = projectPoint(
+      cfg.roadHalfWidth,
+      0,
+      0.2,
+      cfg,
+      this.scratchProjB,
+    );
     const nearRx = nearRight.screenX;
 
     // Road trapezoid
-    ctx.fillStyle = '#24103F';
+    ctx.fillStyle = "#24103F";
     ctx.beginPath();
     ctx.moveTo(farLx, farLy);
     ctx.lineTo(farRx, farLy);
@@ -338,7 +377,8 @@ export class GameRenderer {
     }
 
     // 4. Maya Holographic Cyan Lane Pings (z = 2..55m, pulsing at 8 Hz)
-    const pingPulse = 0.55 + 0.45 * Math.sin(world.animTimeMs * 0.001 * Math.PI * 16);
+    const pingPulse =
+      0.55 + 0.45 * Math.sin(world.animTimeMs * 0.001 * Math.PI * 16);
     for (let i = 0; i < world.activePings.length; i++) {
       const ping = world.activePings[i];
       if (ping.resolved || ping.z < 1.2 || ping.z > 65) continue;
@@ -347,7 +387,9 @@ export class GameRenderer {
         ping.glitched && Math.floor(world.animTimeMs / 75) % 3 === 0 ? 5 : 0;
       ctx.save();
       ctx.globalAlpha = pingPulse;
-      ctx.strokeStyle = ping.glitched ? PALETTE.HOT_MAGENTA : PALETTE.ELECTRIC_CYAN;
+      ctx.strokeStyle = ping.glitched
+        ? PALETTE.HOT_MAGENTA
+        : PALETTE.ELECTRIC_CYAN;
       ctx.lineWidth = 2;
       for (let c = 0; c < 3; c++) {
         const cz = ping.z + c * 3.0;
@@ -368,7 +410,7 @@ export class GameRenderer {
     this.depthCount = 0;
     const pushItem = (
       z: number,
-      kind: DepthDrawItem['kind'],
+      kind: DepthDrawItem["kind"],
       index: number,
     ): void => {
       if (this.depthCount >= MAX_DEPTH_ITEMS) return;
@@ -381,26 +423,26 @@ export class GameRenderer {
     for (let i = 0; i < world.shopfronts.length; i++) {
       const s = world.shopfronts[i];
       if (s.z >= 0.4 && s.z <= 120) {
-        pushItem(s.z, 'SHOP_L', i);
-        pushItem(s.z, 'SHOP_R', i);
+        pushItem(s.z, "SHOP_L", i);
+        pushItem(s.z, "SHOP_R", i);
       }
     }
     for (let i = 0; i < world.obstacles.length; i++) {
       const o = world.obstacles[i];
       if (!o.smashed && o.z >= 0.4 && o.z <= 115) {
-        pushItem(o.z, 'OBS', i);
+        pushItem(o.z, "OBS", i);
       }
     }
     for (let i = 0; i < world.coins.length; i++) {
       const c = world.coins[i];
       if (!c.collected && c.z >= 0.4 && c.z <= 110) {
-        pushItem(c.z, 'COIN', i);
+        pushItem(c.z, "COIN", i);
       }
     }
 
     const easwaranZ = computeEaswaranZ(world.distanceRemainingM);
-    pushItem(easwaranZ, 'EASWARAN', 0);
-    pushItem(2.0, 'PLAYER', 0);
+    pushItem(easwaranZ, "EASWARAN", 0);
+    pushItem(2.0, "PLAYER", 0);
 
     // Insertion sort descending by Z (zero GC allocations)
     for (let i = 1; i < this.depthCount; i++) {
@@ -423,11 +465,20 @@ export class GameRenderer {
     for (let i = 0; i < this.depthCount; i++) {
       const item = this.depthQueue[i];
       switch (item.kind) {
-        case 'SHOP_L': {
+        case "SHOP_L": {
           const slot = world.shopfronts[item.index];
-          const p = projectPoint(-cfg.wallOffsetX, 0, slot.z, cfg, this.scratchProj);
+          const p = projectPoint(
+            -cfg.wallOffsetX,
+            0,
+            slot.z,
+            cfg,
+            this.scratchProj,
+          );
           const sw = Math.max(8, Math.round((STOREFRONT_WIDTH * p.scale) / 56));
-          const sh = Math.max(8, Math.round((STOREFRONT_HEIGHT * p.scale) / 56));
+          const sh = Math.max(
+            8,
+            Math.round((STOREFRONT_HEIGHT * p.scale) / 56),
+          );
           const tile = atlas.storefronts[slot.leftKind];
           ctx.drawImage(
             tile,
@@ -438,11 +489,20 @@ export class GameRenderer {
           );
           break;
         }
-        case 'SHOP_R': {
+        case "SHOP_R": {
           const slot = world.shopfronts[item.index];
-          const p = projectPoint(cfg.wallOffsetX, 0, slot.z, cfg, this.scratchProj);
+          const p = projectPoint(
+            cfg.wallOffsetX,
+            0,
+            slot.z,
+            cfg,
+            this.scratchProj,
+          );
           const sw = Math.max(8, Math.round((STOREFRONT_WIDTH * p.scale) / 56));
-          const sh = Math.max(8, Math.round((STOREFRONT_HEIGHT * p.scale) / 56));
+          const sh = Math.max(
+            8,
+            Math.round((STOREFRONT_HEIGHT * p.scale) / 56),
+          );
           const tile = atlas.storefronts[slot.rightKind];
           // Horizontally mirror HARDWARE_STORE on right wall -> authentic EROTS ERAWDRAH
           drawStorefrontMirrored(
@@ -452,14 +512,20 @@ export class GameRenderer {
             Math.round(p.screenY - sh),
             sw,
             sh,
-            slot.rightKind === 'HARDWARE_STORE',
+            slot.rightKind === "HARDWARE_STORE",
           );
           break;
         }
-        case 'COIN': {
+        case "COIN": {
           const coin = world.coins[item.index];
           const coinX = cfg.lanes[coin.lane + 1];
-          const p = projectPoint(coinX, coin.worldY, coin.z, cfg, this.scratchProj);
+          const p = projectPoint(
+            coinX,
+            coin.worldY,
+            coin.z,
+            cfg,
+            this.scratchProj,
+          );
           const frameIdx = Math.floor((world.animTimeMs / 95 + item.index) % 6);
           const sprite = atlas.collectibles.bitcoinFrames[frameIdx];
           const dw = Math.max(4, Math.round((sprite.width * p.scale) / 68));
@@ -473,17 +539,19 @@ export class GameRenderer {
           );
           break;
         }
-        case 'OBS': {
+        case "OBS": {
           const obs = world.obstacles[item.index];
           this.drawObstacle(ctx, atlas, obs, cfg, world.animTimeMs);
           break;
         }
-        case 'EASWARAN': {
-          const weaveX = Math.sin(world.animTimeMs * 0.0028) * (cfg.lanes[2] * 0.65);
+        case "EASWARAN": {
+          const weaveX =
+            Math.sin(world.animTimeMs * 0.0028) * (cfg.lanes[2] * 0.65);
           const p = projectPoint(weaveX, 0, easwaranZ, cfg, this.scratchProj);
           const frameIdx = Math.floor((world.animTimeMs / 90) % 6);
           const sprite =
-            world.distanceRemainingM < 45 && Math.floor(world.animTimeMs / 260) % 4 === 0
+            world.distanceRemainingM < 45 &&
+            Math.floor(world.animTimeMs / 260) % 4 === 0
               ? atlas.easwaran.tauntToss[Math.floor(world.animTimeMs / 130) % 2]
               : atlas.easwaran.rearRun[frameIdx];
           const dw = Math.max(8, Math.round((sprite.width * p.scale) / 40));
@@ -497,7 +565,7 @@ export class GameRenderer {
           );
           break;
         }
-        case 'PLAYER': {
+        case "PLAYER": {
           this.drawPlayer3D(ctx, atlas, world.player, cfg, world.animTimeMs);
           break;
         }
@@ -515,7 +583,8 @@ export class GameRenderer {
         const angle = this.beamAngles[i] + ((world.animTimeMs * 0.0005) % 0.25);
         const cos = Math.cos(angle);
         const sin = Math.sin(angle);
-        const innerR = 38 + ((i * 17 + Math.floor(world.animTimeMs * 0.18)) % 95);
+        const innerR =
+          38 + ((i * 17 + Math.floor(world.animTimeMs * 0.18)) % 95);
         const outerR = Math.max(w, h) * 0.85;
         ctx.globalAlpha = i % 3 === 0 ? 0.68 : 0.34;
         ctx.beginPath();
@@ -541,7 +610,7 @@ export class GameRenderer {
     animTimeMs: number,
   ): void {
     const bobY =
-      obs.height === 'HIGH'
+      obs.height === "HIGH"
         ? 1.35 + Math.sin(animTimeMs * 0.008 + obs.bobPhase) * 0.14
         : 0;
     const p = projectPoint(obs.worldX, bobY, obs.z, cfg, this.scratchProj);
@@ -549,26 +618,29 @@ export class GameRenderer {
     let sprite: HTMLCanvasElement;
     let denom = 42;
     switch (obs.kind) {
-      case 'ANGRY_EMOJI_PAIR': {
+      case "ANGRY_EMOJI_PAIR": {
         const f = Math.floor((animTimeMs / 110 + obs.id) % 4);
         sprite = atlas.collectibles.angryEmojiBob[f];
         denom = 38;
         break;
       }
-      case 'PARKED_AUTO':
-      case 'MOVING_AUTO':
+      case "PARKED_AUTO":
+      case "MOVING_AUTO":
         sprite = atlas.collectibles.autoRickshaw;
         denom = 38;
         break;
-      case 'SPICE_SACKS':
+      case "SPICE_SACKS":
         sprite = atlas.collectibles.spiceSacks;
         denom = 42;
         break;
-      case 'PEDESTRIAN':
-        sprite = atlas.collectibles.pedestrianFrames[Math.floor((animTimeMs / 180) % 2)];
+      case "PEDESTRIAN":
+        sprite =
+          atlas.collectibles.pedestrianFrames[
+            Math.floor((animTimeMs / 180) % 2)
+          ];
         denom = 40;
         break;
-      case 'CAMEO_BLOCKER':
+      case "CAMEO_BLOCKER":
         sprite = atlas.comics.loungingMayaCameo;
         denom = 115;
         break;
@@ -578,8 +650,14 @@ export class GameRenderer {
     const dh = Math.max(6, Math.round((sprite.height * p.scale) / denom));
 
     // Ground shadow
-    if (obs.height === 'HIGH') {
-      const groundP = projectPoint(obs.worldX, 0, obs.z, cfg, this.scratchProjB);
+    if (obs.height === "HIGH") {
+      const groundP = projectPoint(
+        obs.worldX,
+        0,
+        obs.z,
+        cfg,
+        this.scratchProjB,
+      );
       ctx.save();
       ctx.globalAlpha = 0.45;
       ctx.fillStyle = PALETTE.INK_BLACK;
@@ -629,8 +707,20 @@ export class GameRenderer {
       sprite = spriteSet.rearRunRim[frame];
     }
 
-    const groundP = projectPoint(player.laneVisualX, 0, 2.0, cfg, this.scratchProjB);
-    const bodyP = projectPoint(player.laneVisualX, player.y, 2.0, cfg, this.scratchProj);
+    const groundP = projectPoint(
+      player.laneVisualX,
+      0,
+      2.0,
+      cfg,
+      this.scratchProjB,
+    );
+    const bodyP = projectPoint(
+      player.laneVisualX,
+      player.y,
+      2.0,
+      cfg,
+      this.scratchProj,
+    );
 
     const dw = Math.round((sprite.width * bodyP.scale) / 38);
     const dh = Math.round((sprite.height * bodyP.scale) / 38);
@@ -683,17 +773,22 @@ export class GameRenderer {
     h: number,
   ): void {
     const seq = world.aathiram!;
-    if (seq.subPhase === 'TRAFFIC_LOCK') {
+    if (seq.subPhase === "TRAFFIC_LOCK") {
       // 3-lane blockade of vintage cars + cyan lock-on reticle
       ctx.fillStyle = PALETTE.DARK_PURPLE;
       ctx.fillRect(0, 0, w, h);
       const carW = Math.round(w * 0.24);
       const carH = Math.round(h * 0.24);
       const yBase = Math.round(h * 0.54);
-      const xs = [Math.round(w * 0.16), Math.round(w * 0.5), Math.round(w * 0.84)];
+      const xs = [
+        Math.round(w * 0.16),
+        Math.round(w * 0.5),
+        Math.round(w * 0.84),
+      ];
       for (let i = 0; i < 3; i++) {
         const cx = xs[i] - Math.floor(carW / 2);
-        ctx.fillStyle = i === 1 ? PALETTE.BAZAAR_TEAL : PALETTE.BAZAAR_TERRACOTTA;
+        ctx.fillStyle =
+          i === 1 ? PALETTE.BAZAAR_TEAL : PALETTE.BAZAAR_TERRACOTTA;
         ctx.fillRect(cx, yBase, carW, carH);
         ctx.strokeStyle = PALETTE.INK_BLACK;
         ctx.lineWidth = 2;
@@ -707,18 +802,23 @@ export class GameRenderer {
       ctx.strokeStyle = PALETTE.ELECTRIC_CYAN;
       ctx.lineWidth = 2;
       ctx.strokeRect(xs[1] - r, yBase + Math.floor(carH / 2) - r, r * 2, r * 2);
-    } else if (seq.subPhase === 'CAR_ROOF_VAULT') {
+    } else if (seq.subPhase === "CAR_ROOF_VAULT") {
       // Hero vaults onto center car roof as camera whips upward
       const t = (seq.elapsedMs - 500) / 1300;
       ctx.fillStyle = PALETTE.SYNTH_PURPLE;
       ctx.fillRect(0, 0, w, h);
       const carY = Math.round(h * (0.58 + t * 0.1));
       ctx.fillStyle = PALETTE.BAZAAR_TEAL;
-      ctx.fillRect(Math.round(w * 0.25), carY, Math.round(w * 0.5), Math.round(h * 0.28));
+      ctx.fillRect(
+        Math.round(w * 0.25),
+        carY,
+        Math.round(w * 0.5),
+        Math.round(h * 0.28),
+      );
       const hero = atlas.sprites[world.player.character].vaultPose;
       const arcY = Math.round(carY - 64 - Math.sin(t * Math.PI) * 55);
       ctx.drawImage(hero, Math.round(w * 0.5 - 24), arcY, 48, 72);
-    } else if (seq.subPhase === 'I_FEEL_IT') {
+    } else if (seq.subPhase === "I_FEEL_IT") {
       ctx.drawImage(atlas.comics.carRoofInba, 0, 0, w, h);
       // Dark purple halftone vignette tightening
       ctx.save();
@@ -740,13 +840,13 @@ export class GameRenderer {
       // Word-by-word yellow/white arcade subtitles across lower third
       if (seq.subtitleText) {
         ctx.save();
-        ctx.fillStyle = 'rgba(13, 10, 20, 0.85)';
+        ctx.fillStyle = "rgba(13, 10, 20, 0.85)";
         ctx.fillRect(18, h - 54, w - 36, 36);
         ctx.strokeStyle = PALETTE.ELECTRIC_CYAN;
         ctx.lineWidth = 2;
         ctx.strokeRect(18, h - 54, w - 36, 36);
         ctx.font = 'bold 13px "Press Start 2P", monospace';
-        ctx.textAlign = 'center';
+        ctx.textAlign = "center";
         ctx.fillStyle = PALETTE.ACID_YELLOW;
         ctx.fillText(seq.subtitleText, Math.round(w / 2), h - 30);
         ctx.restore();
@@ -765,7 +865,7 @@ export class GameRenderer {
     h: number,
   ): void {
     const clash = world.clash;
-    const isVictoryFreeze = world.phase === 'MISSION_COMPLETED';
+    const isVictoryFreeze = world.phase === "MISSION_COMPLETED";
 
     ctx.save();
 
@@ -786,7 +886,8 @@ export class GameRenderer {
     const tileW = Math.round(w * 0.34);
     const tileH = Math.round(h * 0.72);
     const groundY = Math.round(h * 0.84);
-    const scrollX = (world.animTimeMs * 0.04) % (tileW * ARENA_FACADE_ORDER.length);
+    const scrollX =
+      (world.animTimeMs * 0.04) % (tileW * ARENA_FACADE_ORDER.length);
 
     for (let i = 0; i < ARENA_FACADE_ORDER.length + 3; i++) {
       const kind = ARENA_FACADE_ORDER[i % ARENA_FACADE_ORDER.length];
@@ -806,9 +907,13 @@ export class GameRenderer {
     ctx.font = 'bold 20px "Press Start 2P", monospace';
     const lyricShift = Math.round((world.animTimeMs * 0.09) % (w + 180));
     ctx.fillStyle = PALETTE.ELECTRIC_CYAN;
-    ctx.fillText('AHAHAH', w - lyricShift, Math.round(h * 0.42));
+    ctx.fillText("AHAHAH", w - lyricShift, Math.round(h * 0.42));
     ctx.fillStyle = PALETTE.ACID_YELLOW;
-    ctx.fillText('AATHI IVA', Math.round((lyricShift * 0.85) % (w + 160)) - 120, Math.round(h * 0.68));
+    ctx.fillText(
+      "AATHI IVA",
+      Math.round((lyricShift * 0.85) % (w + 160)) - 120,
+      Math.round(h * 0.68),
+    );
     ctx.restore();
 
     // 4. Horizontal Pink/White Speed-Blur Streaks (Ref 05)
@@ -816,7 +921,9 @@ export class GameRenderer {
       ctx.save();
       for (let i = 0; i < 8; i++) {
         const sy = Math.round(((i * 31 + 45) % (h - 50)) + 20);
-        const sx = Math.round(((world.animTimeMs * (0.4 + i * 0.05) + i * 73) % (w + 120)) - 120);
+        const sx = Math.round(
+          ((world.animTimeMs * (0.4 + i * 0.05) + i * 73) % (w + 120)) - 120,
+        );
         ctx.globalAlpha = 0.25;
         ctx.fillStyle = i % 2 === 0 ? PALETTE.ARCADE_PINK : PALETTE.PURE_WHITE;
         ctx.fillRect(sx, sy, 84, 2);
@@ -882,7 +989,9 @@ export class GameRenderer {
     ctx.save();
     ctx.globalAlpha = 0.55;
     for (let i = 0; i < bars; i++) {
-      const amp = 6 + Math.round(Math.abs(Math.sin(beatPhase * Math.PI * 2 + i * 0.55)) * 18);
+      const amp =
+        6 +
+        Math.round(Math.abs(Math.sin(beatPhase * Math.PI * 2 + i * 0.55)) * 18);
       ctx.fillStyle = i % 2 === 0 ? PALETTE.ELECTRIC_CYAN : PALETTE.HOT_MAGENTA;
       ctx.fillRect(10 + i * (bw * 2), h - amp - 4, bw, amp);
     }
@@ -902,7 +1011,8 @@ export class GameRenderer {
     for (let i = 0; i < bandCount; i++) {
       const shift = this.glitchBandOffsets[(i + phase) % bandCount];
       ctx.globalAlpha = 0.24;
-      ctx.fillStyle = i % 2 === 0 ? PALETTE.ELECTRIC_CYAN : PALETTE.HERO_CRIMSON;
+      ctx.fillStyle =
+        i % 2 === 0 ? PALETTE.ELECTRIC_CYAN : PALETTE.HERO_CRIMSON;
       ctx.fillRect(shift, i * bandH, w, 4);
     }
     ctx.restore();

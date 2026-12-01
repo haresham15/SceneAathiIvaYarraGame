@@ -1,8 +1,8 @@
-import type { GamePhase, InputAction } from '../types/game';
+import type { GamePhase, InputAction } from "../types/game";
 
 export type InputCallback = (
   action: InputAction,
-  source: 'KEYBOARD' | 'SWIPE' | 'TAP' | 'DPAD',
+  source: "KEYBOARD" | "SWIPE" | "TAP" | "DPAD",
 ) => void;
 
 interface ActivePointer {
@@ -19,24 +19,24 @@ export function classifySwipeDelta(
   dx: number,
   dy: number,
   thresholdPx = SWIPE_THRESHOLD_PX,
-): 'LEFT' | 'RIGHT' | 'JUMP' | 'SLIDE' | null {
+): "LEFT" | "RIGHT" | "JUMP" | "SLIDE" | null {
   if (Math.hypot(dx, dy) < thresholdPx) {
     return null;
   }
 
   if (Math.abs(dx) > Math.abs(dy)) {
-    return dx > 0 ? 'RIGHT' : 'LEFT';
+    return dx > 0 ? "RIGHT" : "LEFT";
   }
 
-  return dy < 0 ? 'JUMP' : 'SLIDE';
+  return dy < 0 ? "JUMP" : "SLIDE";
 }
 
 function isActiveGameplayPhase(phase: GamePhase): boolean {
   return (
-    phase === 'CHASE_3D' ||
-    phase === 'CLASH_2D' ||
-    phase === 'AATHIRAM_CLIMAX' ||
-    phase === 'RESUME_COUNTDOWN'
+    phase === "CHASE_3D" ||
+    phase === "CLASH_2D" ||
+    phase === "AATHIRAM_CLIMAX" ||
+    phase === "RESUME_COUNTDOWN"
   );
 }
 
@@ -47,50 +47,80 @@ function mapKeyboardAction(
   const code = event.code;
   const key = event.key;
 
-  if (code === 'KeyA' || code === 'ArrowLeft' || key === 'a' || key === 'A' || key === 'ArrowLeft') {
-    return 'LEFT';
-  }
-  if (code === 'KeyD' || code === 'ArrowRight' || key === 'd' || key === 'D' || key === 'ArrowRight') {
-    return 'RIGHT';
-  }
-  if (code === 'KeyW' || code === 'ArrowUp' || key === 'w' || key === 'W' || key === 'ArrowUp') {
-    return 'JUMP';
-  }
-  if (code === 'KeyS' || code === 'ArrowDown' || key === 's' || key === 'S' || key === 'ArrowDown') {
-    return 'SLIDE';
+  if (
+    code === "KeyA" ||
+    code === "ArrowLeft" ||
+    key === "a" ||
+    key === "A" ||
+    key === "ArrowLeft"
+  ) {
+    return "LEFT";
   }
   if (
-    code === 'ShiftLeft' ||
-    code === 'ShiftRight' ||
-    code === 'KeyE' ||
-    key === 'Shift' ||
-    key === 'e' ||
-    key === 'E'
+    code === "KeyD" ||
+    code === "ArrowRight" ||
+    key === "d" ||
+    key === "D" ||
+    key === "ArrowRight"
   ) {
-    return 'OVERDRIVE';
+    return "RIGHT";
+  }
+  if (
+    code === "KeyW" ||
+    code === "ArrowUp" ||
+    key === "w" ||
+    key === "W" ||
+    key === "ArrowUp"
+  ) {
+    return "JUMP";
+  }
+  if (
+    code === "KeyS" ||
+    code === "ArrowDown" ||
+    key === "s" ||
+    key === "S" ||
+    key === "ArrowDown"
+  ) {
+    return "SLIDE";
+  }
+  if (
+    code === "ShiftLeft" ||
+    code === "ShiftRight" ||
+    code === "KeyE" ||
+    key === "Shift" ||
+    key === "e" ||
+    key === "E"
+  ) {
+    return "OVERDRIVE";
   }
 
-  const isSpace = code === 'Space' || key === ' ' || key === 'Spacebar';
-  const isEnter = code === 'Enter' || key === 'Enter';
+  const isSpace = code === "Space" || key === " " || key === "Spacebar";
+  const isEnter = code === "Enter" || key === "Enter";
 
   if (isSpace || isEnter) {
-    if (phase === 'CLASH_2D') {
-      return 'CLASH_TAP';
+    if (phase === "CLASH_2D") {
+      return "CLASH_TAP";
     }
-    if (phase === 'CHASE_3D' && isSpace) {
-      return 'JUMP';
+    if (phase === "CHASE_3D" && isSpace) {
+      return "JUMP";
     }
     return null;
   }
 
-  if (code === 'KeyP' || code === 'Escape' || key === 'p' || key === 'P' || key === 'Escape') {
-    return 'PAUSE';
+  if (
+    code === "KeyP" ||
+    code === "Escape" ||
+    key === "p" ||
+    key === "P" ||
+    key === "Escape"
+  ) {
+    return "PAUSE";
   }
-  if (code === 'KeyB' || key === 'b' || key === 'B') {
-    return 'BOSS_KEY';
+  if (code === "KeyB" || key === "b" || key === "B") {
+    return "BOSS_KEY";
   }
-  if (code === 'KeyM' || key === 'm' || key === 'M') {
-    return 'TOGGLE_SILENT';
+  if (code === "KeyM" || key === "m" || key === "M") {
+    return "TOGGLE_SILENT";
   }
 
   return null;
@@ -100,22 +130,22 @@ function isScrollOrSpaceKey(event: KeyboardEvent): boolean {
   const code = event.code;
   const key = event.key;
   return (
-    code === 'Space' ||
-    key === ' ' ||
-    key === 'Spacebar' ||
-    code === 'ArrowUp' ||
-    key === 'ArrowUp' ||
-    code === 'ArrowDown' ||
-    key === 'ArrowDown' ||
-    code === 'ArrowLeft' ||
-    key === 'ArrowLeft' ||
-    code === 'ArrowRight' ||
-    key === 'ArrowRight'
+    code === "Space" ||
+    key === " " ||
+    key === "Spacebar" ||
+    code === "ArrowUp" ||
+    key === "ArrowUp" ||
+    code === "ArrowDown" ||
+    key === "ArrowDown" ||
+    code === "ArrowLeft" ||
+    key === "ArrowLeft" ||
+    code === "ArrowRight" ||
+    key === "ArrowRight"
   );
 }
 
 function isClashTapButton(eventTarget: EventTarget | null): boolean {
-  if (!eventTarget || typeof (eventTarget as Element).closest !== 'function') {
+  if (!eventTarget || typeof (eventTarget as Element).closest !== "function") {
     return false;
   }
   return Boolean(
@@ -143,7 +173,9 @@ export class InputManager {
     const isInLowerClashRegion = (clientY: number): boolean => {
       const rect = target.getBoundingClientRect();
       if (rect.height > 0) {
-        return clientY >= rect.top + rect.height * CLASH_LOWER_REGION_START_RATIO;
+        return (
+          clientY >= rect.top + rect.height * CLASH_LOWER_REGION_START_RATIO
+        );
       }
       return win.innerHeight > 0
         ? clientY >= win.innerHeight * CLASH_LOWER_REGION_START_RATIO
@@ -152,7 +184,7 @@ export class InputManager {
 
     const handlePointerDown = (event: PointerEvent): void => {
       const phase = getPhase();
-      if (phase === 'PASSWORD_MODAL') return;
+      if (phase === "PASSWORD_MODAL") return;
 
       onFirstGesture();
 
@@ -163,10 +195,13 @@ export class InputManager {
       };
       pointers.set(event.pointerId, entry);
 
-      if (phase === 'CLASH_2D') {
-        if (isInLowerClashRegion(event.clientY) || isClashTapButton(event.target)) {
+      if (phase === "CLASH_2D") {
+        if (
+          isInLowerClashRegion(event.clientY) ||
+          isClashTapButton(event.target)
+        ) {
           entry.handled = true;
-          onAction('CLASH_TAP', 'TAP');
+          onAction("CLASH_TAP", "TAP");
         }
       }
     };
@@ -183,8 +218,8 @@ export class InputManager {
       entry.handled = true;
       lastCleanTapMs = -Infinity;
 
-      if (getPhase() === 'CHASE_3D') {
-        onAction(swipeAction, 'SWIPE');
+      if (getPhase() === "CHASE_3D") {
+        onAction(swipeAction, "SWIPE");
       }
     };
 
@@ -193,7 +228,7 @@ export class InputManager {
       pointers.delete(event.pointerId);
       if (!entry || entry.handled) return;
 
-      if (getPhase() !== 'CHASE_3D') return;
+      if (getPhase() !== "CHASE_3D") return;
 
       const dx = event.clientX - entry.startX;
       const dy = event.clientY - entry.startY;
@@ -201,14 +236,14 @@ export class InputManager {
 
       if (swipeAction !== null) {
         lastCleanTapMs = -Infinity;
-        onAction(swipeAction, 'SWIPE');
+        onAction(swipeAction, "SWIPE");
         return;
       }
 
       const now = performance.now();
       if (now - lastCleanTapMs < DOUBLE_TAP_WINDOW_MS) {
         lastCleanTapMs = -Infinity;
-        onAction('OVERDRIVE', 'TAP');
+        onAction("OVERDRIVE", "TAP");
       } else {
         lastCleanTapMs = now;
       }
@@ -220,7 +255,7 @@ export class InputManager {
 
     const handleKeyDown = (event: KeyboardEvent): void => {
       const phase = getPhase();
-      if (phase === 'PASSWORD_MODAL') return;
+      if (phase === "PASSWORD_MODAL") return;
 
       const action = mapKeyboardAction(event, phase);
       const activeGameplay = isActiveGameplayPhase(phase);
@@ -232,7 +267,7 @@ export class InputManager {
       if (event.repeat || action === null) return;
 
       onFirstGesture();
-      onAction(action, 'KEYBOARD');
+      onAction(action, "KEYBOARD");
     };
 
     const handleWindowBlur = (): void => {
@@ -240,20 +275,20 @@ export class InputManager {
       lastCleanTapMs = -Infinity;
     };
 
-    target.addEventListener('pointerdown', handlePointerDown);
-    target.addEventListener('pointermove', handlePointerMove);
-    target.addEventListener('pointerup', handlePointerUp);
-    target.addEventListener('pointercancel', handlePointerCancel);
-    win.addEventListener('keydown', handleKeyDown);
-    win.addEventListener('blur', handleWindowBlur);
+    target.addEventListener("pointerdown", handlePointerDown);
+    target.addEventListener("pointermove", handlePointerMove);
+    target.addEventListener("pointerup", handlePointerUp);
+    target.addEventListener("pointercancel", handlePointerCancel);
+    win.addEventListener("keydown", handleKeyDown);
+    win.addEventListener("blur", handleWindowBlur);
 
     const detach = (): void => {
-      target.removeEventListener('pointerdown', handlePointerDown);
-      target.removeEventListener('pointermove', handlePointerMove);
-      target.removeEventListener('pointerup', handlePointerUp);
-      target.removeEventListener('pointercancel', handlePointerCancel);
-      win.removeEventListener('keydown', handleKeyDown);
-      win.removeEventListener('blur', handleWindowBlur);
+      target.removeEventListener("pointerdown", handlePointerDown);
+      target.removeEventListener("pointermove", handlePointerMove);
+      target.removeEventListener("pointerup", handlePointerUp);
+      target.removeEventListener("pointercancel", handlePointerCancel);
+      win.removeEventListener("keydown", handleKeyDown);
+      win.removeEventListener("blur", handleWindowBlur);
       pointers.clear();
       lastCleanTapMs = -Infinity;
       if (this.activeDetach === detach) {

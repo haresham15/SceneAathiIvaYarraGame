@@ -1,16 +1,21 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { compileGameAtlas, type GameAssetAtlas } from './art/AtlasBaker';
-import { AudioEngine } from './audio/AudioEngine';
-import { BootTitleOverlay } from './components/BootTitleOverlay';
-import { CharacterLocker } from './components/CharacterLocker';
-import { GameCanvasHost } from './components/GameCanvasHost';
-import { HudOverlay } from './components/HudOverlay';
-import { PauseAndBossCurtain } from './components/PauseAndBossCurtain';
-import { ResultsLeaderboard } from './components/ResultsLeaderboard';
-import { GameEngine } from './engine/GameEngine';
-import { PersistenceService } from './storage/Persistence';
-import { useGameStore } from './state/useGameStore';
-import type { CharacterId, GameMode, GamePhase, PlayerProfile } from './types/game';
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { compileGameAtlas, type GameAssetAtlas } from "./art/AtlasBaker";
+import { AudioEngine } from "./audio/AudioEngine";
+import { BootTitleOverlay } from "./components/BootTitleOverlay";
+import { CharacterLocker } from "./components/CharacterLocker";
+import { GameCanvasHost } from "./components/GameCanvasHost";
+import { HudOverlay } from "./components/HudOverlay";
+import { PauseAndBossCurtain } from "./components/PauseAndBossCurtain";
+import { ResultsLeaderboard } from "./components/ResultsLeaderboard";
+import { GameEngine } from "./engine/GameEngine";
+import { PersistenceService } from "./storage/Persistence";
+import { useGameStore } from "./state/useGameStore";
+import type {
+  CharacterId,
+  GameMode,
+  GamePhase,
+  PlayerProfile,
+} from "./types/game";
 
 export function App() {
   const persistence = useMemo(() => new PersistenceService(), []);
@@ -23,12 +28,16 @@ export function App() {
         onHudSnapshot: (hud) => useGameStore.getState().setHud(hud),
         onProfileUpdated: (profile) => {
           const store = useGameStore.getState();
-          if (!store.profile.unlocks.mayaUnlocked && profile.unlocks.mayaUnlocked) {
+          if (
+            !store.profile.unlocks.mayaUnlocked &&
+            profile.unlocks.mayaUnlocked
+          ) {
             mayaEarnedInRun.current = true;
           }
           store.setProfile(profile);
         },
-        onSnapshotSaved: (snapshot) => useGameStore.getState().setSavedSnapshot(snapshot),
+        onSnapshotSaved: (snapshot) =>
+          useGameStore.getState().setSavedSnapshot(snapshot),
       }),
     [persistence, audio],
   );
@@ -86,11 +95,14 @@ export function App() {
     ).then((builtAtlas) => {
       engine.attachAtlas(builtAtlas);
       setAtlas(builtAtlas);
-      engine.setPhase('BOOT_TITLE');
+      engine.setPhase("BOOT_TITLE");
     });
   }, [audio, engine, persistence, setBoot, setProfile, setSavedSnapshot]);
 
-  const goToPhase = useCallback((phase: GamePhase) => engine.setPhase(phase), [engine]);
+  const goToPhase = useCallback(
+    (phase: GamePhase) => engine.setPhase(phase),
+    [engine],
+  );
   const unlockAudio = useCallback(() => audio.unlock(), [audio]);
 
   const commitProfile = (next: PlayerProfile) => {
@@ -99,67 +111,79 @@ export function App() {
     setProfile(next);
   };
 
-  const toggleProfileFlag = (key: 'silentMode' | 'crtEnabled' | 'beatVisualizerEnabled') => {
+  const toggleProfileFlag = (
+    key: "silentMode" | "crtEnabled" | "beatVisualizerEnabled",
+  ) => {
     commitProfile({ ...profile, [key]: !profile[key] });
   };
 
   const handleSelectCharacter = (char: CharacterId) => {
-    if (char === 'MAYA' && !profile.unlocks.mayaUnlocked) return;
+    if (char === "MAYA" && !profile.unlocks.mayaUnlocked) return;
     commitProfile({ ...profile, selectedCharacter: char });
     selectCharacter(char);
   };
 
-  const handleAttemptPassword = (password: string, playerTag: string): boolean => {
+  const handleAttemptPassword = (
+    password: string,
+    playerTag: string,
+  ): boolean => {
     const cleanTag = playerTag.trim().slice(0, 14) || profile.playerTag;
-    const normalized = password.trim().replace(/\s+/g, ' ').toUpperCase();
-    if (normalized === 'NAZRIYA NAZIM') {
+    const normalized = password.trim().replace(/\s+/g, " ").toUpperCase();
+    if (normalized === "NAZRIYA NAZIM") {
       commitProfile({
         ...profile,
         playerTag: cleanTag,
-        selectedCharacter: 'MAYA',
+        selectedCharacter: "MAYA",
         unlocks: { ...profile.unlocks, mayaUnlocked: true },
       });
       setPasswordError(null);
-      goToPhase('SPLASH_MAYA_UNLOCKED');
+      goToPhase("SPLASH_MAYA_UNLOCKED");
       return true;
     }
     if (!password.trim()) {
       commitProfile({ ...profile, playerTag: cleanTag });
-      goToPhase('CHAR_LOCKER');
+      goToPhase("CHAR_LOCKER");
       return true;
     }
-    setPasswordError('INVALID CODE — HINT: MAYA ACTRESS FULL NAME');
+    setPasswordError("INVALID CODE — HINT: MAYA ACTRESS FULL NAME");
     return false;
   };
 
   const handleStartMode = (mode: GameMode) => {
     selectMode(mode);
-    setActiveMenuDrawer('NONE');
+    setActiveMenuDrawer("NONE");
     engine.startNewRun(mode, profile.selectedCharacter);
   };
 
   const handleResumeRun = () => {
     if (!savedSnapshot) return;
-    setActiveMenuDrawer('NONE');
+    setActiveMenuDrawer("NONE");
     engine.resumeFromSnapshot(savedSnapshot);
   };
 
-  const leaveResults = (target: 'CHAR_LOCKER' | 'BOOT_TITLE') => {
+  const leaveResults = (target: "CHAR_LOCKER" | "BOOT_TITLE") => {
     if (mayaEarnedInRun.current) {
       mayaEarnedInRun.current = false;
-      goToPhase('SPLASH_MAYA_UNLOCKED'); // splash advances to the locker
+      goToPhase("SPLASH_MAYA_UNLOCKED"); // splash advances to the locker
       return;
     }
     goToPhase(target);
   };
 
   const handleExitToTitle = () => {
-    engine.enterPause('PAUSED'); // saves the RunSnapshot so RESUME RUN is offered
-    goToPhase('BOOT_TITLE');
+    engine.enterPause("PAUSED"); // saves the RunSnapshot so RESUME RUN is offered
+    goToPhase("BOOT_TITLE");
   };
 
   return (
-    <main style={{ width: '100%', height: '100dvh', overflow: 'hidden', position: 'relative' }}>
+    <main
+      style={{
+        width: "100%",
+        height: "100dvh",
+        overflow: "hidden",
+        position: "relative",
+      }}
+    >
       <GameCanvasHost engine={engine} onUserGesture={unlockAudio} />
       <HudOverlay
         atlas={atlas}
@@ -169,11 +193,11 @@ export function App() {
       />
       <BootTitleOverlay
         atlas={atlas}
-        onStartPlay={() => goToPhase('SPLASH_PLAYER01')}
+        onStartPlay={() => goToPhase("SPLASH_PLAYER01")}
         onResumeRun={handleResumeRun}
-        onToggleSilent={() => toggleProfileFlag('silentMode')}
-        onBossKey={() => engine.handleAction('BOSS_KEY')}
-        onAdvanceSplash={() => goToPhase('CHAR_LOCKER')}
+        onToggleSilent={() => toggleProfileFlag("silentMode")}
+        onBossKey={() => engine.handleAction("BOSS_KEY")}
+        onAdvanceSplash={() => goToPhase("CHAR_LOCKER")}
         onOpenDrawer={(drawer) => setActiveMenuDrawer(drawer)}
         onUserGesture={unlockAudio}
       />
@@ -182,27 +206,34 @@ export function App() {
         onSelectCharacter={handleSelectCharacter}
         onAttemptPassword={handleAttemptPassword}
         onStartMode={handleStartMode}
-        onBackToTitle={() => goToPhase('BOOT_TITLE')}
+        onBackToTitle={() => goToPhase("BOOT_TITLE")}
         onOpenDrawer={(drawer) => setActiveMenuDrawer(drawer)}
         onUserGesture={unlockAudio}
       />
       <ResultsLeaderboard
-        onRetry={() => engine.startNewRun(useGameStore.getState().hud.mode, profile.selectedCharacter)}
-        onLocker={() => leaveResults('CHAR_LOCKER')}
-        onTitle={() => leaveResults('BOOT_TITLE')}
-        onPauseCheckpoint={() => engine.enterPause('PAUSED')}
-        onCloseDrawer={() => setActiveMenuDrawer('NONE')}
+        onRetry={() =>
+          engine.startNewRun(
+            useGameStore.getState().hud.mode,
+            profile.selectedCharacter,
+          )
+        }
+        onLocker={() => leaveResults("CHAR_LOCKER")}
+        onTitle={() => leaveResults("BOOT_TITLE")}
+        onPauseCheckpoint={() => engine.enterPause("PAUSED")}
+        onCloseDrawer={() => setActiveMenuDrawer("NONE")}
       />
       <PauseAndBossCurtain
         onResume={() => engine.resumeFromPause()}
         onSaveAndExit={() => {
           engine.saveRunSnapshot();
-          goToPhase('BOOT_TITLE');
+          goToPhase("BOOT_TITLE");
         }}
-        onToggleSilent={() => toggleProfileFlag('silentMode')}
-        onToggleCrt={() => toggleProfileFlag('crtEnabled')}
-        onToggleBeatVisualizer={() => toggleProfileFlag('beatVisualizerEnabled')}
-        onCloseDrawer={() => setActiveMenuDrawer('NONE')}
+        onToggleSilent={() => toggleProfileFlag("silentMode")}
+        onToggleCrt={() => toggleProfileFlag("crtEnabled")}
+        onToggleBeatVisualizer={() =>
+          toggleProfileFlag("beatVisualizerEnabled")
+        }
+        onCloseDrawer={() => setActiveMenuDrawer("NONE")}
       />
     </main>
   );

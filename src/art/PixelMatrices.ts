@@ -1,4 +1,4 @@
-import { PALETTE } from './Palette';
+import { PALETTE } from "./Palette";
 
 export interface CharacterSpriteSet {
   turntable: HTMLCanvasElement[]; // 8 angles (0..7, index 0 = Ref 03 rear guard pose) 32x48 each
@@ -31,7 +31,10 @@ export interface HudSpriteIcons {
   heartHalf: HTMLCanvasElement; // 16x14 left crimson / right white (Ref 01)
   heartEmpty: HTMLCanvasElement; // 16x14 white
   heartCyan: HTMLCanvasElement; // 16x14 #00F0FF (Ref 01)
-  dpadArrows: Record<'UP' | 'DOWN' | 'LEFT' | 'RIGHT', { normal: HTMLCanvasElement; active: HTMLCanvasElement }>; // 20x20 cyan D-pad arrows
+  dpadArrows: Record<
+    "UP" | "DOWN" | "LEFT" | "RIGHT",
+    { normal: HTMLCanvasElement; active: HTMLCanvasElement }
+  >; // 20x20 cyan D-pad arrows
   silverButtonO: HTMLCanvasElement; // 22x22
   silverButtonSquare: HTMLCanvasElement; // 22x22
   redDiamondPair: HTMLCanvasElement; // 28x28 (2x2 red-magenta diamond chevrons)
@@ -41,8 +44,8 @@ export interface HudSpriteIcons {
   coinDigitZero: HTMLCanvasElement; // 14x16 gold coin replacing 4th zero in 100000!
 }
 
-type CharacterId = 'INBARAJ' | 'MAYA';
-type Direction = 'UP' | 'DOWN' | 'LEFT' | 'RIGHT';
+type CharacterId = "INBARAJ" | "MAYA";
+type Direction = "UP" | "DOWN" | "LEFT" | "RIGHT";
 
 interface RGB {
   r: number;
@@ -77,22 +80,22 @@ interface CharacterPalette {
 
 const CHAR_PALETTES: Record<CharacterId, CharacterPalette> = {
   INBARAJ: {
-    id: 'INBARAJ',
-    hair: '#1A1426',
-    hairHighlight: '#32264A',
-    hairTie: '#1A1426',
-    beard: '#191324',
+    id: "INBARAJ",
+    hair: "#1A1426",
+    hairHighlight: "#32264A",
+    hairTie: "#1A1426",
+    beard: "#191324",
     skin: PALETTE.SKIN_MID,
     skinLight: PALETTE.SKIN_LIGHT,
     skinShadow: PALETTE.SKIN_SHADOW,
     top: PALETTE.NAVY_TEE,
-    topShadow: '#1D3559',
+    topShadow: "#1D3559",
     topAccent: PALETTE.NAVY_TEE_SPECKLE,
     bottom: PALETTE.KHAKI_SHORTS,
     bottomShadow: PALETTE.KHAKI_SHADOW,
     bottomStripe: null,
     shoe: PALETTE.NAVY_TEE,
-    shoeShade: '#1B3152',
+    shoeShade: "#1B3152",
     shoeSole: PALETTE.ELECTRIC_CYAN_DIM,
     isSpeckledTee: true,
     isCargoShorts: true,
@@ -101,19 +104,19 @@ const CHAR_PALETTES: Record<CharacterId, CharacterPalette> = {
     hasBeard: true,
   },
   MAYA: {
-    id: 'MAYA',
-    hair: '#1A1324',
-    hairHighlight: '#36284A',
+    id: "MAYA",
+    hair: "#1A1324",
+    hairHighlight: "#36284A",
     hairTie: PALETTE.HERO_CRIMSON,
-    beard: '#1A1324',
+    beard: "#1A1324",
     skin: PALETTE.SKIN_LIGHT,
-    skinLight: '#FAD1B4',
+    skinLight: "#FAD1B4",
     skinShadow: PALETTE.SKIN_MID,
     top: PALETTE.HERO_CRIMSON,
     topShadow: PALETTE.HERO_CRIMSON_DARK,
-    topAccent: '#FF5757',
-    bottom: '#1C1B29',
-    bottomShadow: '#12111C',
+    topAccent: "#FF5757",
+    bottom: "#1C1B29",
+    bottomShadow: "#12111C",
     bottomStripe: PALETTE.PURE_WHITE,
     shoe: PALETTE.PURE_WHITE,
     shoeShade: PALETTE.SILVER_LIGHT,
@@ -126,35 +129,50 @@ const CHAR_PALETTES: Record<CharacterId, CharacterPalette> = {
   },
 };
 
-function createPixelCanvas(width: number, height: number): {
+function createPixelCanvas(
+  width: number,
+  height: number,
+): {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
 } {
-  const canvas = document.createElement('canvas');
+  const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext("2d");
   if (!ctx) {
-    throw new Error('Could not create 2D context for pixel canvas');
+    throw new Error("Could not create 2D context for pixel canvas");
   }
   ctx.imageSmoothingEnabled = false;
   return { canvas, ctx };
 }
 
 function hexToRgb(hex: string): RGB {
-  const clean = hex.startsWith('#') ? hex.slice(1) : hex;
+  const clean = hex.startsWith("#") ? hex.slice(1) : hex;
   const r = Number.parseInt(clean.slice(0, 2), 16);
   const g = Number.parseInt(clean.slice(2, 4), 16);
   const b = Number.parseInt(clean.slice(4, 6), 16);
   return { r, g, b };
 }
 
-function px(ctx: CanvasRenderingContext2D, x: number, y: number, color: string): void {
+function px(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  color: string,
+): void {
   ctx.fillStyle = color;
   ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
 }
 
-function box(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string): void {
+function box(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  color: string,
+): void {
   if (w <= 0 || h <= 0) return;
   ctx.fillStyle = color;
   ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
@@ -233,7 +251,7 @@ function drawMatrix(
     const row = matrix[y];
     for (let x = 0; x < row.length; x++) {
       const ch = row[x];
-      if (ch === '.' || ch === ' ') continue;
+      if (ch === "." || ch === " ") continue;
       const color = palette[ch];
       if (color) {
         ctx.fillStyle = color;
@@ -247,13 +265,13 @@ function addContourOutline(
   source: HTMLCanvasElement,
   outlineHex: string,
   thickness: 1 | 2,
-  mode: '4' | '8' | 'round' = '4',
+  mode: "4" | "8" | "round" = "4",
 ): HTMLCanvasElement {
   const w = source.width;
   const h = source.height;
-  const srcCtx = source.getContext('2d');
+  const srcCtx = source.getContext("2d");
   if (!srcCtx) {
-    throw new Error('Could not read source 2D context');
+    throw new Error("Could not read source 2D context");
   }
   const srcData = srcCtx.getImageData(0, 0, w, h);
   const { canvas: outCanvas, ctx: outCtx } = createPixelCanvas(w, h);
@@ -284,8 +302,8 @@ function addContourOutline(
           if (dx === 0 && dy === 0) continue;
           const manhattan = Math.abs(dx) + Math.abs(dy);
           const distSq = dx * dx + dy * dy;
-          if (mode === '4' && manhattan > thickness) continue;
-          if (mode === 'round' && distSq > thickness * thickness + 1) continue;
+          if (mode === "4" && manhattan > thickness) continue;
+          if (mode === "round" && distSq > thickness * thickness + 1) continue;
           if (isOpaque(x + dx, y + dy)) {
             hit = true;
             break;
@@ -307,14 +325,17 @@ function addContourOutline(
 }
 
 function addRimGlowOutline(source: HTMLCanvasElement): HTMLCanvasElement {
-  return addContourOutline(source, PALETTE.ELECTRIC_CYAN, 1, '4');
+  return addContourOutline(source, PALETTE.ELECTRIC_CYAN, 1, "4");
 }
 
 function addStickerOutline(source: HTMLCanvasElement): HTMLCanvasElement {
-  return addContourOutline(source, PALETTE.PURE_WHITE, 2, 'round');
+  return addContourOutline(source, PALETTE.PURE_WHITE, 2, "round");
 }
 
-function rotateCanvas90(source: HTMLCanvasElement, stepsClockwise: 0 | 1 | 2 | 3): HTMLCanvasElement {
+function rotateCanvas90(
+  source: HTMLCanvasElement,
+  stepsClockwise: 0 | 1 | 2 | 3,
+): HTMLCanvasElement {
   const { canvas, ctx } = createPixelCanvas(source.width, source.height);
   ctx.save();
   ctx.translate(source.width / 2, source.height / 2);
@@ -358,15 +379,15 @@ function drawCharacterHead(
   pal: CharacterPalette,
   cx: number,
   topY: number,
-  view: 'REAR' | 'REAR_Q' | 'SIDE' | 'FRONT_Q' | 'FRONT',
+  view: "REAR" | "REAR_Q" | "SIDE" | "FRONT_Q" | "FRONT",
   facingSign: 1 | -1,
   ponytailBob = 0,
 ): void {
-  const headW = view === 'SIDE' ? 8 : 9;
+  const headW = view === "SIDE" ? 8 : 9;
   const headX = Math.round(cx - headW / 2);
 
   // Ears on front / rear views
-  if (view === 'REAR' || view === 'FRONT') {
+  if (view === "REAR" || view === "FRONT") {
     px(ctx, headX - 1, topY + 5, pal.skinShadow);
     px(ctx, headX - 1, topY + 6, pal.skinShadow);
     px(ctx, headX + headW, topY + 5, pal.skinShadow);
@@ -379,7 +400,7 @@ function drawCharacterHead(
   box(ctx, headX, topY + 8, headW, 2, pal.skinShadow);
 
   // Hair cap
-  if (view === 'REAR') {
+  if (view === "REAR") {
     box(ctx, headX, topY + 1, headW, 8, pal.hair);
     box(ctx, headX + 1, topY, headW - 2, 9, pal.hair);
     box(ctx, headX + 2, topY + 1, headW - 4, 2, pal.hairHighlight);
@@ -401,7 +422,7 @@ function drawCharacterHead(
       box(ctx, cx - 2, topY + 6 + ponytailBob, 4, 3, pal.hair);
       px(ctx, cx, topY + 9 + ponytailBob, pal.hair);
     }
-  } else if (view === 'REAR_Q') {
+  } else if (view === "REAR_Q") {
     box(ctx, headX, topY + 1, headW, 6, pal.hair);
     box(ctx, headX + 1, topY, headW - 2, 5, pal.hair);
     const backSideX = facingSign === 1 ? headX : headX + 2;
@@ -419,10 +440,15 @@ function drawCharacterHead(
       const tailX = facingSign === 1 ? headX - 3 : headX + headW - 1;
       box(ctx, cx - facingSign * 2, topY - 1 + ponytailBob, 2, 2, pal.hairTie);
       box(ctx, tailX, topY + ponytailBob, 4, 6, pal.hair);
-      px(ctx, tailX + (facingSign === 1 ? 0 : 2), topY + 6 + ponytailBob, pal.hair);
+      px(
+        ctx,
+        tailX + (facingSign === 1 ? 0 : 2),
+        topY + 6 + ponytailBob,
+        pal.hair,
+      );
       px(ctx, tailX + 1, topY + 2 + ponytailBob, pal.hairHighlight);
     }
-  } else if (view === 'SIDE') {
+  } else if (view === "SIDE") {
     // Hair top + back of skull
     box(ctx, headX + 1, topY, headW - 2, 4, pal.hair);
     const backX = facingSign === 1 ? headX : headX + headW - 4;
@@ -443,12 +469,26 @@ function drawCharacterHead(
       }
     } else {
       const tailX = facingSign === 1 ? headX - 4 : headX + headW;
-      box(ctx, backX + (facingSign === 1 ? -1 : 3), topY + ponytailBob, 2, 2, pal.hairTie);
+      box(
+        ctx,
+        backX + (facingSign === 1 ? -1 : 3),
+        topY + ponytailBob,
+        2,
+        2,
+        pal.hairTie,
+      );
       box(ctx, tailX, topY + 1 + ponytailBob, 4, 5, pal.hair);
-      box(ctx, tailX + (facingSign === 1 ? -1 : 1), topY + 5 + ponytailBob, 3, 4, pal.hair);
+      box(
+        ctx,
+        tailX + (facingSign === 1 ? -1 : 1),
+        topY + 5 + ponytailBob,
+        3,
+        4,
+        pal.hair,
+      );
       px(ctx, tailX + 1, topY + 2 + ponytailBob, pal.hairHighlight);
     }
-  } else if (view === 'FRONT_Q') {
+  } else if (view === "FRONT_Q") {
     box(ctx, headX + 1, topY, headW - 2, 3, pal.hair);
     box(ctx, headX, topY + 1, headW, 2, pal.hair);
     box(ctx, headX + 2, topY + 1, 3, 1, pal.hairHighlight);
@@ -563,49 +603,52 @@ function drawLegSegment(
   }
 }
 
-function drawCharacterTurntableAngle(id: CharacterId, angleIndex: number): HTMLCanvasElement {
+function drawCharacterTurntableAngle(
+  id: CharacterId,
+  angleIndex: number,
+): HTMLCanvasElement {
   const pal = CHAR_PALETTES[id];
   const { canvas, ctx } = createPixelCanvas(32, 48);
   const cx = 16;
 
   // Map 0..7 -> view + facingSign
-  let view: 'REAR' | 'REAR_Q' | 'SIDE' | 'FRONT_Q' | 'FRONT' = 'REAR';
+  let view: "REAR" | "REAR_Q" | "SIDE" | "FRONT_Q" | "FRONT" = "REAR";
   let facingSign: 1 | -1 = 1;
   switch (angleIndex) {
     case 0:
-      view = 'REAR';
+      view = "REAR";
       break;
     case 1:
-      view = 'REAR_Q';
+      view = "REAR_Q";
       facingSign = 1;
       break;
     case 2:
-      view = 'SIDE';
+      view = "SIDE";
       facingSign = 1;
       break;
     case 3:
-      view = 'FRONT_Q';
+      view = "FRONT_Q";
       facingSign = 1;
       break;
     case 4:
-      view = 'FRONT';
+      view = "FRONT";
       break;
     case 5:
-      view = 'FRONT_Q';
+      view = "FRONT_Q";
       facingSign = -1;
       break;
     case 6:
-      view = 'SIDE';
+      view = "SIDE";
       facingSign = -1;
       break;
     case 7:
-      view = 'REAR_Q';
+      view = "REAR_Q";
       facingSign = -1;
       break;
   }
 
-  const isSide = view === 'SIDE';
-  const torsoW = isSide ? 8 : view === 'REAR_Q' || view === 'FRONT_Q' ? 10 : 12;
+  const isSide = view === "SIDE";
+  const torsoW = isSide ? 8 : view === "REAR_Q" || view === "FRONT_Q" ? 10 : 12;
   const torsoX = Math.round(cx - torsoW / 2);
 
   // Legs (y=29..44)
@@ -619,11 +662,27 @@ function drawCharacterTurntableAngle(id: CharacterId, angleIndex: number): HTMLC
     const legW = 4;
     const leftX = cx - legW - gap;
     const rightX = cx + gap;
-    drawLegSegment(ctx, pal, leftX, 29, legW, view !== 'REAR' && view !== 'FRONT', 0);
-    drawLegSegment(ctx, pal, rightX, 29, legW, view !== 'REAR' && view !== 'FRONT', 0);
+    drawLegSegment(
+      ctx,
+      pal,
+      leftX,
+      29,
+      legW,
+      view !== "REAR" && view !== "FRONT",
+      0,
+    );
+    drawLegSegment(
+      ctx,
+      pal,
+      rightX,
+      29,
+      legW,
+      view !== "REAR" && view !== "FRONT",
+      0,
+    );
     box(ctx, leftX + 2, 29, 5, 4, pal.bottom);
     // Outer white track stripes on Maya in front/rear
-    if (pal.bottomStripe && (view === 'REAR' || view === 'FRONT')) {
+    if (pal.bottomStripe && (view === "REAR" || view === "FRONT")) {
       box(ctx, leftX, 29, 1, 12, pal.bottomStripe);
       box(ctx, rightX + legW - 1, 29, 1, 12, pal.bottomStripe);
     }
@@ -637,7 +696,7 @@ function drawCharacterTurntableAngle(id: CharacterId, angleIndex: number): HTMLC
   box(ctx, cx - 1, 15, 3, 3, pal.skinShadow);
 
   // Arms in guard pose
-  if (view === 'REAR' || view === 'FRONT') {
+  if (view === "REAR" || view === "FRONT") {
     // Symmetric athletic guard pose (index 0 = Ref 03 rear guard pose)
     // Left arm
     box(ctx, torsoX - 3, 18, 3, 6, pal.top);
@@ -648,7 +707,7 @@ function drawCharacterTurntableAngle(id: CharacterId, angleIndex: number): HTMLC
     box(ctx, torsoX + torsoW + 1, 21, 3, 4, pal.skin);
     box(ctx, torsoX + torsoW, 17, 3, 4, pal.skinLight); // raised guard fist
 
-    if (view === 'FRONT') {
+    if (view === "FRONT") {
       // Crew-neck collar
       box(ctx, cx - 2, 17, 4, 2, pal.skin);
       px(ctx, cx - 1, 18, pal.skinShadow);
@@ -677,10 +736,13 @@ function drawCharacterTurntableAngle(id: CharacterId, angleIndex: number): HTMLC
   // Head (y=6..16)
   drawCharacterHead(ctx, pal, cx, 6, view, facingSign, 0);
 
-  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4');
+  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4");
 }
 
-function drawCharacterRearRunFrame(id: CharacterId, frameIdx: number): HTMLCanvasElement {
+function drawCharacterRearRunFrame(
+  id: CharacterId,
+  frameIdx: number,
+): HTMLCanvasElement {
   const pal = CHAR_PALETTES[id];
   const { canvas, ctx } = createPixelCanvas(32, 48);
   const cx = 16;
@@ -691,7 +753,9 @@ function drawCharacterRearRunFrame(id: CharacterId, frameIdx: number): HTMLCanva
   const leanX = [0, 0, 0, 0, 0, 0][frameIdx];
 
   // Leg states: [leftY, leftH, leftFootSole, rightY, rightH, rightFootSole]
-  const legStates: ReadonlyArray<readonly [number, number, boolean, number, number, boolean]> = [
+  const legStates: ReadonlyArray<
+    readonly [number, number, boolean, number, number, boolean]
+  > = [
     [29, 13, false, 27, 9, true], // 0: left planted, right lifted kicking back
     [28, 12, false, 28, 11, false], // 1: passing
     [27, 10, true, 28, 13, false], // 2: push-off airborne
@@ -701,7 +765,13 @@ function drawCharacterRearRunFrame(id: CharacterId, frameIdx: number): HTMLCanva
   ];
   const [lY, lH, lSole, rY, rH, rSole] = legStates[frameIdx];
 
-  const drawRunLeg = (x: number, y: number, h: number, showSole: boolean, isLeft: boolean): void => {
+  const drawRunLeg = (
+    x: number,
+    y: number,
+    h: number,
+    showSole: boolean,
+    isLeft: boolean,
+  ): void => {
     const w = 4;
     if (pal.isCargoShorts) {
       const shortsH = Math.min(7, Math.max(5, Math.floor(h * 0.55)));
@@ -710,9 +780,23 @@ function drawCharacterRearRunFrame(id: CharacterId, frameIdx: number): HTMLCanva
       box(ctx, x + 1, y + shortsH, 3, Math.max(2, h - shortsH - 2), pal.skin);
     } else {
       box(ctx, x, y, w, Math.max(4, h - 2), pal.bottom);
-      box(ctx, x + (isLeft ? 3 : 0), y, 1, Math.max(4, h - 2), pal.bottomShadow);
+      box(
+        ctx,
+        x + (isLeft ? 3 : 0),
+        y,
+        1,
+        Math.max(4, h - 2),
+        pal.bottomShadow,
+      );
       if (pal.bottomStripe) {
-        box(ctx, isLeft ? x : x + w - 1, y, 1, Math.max(4, h - 2), pal.bottomStripe);
+        box(
+          ctx,
+          isLeft ? x : x + w - 1,
+          y,
+          1,
+          Math.max(4, h - 2),
+          pal.bottomStripe,
+        );
       }
     }
     const footY = y + h - 2;
@@ -752,9 +836,9 @@ function drawCharacterRearRunFrame(id: CharacterId, frameIdx: number): HTMLCanva
 
   // Neck + Head
   box(ctx, cx - 1, 15 + bobY, 3, 3, pal.skinShadow);
-  drawCharacterHead(ctx, pal, cx, 6 + bobY, 'REAR', 1, ponytailBob);
+  drawCharacterHead(ctx, pal, cx, 6 + bobY, "REAR", 1, ponytailBob);
 
-  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4');
+  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4");
 }
 
 function drawCharacterVaultPose(id: CharacterId): HTMLCanvasElement {
@@ -793,9 +877,9 @@ function drawCharacterVaultPose(id: CharacterId): HTMLCanvasElement {
   box(ctx, 24, 10, 3, 4, pal.skinLight);
 
   // Head
-  drawCharacterHead(ctx, pal, 17, 4, 'REAR_Q', 1, -2);
+  drawCharacterHead(ctx, pal, 17, 4, "REAR_Q", 1, -2);
 
-  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4');
+  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4");
 }
 
 function drawCharacterSlidePose(id: CharacterId): HTMLCanvasElement {
@@ -828,12 +912,15 @@ function drawCharacterSlidePose(id: CharacterId): HTMLCanvasElement {
   box(ctx, 19, 28, 3, 3, pal.skinLight);
 
   // Upright head looking ahead
-  drawCharacterHead(ctx, pal, 12, 16, 'REAR_Q', 1, 1);
+  drawCharacterHead(ctx, pal, 12, 16, "REAR_Q", 1, 1);
 
-  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4');
+  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4");
 }
 
-function drawCharacterCombat2DFrame(id: CharacterId, moveIdx: number): HTMLCanvasElement {
+function drawCharacterCombat2DFrame(
+  id: CharacterId,
+  moveIdx: number,
+): HTMLCanvasElement {
   const pal = CHAR_PALETTES[id];
   const { canvas, ctx } = createPixelCanvas(32, 48);
 
@@ -864,7 +951,15 @@ function drawCharacterCombat2DFrame(id: CharacterId, moveIdx: number): HTMLCanva
       } else {
         box(ctx, frontX, frontY - frontKneeLift, 6, 5, pal.bottom);
         box(ctx, frontX + 3, frontY - frontKneeLift + 4, 4, 6, pal.bottom);
-        if (pal.bottomStripe) box(ctx, frontX + 4, frontY - frontKneeLift + 2, 1, 7, pal.bottomStripe);
+        if (pal.bottomStripe)
+          box(
+            ctx,
+            frontX + 4,
+            frontY - frontKneeLift + 2,
+            1,
+            7,
+            pal.bottomStripe,
+          );
       }
       drawShoe(ctx, pal, frontX + 3, frontY - frontKneeLift + 10, 5, 1);
     } else {
@@ -874,7 +969,8 @@ function drawCharacterCombat2DFrame(id: CharacterId, moveIdx: number): HTMLCanva
         box(ctx, frontX + 1, frontY + 7, 3, 5, pal.skin);
       } else {
         box(ctx, frontX, frontY, 5, 12, pal.bottom);
-        if (pal.bottomStripe) box(ctx, frontX + 2, frontY, 1, 12, pal.bottomStripe);
+        if (pal.bottomStripe)
+          box(ctx, frontX + 2, frontY, 1, 12, pal.bottomStripe);
       }
       drawShoe(ctx, pal, frontX, frontY + 12, 5, 1);
     }
@@ -892,7 +988,7 @@ function drawCharacterCombat2DFrame(id: CharacterId, moveIdx: number): HTMLCanva
       // Extended jab arm
       box(ctx, 18, 18, 5, 3, pal.top);
       box(ctx, 22, 18, 6, 3, pal.skinLight);
-      drawCharacterHead(ctx, pal, 15, 7, 'SIDE', 1, 0);
+      drawCharacterHead(ctx, pal, 15, 7, "SIDE", 1, 0);
       break;
     }
     case 1: {
@@ -906,7 +1002,7 @@ function drawCharacterCombat2DFrame(id: CharacterId, moveIdx: number): HTMLCanva
       box(ctx, 18, 17, 5, 4, pal.top);
       box(ctx, 22, 17, 7, 3, pal.skinLight);
       px(ctx, 28, 17, PALETTE.ACID_YELLOW); // impact glint
-      drawCharacterHead(ctx, pal, 17, 7, 'SIDE', 1, -1);
+      drawCharacterHead(ctx, pal, 17, 7, "SIDE", 1, -1);
       break;
     }
     case 2: {
@@ -920,7 +1016,7 @@ function drawCharacterCombat2DFrame(id: CharacterId, moveIdx: number): HTMLCanva
       box(ctx, 19, 16, 5, 4, pal.top);
       box(ctx, 22, 15, 5, 4, pal.skinLight);
       box(ctx, 18, 14, 3, 3, pal.skin); // fist tucked at chest/chin
-      drawCharacterHead(ctx, pal, 16, 7, 'SIDE', 1, -1);
+      drawCharacterHead(ctx, pal, 16, 7, "SIDE", 1, -1);
       break;
     }
     case 3: {
@@ -931,7 +1027,7 @@ function drawCharacterCombat2DFrame(id: CharacterId, moveIdx: number): HTMLCanva
       // Arms pulling down in Muay Thai clinch
       box(ctx, 18, 17, 4, 4, pal.top);
       box(ctx, 21, 19, 4, 3, pal.skinLight);
-      drawCharacterHead(ctx, pal, 15, 7, 'SIDE', 1, -2);
+      drawCharacterHead(ctx, pal, 15, 7, "SIDE", 1, -2);
       break;
     }
     case 4: {
@@ -943,7 +1039,7 @@ function drawCharacterCombat2DFrame(id: CharacterId, moveIdx: number): HTMLCanva
       // Rising uppercut arm
       box(ctx, 19, 14, 4, 6, pal.top);
       box(ctx, 21, 8, 4, 7, pal.skinLight);
-      drawCharacterHead(ctx, pal, 15, 8, 'SIDE', 1, -2);
+      drawCharacterHead(ctx, pal, 15, 8, "SIDE", 1, -2);
       break;
     }
     default: {
@@ -974,15 +1070,17 @@ function drawCharacterCombat2DFrame(id: CharacterId, moveIdx: number): HTMLCanva
       // Counter-balance arms
       box(ctx, 6, 15, 4, 3, pal.skinShadow);
       box(ctx, 17, 14, 4, 3, pal.skinLight);
-      drawCharacterHead(ctx, pal, 12, 5, 'SIDE', 1, -3);
+      drawCharacterHead(ctx, pal, 12, 5, "SIDE", 1, -3);
       break;
     }
   }
 
-  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4');
+  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4");
 }
 
-export function bakeCharacterSprites(id: 'INBARAJ' | 'MAYA'): CharacterSpriteSet {
+export function bakeCharacterSprites(
+  id: "INBARAJ" | "MAYA",
+): CharacterSpriteSet {
   const turntable: HTMLCanvasElement[] = [];
   for (let angle = 0; angle < 8; angle++) {
     turntable.push(drawCharacterTurntableAngle(id, angle));
@@ -1023,17 +1121,17 @@ export function bakeCharacterSprites(id: 'INBARAJ' | 'MAYA'): CharacterSpriteSet
 // ---------------------------------------------------------------------------
 
 const EASWARAN_PAL = {
-  hair: '#1A1328',
-  hairGloss: '#433266',
+  hair: "#1A1328",
+  hairGloss: "#433266",
   skin: PALETTE.SKIN_MID,
   skinLight: PALETTE.SKIN_LIGHT,
   skinShadow: PALETTE.SKIN_SHADOW,
   jacket: PALETTE.DARK_PURPLE,
-  jacketShade: '#1A042B',
+  jacketShade: "#1A042B",
   jacketTrim: PALETTE.HOT_MAGENTA,
   shirt: PALETTE.HERO_CRIMSON_DARK,
   chain: PALETTE.GOLD_COIN,
-  pants: '#1C172B',
+  pants: "#1C172B",
   pantsShade: PALETTE.ASPHALT_DARK,
   shoe: PALETTE.SILVER_DARK,
   shoeTrim: PALETTE.HERO_CRIMSON,
@@ -1043,21 +1141,21 @@ function drawEaswaranHead(
   ctx: CanvasRenderingContext2D,
   cx: number,
   topY: number,
-  view: 'REAR' | 'TURN_BACK' | 'LEFT',
+  view: "REAR" | "TURN_BACK" | "LEFT",
 ): void {
-  const headW = view === 'LEFT' ? 8 : 9;
+  const headW = view === "LEFT" ? 8 : 9;
   const hx = Math.round(cx - headW / 2);
   box(ctx, hx, topY + 1, headW, 9, EASWARAN_PAL.skin);
   box(ctx, hx + 1, topY, headW - 2, 10, EASWARAN_PAL.skin);
 
-  if (view === 'REAR') {
+  if (view === "REAR") {
     box(ctx, hx, topY + 1, headW, 8, EASWARAN_PAL.hair);
     box(ctx, hx + 1, topY, headW - 2, 9, EASWARAN_PAL.hair);
     // Slicked swept-up pomp highlight
     box(ctx, hx + 2, topY - 1, headW - 4, 2, EASWARAN_PAL.hairGloss);
     box(ctx, hx - 1, topY + 5, 1, 2, EASWARAN_PAL.skinShadow);
     box(ctx, hx + headW, topY + 5, 1, 2, EASWARAN_PAL.skinShadow);
-  } else if (view === 'TURN_BACK') {
+  } else if (view === "TURN_BACK") {
     box(ctx, hx + 1, topY, headW - 2, 4, EASWARAN_PAL.hair);
     box(ctx, hx + 3, topY + 1, headW - 3, 7, EASWARAN_PAL.hair);
     box(ctx, hx + 2, topY - 1, 4, 2, EASWARAN_PAL.hairGloss);
@@ -1121,8 +1219,8 @@ function drawEaswaranRearRunFrame(frameIdx: number): HTMLCanvasElement {
   box(ctx, 11, 18 + bobY, 10, 2, EASWARAN_PAL.jacketTrim);
   box(ctx, 14, 20 + bobY, 4, 7, EASWARAN_PAL.jacketShade);
 
-  drawEaswaranHead(ctx, 16, 6 + bobY, 'REAR');
-  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4');
+  drawEaswaranHead(ctx, 16, 6 + bobY, "REAR");
+  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4");
 }
 
 function drawEaswaranTauntTossFrame(frameIdx: number): HTMLCanvasElement {
@@ -1165,8 +1263,8 @@ function drawEaswaranTauntTossFrame(frameIdx: number): HTMLCanvasElement {
     px(ctx, 23, 16, PALETTE.HOT_MAGENTA);
   }
 
-  drawEaswaranHead(ctx, 15, 6, 'TURN_BACK');
-  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4');
+  drawEaswaranHead(ctx, 15, 6, "TURN_BACK");
+  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4");
 }
 
 function drawEaswaranCombat2DFrame(frameIdx: number): HTMLCanvasElement {
@@ -1185,7 +1283,7 @@ function drawEaswaranCombat2DFrame(frameIdx: number): HTMLCanvasElement {
       // Crossed guard forearms in front
       box(ctx, 9, 15, 4, 9, EASWARAN_PAL.jacket);
       box(ctx, 9, 12, 4, 4, EASWARAN_PAL.skinLight);
-      drawEaswaranHead(ctx, 16, 7, 'LEFT');
+      drawEaswaranHead(ctx, 16, 7, "LEFT");
       break;
     }
     case 1: {
@@ -1199,7 +1297,7 @@ function drawEaswaranCombat2DFrame(frameIdx: number): HTMLCanvasElement {
       box(ctx, 13, 19, 3, 6, EASWARAN_PAL.shirt);
       box(ctx, 9, 19, 4, 4, EASWARAN_PAL.skin);
       box(ctx, 22, 17, 4, 5, EASWARAN_PAL.skinShadow);
-      drawEaswaranHead(ctx, 19, 8, 'LEFT');
+      drawEaswaranHead(ctx, 19, 8, "LEFT");
       break;
     }
     case 2: {
@@ -1216,7 +1314,7 @@ function drawEaswaranCombat2DFrame(frameIdx: number): HTMLCanvasElement {
       box(ctx, 3, 17, 4, 4, EASWARAN_PAL.skinLight);
       px(ctx, 2, 18, PALETTE.HOT_MAGENTA);
       px(ctx, 2, 19, PALETTE.HERO_CRIMSON);
-      drawEaswaranHead(ctx, 14, 7, 'LEFT');
+      drawEaswaranHead(ctx, 14, 7, "LEFT");
       break;
     }
     default: {
@@ -1228,12 +1326,12 @@ function drawEaswaranCombat2DFrame(frameIdx: number): HTMLCanvasElement {
       box(ctx, 18, 20, 4, 3, EASWARAN_PAL.jacketTrim);
       box(ctx, 19, 14, 3, 5, EASWARAN_PAL.skin);
       box(ctx, 18, 27, 3, 4, EASWARAN_PAL.skinShadow);
-      drawEaswaranHead(ctx, 26, 20, 'LEFT');
+      drawEaswaranHead(ctx, 26, 20, "LEFT");
       break;
     }
   }
 
-  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4');
+  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4");
 }
 
 export function bakeEaswaranSprites(): VillainSpriteSet {
@@ -1284,7 +1382,14 @@ function bakeBitcoinFrames(): HTMLCanvasElement[] {
     // Main gold coin face
     drawEllipse(ctx, cx, cy, rx, ry, PALETTE.GOLD_COIN);
     if (rx >= 4) {
-      drawEllipse(ctx, cx, cy, Math.max(1, rx - 2), ry - 2, PALETTE.ACID_YELLOW);
+      drawEllipse(
+        ctx,
+        cx,
+        cy,
+        Math.max(1, rx - 2),
+        ry - 2,
+        PALETTE.ACID_YELLOW,
+      );
       drawEllipse(ctx, cx, cy, Math.max(1, rx - 3), ry - 3, PALETTE.GOLD_COIN);
     }
 
@@ -1327,7 +1432,7 @@ function bakeBitcoinFrames(): HTMLCanvasElement[] {
       box(ctx, leftBar - 1, cy - 4, 1, 8, PALETTE.ACID_YELLOW);
     }
 
-    frames.push(addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4'));
+    frames.push(addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4"));
   }
 
   return frames;
@@ -1370,16 +1475,16 @@ function bakeAngryEmojiBob(): HTMLCanvasElement[] {
     // Overlapping white thumbs-down hand (lower right)
     const ty = 13 + handDy[f];
     const thumbMatrix = [
-      '..kkkkkk..',
-      '.kWWWWWWk.',
-      'kWWWWWWWWk',
-      'kWWWWWWSSk',
-      'kWWkWWWSSk',
-      'kWWkWWWSSk',
-      '.kk.kWWk..',
-      '....kWWk..',
-      '....kWwk..',
-      '.....kk...',
+      "..kkkkkk..",
+      ".kWWWWWWk.",
+      "kWWWWWWWWk",
+      "kWWWWWWSSk",
+      "kWWkWWWSSk",
+      "kWWkWWWSSk",
+      ".kk.kWWk..",
+      "....kWWk..",
+      "....kWwk..",
+      ".....kk...",
     ];
     drawMatrix(
       ctx,
@@ -1394,7 +1499,7 @@ function bakeAngryEmojiBob(): HTMLCanvasElement[] {
       ty,
     );
 
-    frames.push(addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4'));
+    frames.push(addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4"));
   }
 
   return frames;
@@ -1418,7 +1523,9 @@ function bakeAngryEmojiShatter(): HTMLCanvasElement[] {
       box(ctx, 4, 9, 3, 3, PALETTE.EMOJI_ORANGE);
     } else if (f === 1) {
       // Medium burst shards
-      const chunks: ReadonlyArray<readonly [number, number, number, number, string]> = [
+      const chunks: ReadonlyArray<
+        readonly [number, number, number, number, string]
+      > = [
         [5, 5, 4, 4, PALETTE.EMOJI_ORANGE],
         [13, 3, 4, 3, PALETTE.HERO_CRIMSON],
         [22, 6, 4, 4, PALETTE.EMOJI_ORANGE_DARK],
@@ -1464,7 +1571,7 @@ function bakeAngryEmojiShatter(): HTMLCanvasElement[] {
       }
     }
 
-    frames.push(addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4'));
+    frames.push(addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4"));
   }
 
   return frames;
@@ -1474,10 +1581,10 @@ function bakeAutoRickshaw(): HTMLCanvasElement {
   const { canvas, ctx } = createPixelCanvas(48, 36);
 
   // Black rounded canopy top
-  box(ctx, 11, 3, 26, 13, '#221C30');
-  box(ctx, 8, 6, 32, 11, '#221C30');
-  box(ctx, 13, 4, 22, 2, '#3A3152'); // top crease highlight
-  box(ctx, 10, 10, 28, 1, '#332A47');
+  box(ctx, 11, 3, 26, 13, "#221C30");
+  box(ctx, 8, 6, 32, 11, "#221C30");
+  box(ctx, 13, 4, 22, 2, "#3A3152"); // top crease highlight
+  box(ctx, 10, 10, 28, 1, "#332A47");
 
   // Front windshield frame & cyan glass
   box(ctx, 12, 8, 24, 9, PALETTE.INK_BLACK);
@@ -1508,12 +1615,12 @@ function bakeAutoRickshaw(): HTMLCanvasElement {
   box(ctx, 19, 25, 10, 2, PALETTE.INK_BLACK);
 
   // Three wheels (rear left, rear right, front center)
-  box(ctx, 6, 27, 6, 7, '#1B1726');
-  box(ctx, 36, 27, 6, 7, '#1B1726');
-  box(ctx, 21, 28, 6, 7, '#1B1726');
+  box(ctx, 6, 27, 6, 7, "#1B1726");
+  box(ctx, 36, 27, 6, 7, "#1B1726");
+  box(ctx, 21, 28, 6, 7, "#1B1726");
   box(ctx, 22, 30, 4, 3, PALETTE.SILVER_LIGHT);
 
-  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4');
+  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4");
 }
 
 function bakeSpiceSacks(): HTMLCanvasElement {
@@ -1542,7 +1649,7 @@ function bakeSpiceSacks(): HTMLCanvasElement {
   px(ctx, 20, 15, PALETTE.KHAKI_SHADOW);
   px(ctx, 18, 17, PALETTE.KHAKI_SHADOW);
 
-  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4');
+  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4");
 }
 
 function bakePedestrianFrames(): HTMLCanvasElement[] {
@@ -1560,7 +1667,7 @@ function bakePedestrianFrames(): HTMLCanvasElement[] {
 
     // Traditional teal checked lungi / dhoti wrap
     box(ctx, 7, 25 + bob, 10, 14, PALETTE.BAZAAR_TEAL);
-    box(ctx, 12, 25 + bob, 5, 14, '#1F7A6F');
+    box(ctx, 12, 25 + bob, 5, 14, "#1F7A6F");
     // Subtle check stripes
     box(ctx, 7, 30 + bob, 10, 1, PALETTE.BAZAAR_CREAM);
     box(ctx, 10, 25 + bob, 1, 14, PALETTE.BAZAAR_CREAM);
@@ -1576,12 +1683,12 @@ function bakePedestrianFrames(): HTMLCanvasElement[] {
 
     // Head + dark hair + mustache
     box(ctx, 8, 6 + bob, 8, 8, PALETTE.SKIN_MID);
-    box(ctx, 8, 5 + bob, 8, 3, '#1C1629');
+    box(ctx, 8, 5 + bob, 8, 3, "#1C1629");
     px(ctx, 10, 9 + bob, PALETTE.INK_BLACK);
     px(ctx, 14, 9 + bob, PALETTE.INK_BLACK);
-    box(ctx, 10, 11 + bob, 4, 1, '#1C1629'); // mustache
+    box(ctx, 10, 11 + bob, 4, 1, "#1C1629"); // mustache
 
-    frames.push(addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4'));
+    frames.push(addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4"));
   }
 
   return frames;
@@ -1632,7 +1739,7 @@ function bakeTrophyCup(): HTMLCanvasElement {
   px(ctx, 6, 3, PALETTE.ACID_YELLOW);
   px(ctx, 6, 5, PALETTE.ACID_YELLOW);
 
-  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4');
+  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4");
 }
 
 export function bakeCollectiblesAndHazards(): CollectibleAndHazardSprites {
@@ -1652,37 +1759,43 @@ export function bakeCollectiblesAndHazards(): CollectibleAndHazardSprites {
 // ---------------------------------------------------------------------------
 
 const HEART_MASK: readonly string[] = [
-  '..bbbb..bbbb..',
-  '.bRRRRbbRRRRb.',
-  'bRWWWRRRRDRRRb',
-  'bRWWRRRRRRRRRb',
-  'bRRRRRRRRRRDRb',
-  'bRRRRRRRRRRDRb',
-  '.bRRRRRRRRDRb.',
-  '..bRRRRRRDRb..',
-  '...bRRRRDRb...',
-  '....bRRDRb....',
-  '.....bRDb.....',
-  '......bb......',
+  "..bbbb..bbbb..",
+  ".bRRRRbbRRRRb.",
+  "bRWWWRRRRDRRRb",
+  "bRWWRRRRRRRRRb",
+  "bRRRRRRRRRRDRb",
+  "bRRRRRRRRRRDRb",
+  ".bRRRRRRRRDRb.",
+  "..bRRRRRRDRb..",
+  "...bRRRRDRb...",
+  "....bRRDRb....",
+  ".....bRDb.....",
+  "......bb......",
 ];
 
-function bakeHeart(variant: 'FULL' | 'HALF' | 'EMPTY' | 'CYAN'): HTMLCanvasElement {
+function bakeHeart(
+  variant: "FULL" | "HALF" | "EMPTY" | "CYAN",
+): HTMLCanvasElement {
   const { canvas, ctx } = createPixelCanvas(16, 14);
 
-  if (variant === 'HALF') {
+  if (variant === "HALF") {
     for (let y = 0; y < HEART_MASK.length; y++) {
       const row = HEART_MASK[y];
       for (let x = 0; x < row.length; x++) {
         const ch = row[x];
-        if (ch === '.') continue;
+        if (ch === ".") continue;
         const isLeft = x < 7;
         let color: string = PALETTE.INK_BLACK;
-        if (ch === 'R' || ch === 'D') {
-          color = isLeft ? (ch === 'D' ? PALETTE.HERO_CRIMSON_DARK : PALETTE.HERO_CRIMSON) : PALETTE.PURE_WHITE;
-        } else if (ch === 'W') {
+        if (ch === "R" || ch === "D") {
+          color = isLeft
+            ? ch === "D"
+              ? PALETTE.HERO_CRIMSON_DARK
+              : PALETTE.HERO_CRIMSON
+            : PALETTE.PURE_WHITE;
+        } else if (ch === "W") {
           color = PALETTE.PURE_WHITE;
         }
-        if (!isLeft && ch === 'D') color = PALETTE.SILVER_LIGHT;
+        if (!isLeft && ch === "D") color = PALETTE.SILVER_LIGHT;
         px(ctx, x + 1, y + 1, color);
       }
     }
@@ -1716,7 +1829,7 @@ function bakeHeart(variant: 'FULL' | 'HALF' | 'EMPTY' | 'CYAN'): HTMLCanvasEleme
 
 function bakeDpadArrow(dir: Direction, active: boolean): HTMLCanvasElement {
   const { canvas, ctx } = createPixelCanvas(20, 20);
-  const bg = active ? PALETTE.ELECTRIC_CYAN : '#17223B';
+  const bg = active ? PALETTE.ELECTRIC_CYAN : "#17223B";
   const bevel = active ? PALETTE.PURE_WHITE : PALETTE.ELECTRIC_CYAN_DIM;
   const arrow = active ? PALETTE.PURE_WHITE : PALETTE.ELECTRIC_CYAN;
 
@@ -1728,16 +1841,16 @@ function bakeDpadArrow(dir: Direction, active: boolean): HTMLCanvasElement {
 
   // Upward pixel arrow
   const arrowRows = [
-    '....AA....',
-    '...AAAA...',
-    '..AAAAAA..',
-    '.AAAAAAAA.',
-    'AAAA..AAAA',
-    'AAA....AAA',
+    "....AA....",
+    "...AAAA...",
+    "..AAAAAA..",
+    ".AAAAAAAA.",
+    "AAAA..AAAA",
+    "AAA....AAA",
   ];
   drawMatrix(ctx, arrowRows, { A: arrow }, 5, 6);
 
-  const outlined = addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4');
+  const outlined = addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4");
   const rotMap: Record<Direction, 0 | 1 | 2 | 3> = {
     UP: 0,
     RIGHT: 1,
@@ -1747,7 +1860,7 @@ function bakeDpadArrow(dir: Direction, active: boolean): HTMLCanvasElement {
   return rotateCanvas90(outlined, rotMap[dir]);
 }
 
-function bakeSilverButton(glyph: 'O' | 'SQUARE'): HTMLCanvasElement {
+function bakeSilverButton(glyph: "O" | "SQUARE"): HTMLCanvasElement {
   const { canvas, ctx } = createPixelCanvas(22, 22);
 
   drawEllipse(ctx, 11, 11, 9, 9, PALETTE.SILVER_DARK);
@@ -1756,33 +1869,33 @@ function bakeSilverButton(glyph: 'O' | 'SQUARE'): HTMLCanvasElement {
   drawEllipse(ctx, 11, 11, 6, 6, PALETTE.SILVER_DARK);
   drawEllipse(ctx, 11, 11, 5, 5, PALETTE.SILVER_LIGHT);
 
-  if (glyph === 'O') {
+  if (glyph === "O") {
     const oGlyph = [
-      '..WWWW..',
-      '.W....W.',
-      'W......W',
-      'W......W',
-      'W......W',
-      'W......W',
-      '.W....W.',
-      '..WWWW..',
+      "..WWWW..",
+      ".W....W.",
+      "W......W",
+      "W......W",
+      "W......W",
+      "W......W",
+      ".W....W.",
+      "..WWWW..",
     ];
     drawMatrix(ctx, oGlyph, { W: PALETTE.PURE_WHITE }, 7, 7);
   } else {
     const sqGlyph = [
-      'WWWWWWWW',
-      'W......W',
-      'W......W',
-      'W......W',
-      'W......W',
-      'W......W',
-      'W......W',
-      'WWWWWWWW',
+      "WWWWWWWW",
+      "W......W",
+      "W......W",
+      "W......W",
+      "W......W",
+      "W......W",
+      "W......W",
+      "WWWWWWWW",
     ];
     drawMatrix(ctx, sqGlyph, { W: PALETTE.PURE_WHITE }, 7, 7);
   }
 
-  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4');
+  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4");
 }
 
 function bakeRedDiamondPair(): HTMLCanvasElement {
@@ -1790,13 +1903,13 @@ function bakeRedDiamondPair(): HTMLCanvasElement {
 
   const drawDiamond = (cx: number, cy: number): void => {
     const rows = [
-      '...R...',
-      '..RWR..',
-      '.RMMMR.',
-      'RMMMMMR',
-      '.RMMDR.',
-      '..RDR..',
-      '...D...',
+      "...R...",
+      "..RWR..",
+      ".RMMMR.",
+      "RMMMMMR",
+      ".RMMDR.",
+      "..RDR..",
+      "...D...",
     ];
     drawMatrix(
       ctx,
@@ -1818,7 +1931,7 @@ function bakeRedDiamondPair(): HTMLCanvasElement {
   drawDiamond(9, 19);
   drawDiamond(19, 19);
 
-  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4');
+  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4");
 }
 
 function bakeHouseIcon(): HTMLCanvasElement {
@@ -1828,7 +1941,14 @@ function bakeHouseIcon(): HTMLCanvasElement {
   box(ctx, 16, 4, 3, 5, PALETTE.HERO_CRIMSON_DARK);
   // Red pitched roof
   for (let i = 0; i < 8; i++) {
-    box(ctx, 11 - i, 4 + i, 2 + i * 2, 1, i < 4 ? PALETTE.HERO_CRIMSON : PALETTE.HERO_CRIMSON_DARK);
+    box(
+      ctx,
+      11 - i,
+      4 + i,
+      2 + i * 2,
+      1,
+      i < 4 ? PALETTE.HERO_CRIMSON : PALETTE.HERO_CRIMSON_DARK,
+    );
   }
   box(ctx, 3, 11, 18, 2, PALETTE.HERO_CRIMSON);
 
@@ -1841,27 +1961,27 @@ function bakeHouseIcon(): HTMLCanvasElement {
   box(ctx, 6, 15, 3, 3, PALETTE.ELECTRIC_CYAN);
   px(ctx, 6, 15, PALETTE.PURE_WHITE);
 
-  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4');
+  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4");
 }
 
 function bakeLightningBolt(): HTMLCanvasElement {
   const { canvas, ctx } = createPixelCanvas(20, 26);
 
   const boltMatrix = [
-    '......YYYYY..',
-    '.....YWYYYY..',
-    '....YWWYYY...',
-    '...YWWYYY....',
-    '..YWWYYY.....',
-    '.YWWYYYYYYYY.',
-    'YWWYYYYYYYYG.',
-    '......YYYYG..',
-    '.....YYYYG...',
-    '....YYYYG....',
-    '...YYYYG.....',
-    '..YYYG.......',
-    '.YYG.........',
-    'YG...........',
+    "......YYYYY..",
+    ".....YWYYYY..",
+    "....YWWYYY...",
+    "...YWWYYY....",
+    "..YWWYYY.....",
+    ".YWWYYYYYYYY.",
+    "YWWYYYYYYYYG.",
+    "......YYYYG..",
+    ".....YYYYG...",
+    "....YYYYG....",
+    "...YYYYG.....",
+    "..YYYG.......",
+    ".YYG.........",
+    "YG...........",
   ];
   // Scale 1px cleanly into crisp centered 20x26 bolt
   drawMatrix(
@@ -1883,7 +2003,7 @@ function bakeLightningBolt(): HTMLCanvasElement {
   box(ctx, 9, 2, 5, 2, PALETTE.ACID_YELLOW);
   px(ctx, 9, 3, PALETTE.PURE_WHITE);
 
-  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4');
+  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4");
 }
 
 function bakeControllerIcon(): HTMLCanvasElement {
@@ -1911,7 +2031,7 @@ function bakeControllerIcon(): HTMLCanvasElement {
   px(ctx, 18, 8, PALETTE.HOT_MAGENTA);
   px(ctx, 20, 10, PALETTE.ACID_YELLOW);
 
-  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4');
+  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4");
 }
 
 function bakeCoinDigitZero(): HTMLCanvasElement {
@@ -1925,23 +2045,35 @@ function bakeCoinDigitZero(): HTMLCanvasElement {
   box(ctx, 4, 3, 2, 2, PALETTE.PURE_WHITE);
   box(ctx, 10, 6, 1, 5, PALETTE.GOLD_SHADOW);
 
-  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, '4');
+  return addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4");
 }
 
 export function bakeHudIcons(): HudSpriteIcons {
   return {
-    heartFull: bakeHeart('FULL'),
-    heartHalf: bakeHeart('HALF'),
-    heartEmpty: bakeHeart('EMPTY'),
-    heartCyan: bakeHeart('CYAN'),
+    heartFull: bakeHeart("FULL"),
+    heartHalf: bakeHeart("HALF"),
+    heartEmpty: bakeHeart("EMPTY"),
+    heartCyan: bakeHeart("CYAN"),
     dpadArrows: {
-      UP: { normal: bakeDpadArrow('UP', false), active: bakeDpadArrow('UP', true) },
-      DOWN: { normal: bakeDpadArrow('DOWN', false), active: bakeDpadArrow('DOWN', true) },
-      LEFT: { normal: bakeDpadArrow('LEFT', false), active: bakeDpadArrow('LEFT', true) },
-      RIGHT: { normal: bakeDpadArrow('RIGHT', false), active: bakeDpadArrow('RIGHT', true) },
+      UP: {
+        normal: bakeDpadArrow("UP", false),
+        active: bakeDpadArrow("UP", true),
+      },
+      DOWN: {
+        normal: bakeDpadArrow("DOWN", false),
+        active: bakeDpadArrow("DOWN", true),
+      },
+      LEFT: {
+        normal: bakeDpadArrow("LEFT", false),
+        active: bakeDpadArrow("LEFT", true),
+      },
+      RIGHT: {
+        normal: bakeDpadArrow("RIGHT", false),
+        active: bakeDpadArrow("RIGHT", true),
+      },
     },
-    silverButtonO: bakeSilverButton('O'),
-    silverButtonSquare: bakeSilverButton('SQUARE'),
+    silverButtonO: bakeSilverButton("O"),
+    silverButtonSquare: bakeSilverButton("SQUARE"),
     redDiamondPair: bakeRedDiamondPair(),
     houseIcon: bakeHouseIcon(),
     lightningBolt: bakeLightningBolt(),

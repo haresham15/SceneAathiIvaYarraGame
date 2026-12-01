@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
-import { PALETTE } from '../art/Palette';
-import { useGameStore } from '../state/useGameStore';
-import type { ActiveMission } from '../types/game';
+import { useEffect } from "react";
+import { PALETTE } from "../art/Palette";
+import { useGameStore } from "../state/useGameStore";
+import type { ActiveMission } from "../types/game";
 
 export interface PauseAndBossCurtainProps {
   onResume: () => void;
@@ -12,10 +12,10 @@ export interface PauseAndBossCurtainProps {
   onCloseDrawer: () => void;
 }
 
-const DRAWER_TITLES: Record<'MISSIONS' | 'OPTIONS' | 'CONTROLS', string> = {
-  MISSIONS: 'ACTIVE MISSIONS',
-  OPTIONS: 'CLASS & DISPLAY OPTIONS',
-  CONTROLS: 'ONE-HANDED CONTROLS',
+const DRAWER_TITLES: Record<"MISSIONS" | "OPTIONS" | "CONTROLS", string> = {
+  MISSIONS: "ACTIVE MISSIONS",
+  OPTIONS: "CLASS & DISPLAY OPTIONS",
+  CONTROLS: "ONE-HANDED CONTROLS",
 };
 
 const CONTROLS_ROWS: ReadonlyArray<{
@@ -24,37 +24,37 @@ const CONTROLS_ROWS: ReadonlyArray<{
   action: string;
 }> = [
   {
-    scheme: 'Left-Hand',
-    inputs: 'WASD + Space + LShift',
-    action: 'Lanes / Jump / Slide / Overdrive & Clash',
+    scheme: "Left-Hand",
+    inputs: "WASD + Space + LShift",
+    action: "Lanes / Jump / Slide / Overdrive & Clash",
   },
   {
-    scheme: 'Right-Hand',
-    inputs: 'Arrows + Enter + RShift',
-    action: 'Lanes / Jump / Slide / Overdrive & Clash',
+    scheme: "Right-Hand",
+    inputs: "Arrows + Enter + RShift",
+    action: "Lanes / Jump / Slide / Overdrive & Clash",
   },
   {
-    scheme: 'iPhone Touch',
-    inputs: '22px swipe + lower-screen Clash tap',
-    action: 'Swipe steer & vault; tap lower screen in Clash',
+    scheme: "iPhone Touch",
+    inputs: "22px swipe + lower-screen Clash tap",
+    action: "Swipe steer & vault; tap lower screen in Clash",
   },
   {
-    scheme: 'Boss Key',
-    inputs: 'B',
-    action: 'Toggle matte stealth pause screen',
+    scheme: "Boss Key",
+    inputs: "B",
+    action: "Toggle matte stealth pause screen",
   },
   {
-    scheme: 'Silent Mode',
-    inputs: 'M',
-    action: 'Toggle Silent Visual-Playable Mode',
+    scheme: "Silent Mode",
+    inputs: "M",
+    action: "Toggle Silent Visual-Playable Mode",
   },
 ];
 
 function getCountdownLabel(resumeCountdownMs: number): string {
-  if (resumeCountdownMs > 1200) return '3...';
-  if (resumeCountdownMs > 600) return '2...';
-  if (resumeCountdownMs > 150) return '1...';
-  return 'GO!';
+  if (resumeCountdownMs > 1200) return "3...";
+  if (resumeCountdownMs > 600) return "2...";
+  if (resumeCountdownMs > 150) return "1...";
+  return "GO!";
 }
 
 function CheckIcon({ color }: { color: string }) {
@@ -83,13 +83,15 @@ function MissionCard({
   const safeTarget = Math.max(1, mission.target);
   const clampedProgress = Math.min(mission.progress, safeTarget);
   const pct = Math.round((clampedProgress / safeTarget) * 100);
-  const accentColor = mission.completed ? PALETTE.NEON_LIME : PALETTE.ELECTRIC_CYAN;
+  const accentColor = mission.completed
+    ? PALETTE.NEON_LIME
+    : PALETTE.ELECTRIC_CYAN;
 
   return (
     <li
       style={{
-        listStyle: 'none',
-        padding: '10px 12px',
+        listStyle: "none",
+        padding: "10px 12px",
         backgroundColor: PALETTE.ASPHALT_DARK,
         border: `2px solid ${
           mission.completed
@@ -98,34 +100,41 @@ function MissionCard({
               ? PALETTE.ACID_YELLOW
               : PALETTE.ASPHALT_STRIPE
         }`,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '6px',
+        display: "flex",
+        flexDirection: "column",
+        gap: "6px",
       }}
     >
       <div
         style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: '10px',
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: "10px",
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            minWidth: 0,
+          }}
+        >
           <span
             aria-hidden="true"
             style={{
-              width: '8px',
-              height: '8px',
+              width: "8px",
+              height: "8px",
               backgroundColor: accentColor,
-              display: 'inline-block',
+              display: "inline-block",
               flexShrink: 0,
             }}
           />
           <span
             style={{
-              fontFamily: 'var(--font-pixel-ui)',
-              fontSize: '12px',
+              fontFamily: "var(--font-pixel-ui)",
+              fontSize: "12px",
               lineHeight: 1.35,
               color: PALETTE.PURE_WHITE,
             }}
@@ -135,12 +144,12 @@ function MissionCard({
         </div>
         <div
           style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
+            display: "flex",
+            alignItems: "center",
+            gap: "6px",
             flexShrink: 0,
-            fontFamily: 'var(--font-display)',
-            fontSize: '10px',
+            fontFamily: "var(--font-display)",
+            fontSize: "10px",
             color: accentColor,
           }}
         >
@@ -158,19 +167,19 @@ function MissionCard({
         aria-valuemax={safeTarget}
         aria-valuenow={clampedProgress}
         style={{
-          width: '100%',
-          height: '10px',
+          width: "100%",
+          height: "10px",
           backgroundColor: PALETTE.INK_BLACK,
           border: `1px solid ${PALETTE.SILVER_DARK}`,
-          padding: '1px',
+          padding: "1px",
         }}
       >
         <div
           style={{
             width: `${pct}%`,
-            height: '100%',
+            height: "100%",
             backgroundColor: accentColor,
-            transition: 'width 140ms linear',
+            transition: "width 140ms linear",
           }}
         />
       </div>
@@ -191,53 +200,54 @@ export function PauseAndBossCurtain({
   const activeMenuDrawer = useGameStore((s) => s.activeMenuDrawer);
 
   const isDrawer =
-    activeMenuDrawer === 'MISSIONS' ||
-    activeMenuDrawer === 'OPTIONS' ||
-    activeMenuDrawer === 'CONTROLS';
-  const isPaused = hud.phase === 'PAUSED';
+    activeMenuDrawer === "MISSIONS" ||
+    activeMenuDrawer === "OPTIONS" ||
+    activeMenuDrawer === "CONTROLS";
+  const isPaused = hud.phase === "PAUSED";
 
   useEffect(() => {
     if (!isDrawer || isPaused) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === "Escape") {
         e.preventDefault();
         onCloseDrawer();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isDrawer, isPaused, onCloseDrawer]);
 
   // 1. BOSS KEY STEALTH CURTAIN
-  if (hud.phase === 'BOSS_STEALTH') {
+  if (hud.phase === "BOSS_STEALTH") {
     return (
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Stealth Pause Screen"
         style={{
-          position: 'fixed',
+          position: "fixed",
           inset: 0,
           zIndex: 100,
           backgroundColor: PALETTE.STEALTH_BG,
           color: PALETTE.STEALTH_TEXT,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '18px',
-          padding: '24px',
-          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-          boxShadow: 'none',
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "18px",
+          padding: "24px",
+          fontFamily:
+            "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+          boxShadow: "none",
         }}
       >
         <p
           style={{
             margin: 0,
-            fontSize: '13px',
-            letterSpacing: '0.12em',
+            fontSize: "13px",
+            letterSpacing: "0.12em",
             color: PALETTE.STEALTH_TEXT,
-            textAlign: 'center',
+            textAlign: "center",
           }}
         >
           PAUSED — PRESS B TO RESUME
@@ -246,18 +256,19 @@ export function PauseAndBossCurtain({
           type="button"
           onClick={onResume}
           style={{
-            minHeight: '44px',
-            minWidth: '112px',
-            padding: '10px 18px',
+            minHeight: "44px",
+            minWidth: "112px",
+            padding: "10px 18px",
             backgroundColor: PALETTE.STEALTH_BG,
             color: PALETTE.STEALTH_TEXT,
             border: `1px solid ${PALETTE.STEALTH_TEXT}`,
-            borderRadius: '4px',
-            fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-            fontSize: '12px',
-            letterSpacing: '0.08em',
-            cursor: 'pointer',
-            boxShadow: 'none',
+            borderRadius: "4px",
+            fontFamily:
+              "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+            fontSize: "12px",
+            letterSpacing: "0.08em",
+            cursor: "pointer",
+            boxShadow: "none",
           }}
         >
           Resume
@@ -267,7 +278,7 @@ export function PauseAndBossCurtain({
   }
 
   // 2. RESUME COUNTDOWN SCRIM
-  if (hud.phase === 'RESUME_COUNTDOWN') {
+  if (hud.phase === "RESUME_COUNTDOWN") {
     const countdownLabel = getCountdownLabel(hud.resumeCountdownMs);
     const isGo = hud.resumeCountdownMs <= 150;
 
@@ -277,24 +288,24 @@ export function PauseAndBossCurtain({
         aria-live="assertive"
         aria-label={`Resuming pursuit: ${countdownLabel}`}
         style={{
-          position: 'fixed',
+          position: "fixed",
           inset: 0,
           zIndex: 90,
-          backgroundColor: 'rgba(13, 10, 20, 0.72)',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '14px',
-          padding: '24px',
-          pointerEvents: 'auto',
+          backgroundColor: "rgba(13, 10, 20, 0.72)",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "14px",
+          padding: "24px",
+          pointerEvents: "auto",
         }}
       >
         <span
           style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: 'clamp(10px, 1.8vw, 14px)',
-            letterSpacing: '0.18em',
+            fontFamily: "var(--font-display)",
+            fontSize: "clamp(10px, 1.8vw, 14px)",
+            letterSpacing: "0.18em",
             color: PALETTE.ELECTRIC_CYAN,
             textShadow: `2px 2px 0 ${PALETTE.INK_BLACK}`,
           }}
@@ -303,8 +314,8 @@ export function PauseAndBossCurtain({
         </span>
         <div
           style={{
-            fontFamily: 'var(--font-display)',
-            fontSize: 'clamp(44px, 11vw, 96px)',
+            fontFamily: "var(--font-display)",
+            fontSize: "clamp(44px, 11vw, 96px)",
             lineHeight: 1,
             color: isGo ? PALETTE.NEON_LIME : PALETTE.ACID_YELLOW,
             textShadow: `4px 4px 0 ${PALETTE.INK_BLACK}, -2px -2px 0 ${PALETTE.ARCADE_PINK}`,
@@ -321,7 +332,9 @@ export function PauseAndBossCurtain({
     return null;
   }
 
-  const headerTitle = isPaused ? 'PAUSED' : DRAWER_TITLES[activeMenuDrawer as 'MISSIONS' | 'OPTIONS' | 'CONTROLS'];
+  const headerTitle = isPaused
+    ? "PAUSED"
+    : DRAWER_TITLES[activeMenuDrawer as "MISSIONS" | "OPTIONS" | "CONTROLS"];
   const multiplierValue = Math.max(
     1,
     Math.min(30, hud.permanentMultiplier || profile.permanentMultiplier),
@@ -346,48 +359,55 @@ export function PauseAndBossCurtain({
       aria-labelledby="pause-curtain-title"
       className="safe-area-hud"
       style={{
-        position: 'fixed',
+        position: "fixed",
         inset: 0,
         zIndex: 85,
-        backgroundColor: 'rgba(13, 10, 20, 0.86)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '14px',
+        backgroundColor: "rgba(13, 10, 20, 0.86)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "14px",
       }}
     >
       <div
         style={{
-          width: 'min(820px, 100%)',
-          maxHeight: '92dvh',
-          overflowY: 'auto',
+          width: "min(820px, 100%)",
+          maxHeight: "92dvh",
+          overflowY: "auto",
           backgroundColor: PALETTE.DARK_PURPLE,
           border: `3px solid ${PALETTE.ELECTRIC_CYAN}`,
           boxShadow: `0 0 0 2px ${PALETTE.INK_BLACK}, 0 8px 0 ${PALETTE.INK_BLACK}`,
-          padding: 'clamp(14px, 2.4vw, 22px)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '16px',
+          padding: "clamp(14px, 2.4vw, 22px)",
+          display: "flex",
+          flexDirection: "column",
+          gap: "16px",
         }}
       >
         {/* Header */}
         <header
           style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '12px',
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "12px",
             borderBottom: `2px solid ${PALETTE.ASPHALT_STRIPE}`,
-            paddingBottom: '12px',
+            paddingBottom: "12px",
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "10px",
+              flexWrap: "wrap",
+            }}
+          >
             <h2
               id="pause-curtain-title"
               style={{
                 margin: 0,
-                fontFamily: 'var(--font-display)',
-                fontSize: 'clamp(14px, 2.4vw, 20px)',
+                fontFamily: "var(--font-display)",
+                fontSize: "clamp(14px, 2.4vw, 20px)",
                 color: PALETTE.ACID_YELLOW,
                 textShadow: `2px 2px 0 ${PALETTE.INK_BLACK}`,
               }}
@@ -396,9 +416,9 @@ export function PauseAndBossCurtain({
             </h2>
             <span
               style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: '10px',
-                padding: '5px 8px',
+                fontFamily: "var(--font-display)",
+                fontSize: "10px",
+                padding: "5px 8px",
                 backgroundColor: PALETTE.DEEP_PURPLE,
                 border: `2px solid ${PALETTE.GOLD_COIN}`,
                 color: PALETTE.GOLD_COIN,
@@ -413,15 +433,17 @@ export function PauseAndBossCurtain({
             onClick={handlePrimaryClose}
             className="arcade-btn-3d"
             style={{
-              minHeight: '44px',
-              minWidth: '96px',
-              padding: '10px 16px',
-              backgroundColor: isPaused ? PALETTE.NEON_LIME : PALETTE.ARCADE_PINK,
+              minHeight: "44px",
+              minWidth: "96px",
+              padding: "10px 16px",
+              backgroundColor: isPaused
+                ? PALETTE.NEON_LIME
+                : PALETTE.ARCADE_PINK,
               color: isPaused ? PALETTE.INK_BLACK : PALETTE.PURE_WHITE,
-              fontSize: '11px',
+              fontSize: "11px",
             }}
           >
-            {isPaused ? 'RESUME' : 'CLOSE'}
+            {isPaused ? "RESUME" : "CLOSE"}
           </button>
         </header>
 
@@ -429,41 +451,41 @@ export function PauseAndBossCurtain({
         <section
           aria-label="Active Skill Missions"
           style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
+            display: "flex",
+            flexDirection: "column",
+            gap: "8px",
             border:
-              activeMenuDrawer === 'MISSIONS'
+              activeMenuDrawer === "MISSIONS"
                 ? `2px solid ${PALETTE.ACID_YELLOW}`
                 : `1px solid ${PALETTE.ASPHALT_STRIPE}`,
-            padding: '12px',
+            padding: "12px",
             backgroundColor: PALETTE.DEEP_PURPLE,
           }}
         >
           <div
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '8px',
-              flexWrap: 'wrap',
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "8px",
+              flexWrap: "wrap",
             }}
           >
             <h3
               style={{
                 margin: 0,
-                fontFamily: 'var(--font-display)',
-                fontSize: '11px',
+                fontFamily: "var(--font-display)",
+                fontSize: "11px",
                 color: PALETTE.ELECTRIC_CYAN,
-                letterSpacing: '0.06em',
+                letterSpacing: "0.06em",
               }}
             >
               SKILL MISSIONS (SET {profile.missionSetIndex + 1})
             </h3>
             <span
               style={{
-                fontFamily: 'var(--font-pixel-ui)',
-                fontSize: '11px',
+                fontFamily: "var(--font-pixel-ui)",
+                fontSize: "11px",
                 color: PALETTE.SILVER_LIGHT,
               }}
             >
@@ -475,16 +497,16 @@ export function PauseAndBossCurtain({
             style={{
               margin: 0,
               padding: 0,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '8px',
+              display: "flex",
+              flexDirection: "column",
+              gap: "8px",
             }}
           >
             {profile.activeMissions.slice(0, 3).map((mission) => (
               <MissionCard
                 key={mission.id}
                 mission={mission}
-                highlighted={activeMenuDrawer === 'MISSIONS'}
+                highlighted={activeMenuDrawer === "MISSIONS"}
               />
             ))}
           </ul>
@@ -494,24 +516,24 @@ export function PauseAndBossCurtain({
         <section
           aria-label="Class Mode Controls"
           style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '10px',
+            display: "flex",
+            flexDirection: "column",
+            gap: "10px",
             border:
-              activeMenuDrawer === 'OPTIONS'
+              activeMenuDrawer === "OPTIONS"
                 ? `2px solid ${PALETTE.ACID_YELLOW}`
                 : `1px solid ${PALETTE.ASPHALT_STRIPE}`,
-            padding: '12px',
+            padding: "12px",
             backgroundColor: PALETTE.DEEP_PURPLE,
           }}
         >
           <h3
             style={{
               margin: 0,
-              fontFamily: 'var(--font-display)',
-              fontSize: '11px',
+              fontFamily: "var(--font-display)",
+              fontSize: "11px",
               color: PALETTE.ELECTRIC_CYAN,
-              letterSpacing: '0.06em',
+              letterSpacing: "0.06em",
             }}
           >
             CLASS MODE CONTROLS
@@ -519,9 +541,9 @@ export function PauseAndBossCurtain({
 
           <div
             style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: '10px',
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: "10px",
             }}
           >
             {/* Silent Visual-Playable Mode (M) */}
@@ -531,29 +553,35 @@ export function PauseAndBossCurtain({
               aria-pressed={hud.silentMode}
               className="arcade-btn-3d"
               style={{
-                minHeight: '44px',
-                padding: '10px 12px',
-                backgroundColor: hud.silentMode ? PALETTE.ELECTRIC_CYAN_DIM : PALETTE.ASPHALT_DARK,
+                minHeight: "44px",
+                padding: "10px 12px",
+                backgroundColor: hud.silentMode
+                  ? PALETTE.ELECTRIC_CYAN_DIM
+                  : PALETTE.ASPHALT_DARK,
                 color: PALETTE.PURE_WHITE,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '8px',
-                textAlign: 'left',
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "8px",
+                textAlign: "left",
               }}
             >
-              <span style={{ fontFamily: 'var(--font-pixel-ui)', fontSize: '12px' }}>
+              <span
+                style={{ fontFamily: "var(--font-pixel-ui)", fontSize: "12px" }}
+              >
                 Silent Visual-Playable Mode (M)
               </span>
               <span
                 style={{
-                  fontFamily: 'var(--font-display)',
-                  fontSize: '10px',
-                  color: hud.silentMode ? PALETTE.ACID_YELLOW : PALETTE.SILVER_LIGHT,
+                  fontFamily: "var(--font-display)",
+                  fontSize: "10px",
+                  color: hud.silentMode
+                    ? PALETTE.ACID_YELLOW
+                    : PALETTE.SILVER_LIGHT,
                   flexShrink: 0,
                 }}
               >
-                {hud.silentMode ? 'ON' : 'OFF'}
+                {hud.silentMode ? "ON" : "OFF"}
               </span>
             </button>
 
@@ -565,39 +593,44 @@ export function PauseAndBossCurtain({
               aria-pressed={crtUnlocked ? hud.crtEnabled : false}
               className="arcade-btn-3d"
               style={{
-                minHeight: '44px',
-                padding: '10px 12px',
+                minHeight: "44px",
+                padding: "10px 12px",
                 backgroundColor: !crtUnlocked
                   ? PALETTE.STEALTH_BG
                   : hud.crtEnabled
                     ? PALETTE.SYNTH_PURPLE
                     : PALETTE.ASPHALT_DARK,
                 color: crtUnlocked ? PALETTE.PURE_WHITE : PALETTE.SILVER_DARK,
-                cursor: crtUnlocked ? 'pointer' : 'not-allowed',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'flex-start',
-                justifyContent: 'center',
-                gap: '4px',
-                textAlign: 'left',
+                cursor: crtUnlocked ? "pointer" : "not-allowed",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "flex-start",
+                justifyContent: "center",
+                gap: "4px",
+                textAlign: "left",
               }}
             >
               <div
                 style={{
-                  width: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '8px',
+                  width: "100%",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "8px",
                 }}
               >
-                <span style={{ fontFamily: 'var(--font-pixel-ui)', fontSize: '12px' }}>
+                <span
+                  style={{
+                    fontFamily: "var(--font-pixel-ui)",
+                    fontSize: "12px",
+                  }}
+                >
                   CRT TV Filter
                 </span>
                 <span
                   style={{
-                    fontFamily: 'var(--font-display)',
-                    fontSize: '10px',
+                    fontFamily: "var(--font-display)",
+                    fontSize: "10px",
                     color: !crtUnlocked
                       ? PALETTE.SILVER_DARK
                       : hud.crtEnabled
@@ -605,14 +638,14 @@ export function PauseAndBossCurtain({
                         : PALETTE.SILVER_LIGHT,
                   }}
                 >
-                  {crtUnlocked ? (hud.crtEnabled ? 'ON' : 'OFF') : 'LOCKED'}
+                  {crtUnlocked ? (hud.crtEnabled ? "ON" : "OFF") : "LOCKED"}
                 </span>
               </div>
               {!crtUnlocked && (
                 <span
                   style={{
-                    fontFamily: 'var(--font-pixel-ui)',
-                    fontSize: '11px',
+                    fontFamily: "var(--font-pixel-ui)",
+                    fontSize: "11px",
                     color: PALETTE.SILVER_LIGHT,
                   }}
                 >
@@ -629,39 +662,44 @@ export function PauseAndBossCurtain({
               aria-pressed={beatUnlocked ? hud.beatVisualizerEnabled : false}
               className="arcade-btn-3d"
               style={{
-                minHeight: '44px',
-                padding: '10px 12px',
+                minHeight: "44px",
+                padding: "10px 12px",
                 backgroundColor: !beatUnlocked
                   ? PALETTE.STEALTH_BG
                   : hud.beatVisualizerEnabled
                     ? PALETTE.ARCADE_PINK_SHADOW
                     : PALETTE.ASPHALT_DARK,
                 color: beatUnlocked ? PALETTE.PURE_WHITE : PALETTE.SILVER_DARK,
-                cursor: beatUnlocked ? 'pointer' : 'not-allowed',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'flex-start',
-                justifyContent: 'center',
-                gap: '4px',
-                textAlign: 'left',
+                cursor: beatUnlocked ? "pointer" : "not-allowed",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "flex-start",
+                justifyContent: "center",
+                gap: "4px",
+                textAlign: "left",
               }}
             >
               <div
                 style={{
-                  width: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '8px',
+                  width: "100%",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "8px",
                 }}
               >
-                <span style={{ fontFamily: 'var(--font-pixel-ui)', fontSize: '12px' }}>
+                <span
+                  style={{
+                    fontFamily: "var(--font-pixel-ui)",
+                    fontSize: "12px",
+                  }}
+                >
                   Aathiram Beat-Visualizer HUD
                 </span>
                 <span
                   style={{
-                    fontFamily: 'var(--font-display)',
-                    fontSize: '10px',
+                    fontFamily: "var(--font-display)",
+                    fontSize: "10px",
                     color: !beatUnlocked
                       ? PALETTE.SILVER_DARK
                       : hud.beatVisualizerEnabled
@@ -669,14 +707,18 @@ export function PauseAndBossCurtain({
                         : PALETTE.SILVER_LIGHT,
                   }}
                 >
-                  {beatUnlocked ? (hud.beatVisualizerEnabled ? 'ON' : 'OFF') : 'LOCKED'}
+                  {beatUnlocked
+                    ? hud.beatVisualizerEnabled
+                      ? "ON"
+                      : "OFF"
+                    : "LOCKED"}
                 </span>
               </div>
               {!beatUnlocked && (
                 <span
                   style={{
-                    fontFamily: 'var(--font-pixel-ui)',
-                    fontSize: '11px',
+                    fontFamily: "var(--font-pixel-ui)",
+                    fontSize: "11px",
                     color: PALETTE.SILVER_LIGHT,
                   }}
                 >
@@ -691,36 +733,36 @@ export function PauseAndBossCurtain({
         <section
           aria-label="One-Handed Controls Reference"
           style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
+            display: "flex",
+            flexDirection: "column",
+            gap: "8px",
             border:
-              activeMenuDrawer === 'CONTROLS'
+              activeMenuDrawer === "CONTROLS"
                 ? `2px solid ${PALETTE.ACID_YELLOW}`
                 : `1px solid ${PALETTE.ASPHALT_STRIPE}`,
-            padding: '12px',
+            padding: "12px",
             backgroundColor: PALETTE.DEEP_PURPLE,
           }}
         >
           <h3
             style={{
               margin: 0,
-              fontFamily: 'var(--font-display)',
-              fontSize: '11px',
+              fontFamily: "var(--font-display)",
+              fontSize: "11px",
               color: PALETTE.ELECTRIC_CYAN,
-              letterSpacing: '0.06em',
+              letterSpacing: "0.06em",
             }}
           >
             ONE-HANDED CONTROLS REFERENCE
           </h3>
 
-          <div style={{ overflowX: 'auto' }}>
+          <div style={{ overflowX: "auto" }}>
             <table
               style={{
-                width: '100%',
-                borderCollapse: 'collapse',
-                fontFamily: 'var(--font-pixel-ui)',
-                fontSize: '12px',
+                width: "100%",
+                borderCollapse: "collapse",
+                fontFamily: "var(--font-pixel-ui)",
+                fontSize: "12px",
               }}
             >
               <thead>
@@ -728,30 +770,51 @@ export function PauseAndBossCurtain({
                   style={{
                     backgroundColor: PALETTE.INK_BLACK,
                     color: PALETTE.ACID_YELLOW,
-                    textAlign: 'left',
+                    textAlign: "left",
                   }}
                 >
-                  <th scope="col" style={{ padding: '7px 10px', border: `1px solid ${PALETTE.ASPHALT_STRIPE}` }}>
+                  <th
+                    scope="col"
+                    style={{
+                      padding: "7px 10px",
+                      border: `1px solid ${PALETTE.ASPHALT_STRIPE}`,
+                    }}
+                  >
                     MODE
                   </th>
-                  <th scope="col" style={{ padding: '7px 10px', border: `1px solid ${PALETTE.ASPHALT_STRIPE}` }}>
+                  <th
+                    scope="col"
+                    style={{
+                      padding: "7px 10px",
+                      border: `1px solid ${PALETTE.ASPHALT_STRIPE}`,
+                    }}
+                  >
                     INPUT
                   </th>
-                  <th scope="col" style={{ padding: '7px 10px', border: `1px solid ${PALETTE.ASPHALT_STRIPE}` }}>
+                  <th
+                    scope="col"
+                    style={{
+                      padding: "7px 10px",
+                      border: `1px solid ${PALETTE.ASPHALT_STRIPE}`,
+                    }}
+                  >
                     ACTION
                   </th>
                 </tr>
               </thead>
               <tbody>
                 {CONTROLS_ROWS.map((row) => (
-                  <tr key={row.scheme} style={{ backgroundColor: PALETTE.ASPHALT_DARK }}>
+                  <tr
+                    key={row.scheme}
+                    style={{ backgroundColor: PALETTE.ASPHALT_DARK }}
+                  >
                     <th
                       scope="row"
                       style={{
-                        padding: '7px 10px',
+                        padding: "7px 10px",
                         border: `1px solid ${PALETTE.ASPHALT_STRIPE}`,
                         color: PALETTE.ELECTRIC_CYAN,
-                        textAlign: 'left',
+                        textAlign: "left",
                         fontWeight: 700,
                       }}
                     >
@@ -759,7 +822,7 @@ export function PauseAndBossCurtain({
                     </th>
                     <td
                       style={{
-                        padding: '7px 10px',
+                        padding: "7px 10px",
                         border: `1px solid ${PALETTE.ASPHALT_STRIPE}`,
                         color: PALETTE.PURE_WHITE,
                       }}
@@ -768,7 +831,7 @@ export function PauseAndBossCurtain({
                     </td>
                     <td
                       style={{
-                        padding: '7px 10px',
+                        padding: "7px 10px",
                         border: `1px solid ${PALETTE.ASPHALT_STRIPE}`,
                         color: PALETTE.SILVER_LIGHT,
                       }}
@@ -786,12 +849,12 @@ export function PauseAndBossCurtain({
         {isPaused && (
           <footer
             style={{
-              display: 'flex',
-              justifyContent: 'flex-end',
-              alignItems: 'center',
-              gap: '12px',
-              flexWrap: 'wrap',
-              paddingTop: '4px',
+              display: "flex",
+              justifyContent: "flex-end",
+              alignItems: "center",
+              gap: "12px",
+              flexWrap: "wrap",
+              paddingTop: "4px",
             }}
           >
             <button
@@ -799,11 +862,11 @@ export function PauseAndBossCurtain({
               onClick={onSaveAndExit}
               className="arcade-btn-3d"
               style={{
-                minHeight: '44px',
-                padding: '10px 18px',
+                minHeight: "44px",
+                padding: "10px 18px",
                 backgroundColor: PALETTE.HERO_CRIMSON,
                 color: PALETTE.PURE_WHITE,
-                fontSize: '11px',
+                fontSize: "11px",
               }}
             >
               SAVE &amp; EXIT TO TITLE

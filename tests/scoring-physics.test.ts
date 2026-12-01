@@ -1,18 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from "vitest";
 import {
   LANDSCAPE_PERSPECTIVE,
   evaluateObstacleCollision,
-} from '../src/engine/PerspectiveMath';
+} from "../src/engine/PerspectiveMath";
 import {
   PhysicsController,
   createInitialPlayerState,
-} from '../src/engine/PhysicsController';
+} from "../src/engine/PhysicsController";
 import {
   calculateEndlessLiveScore,
   calculateTakedownBreakdown,
   computeArcadeGrade,
-} from '../src/progression/ScoringEngine';
-import type { ObstacleEntity } from '../src/types/game';
+} from "../src/progression/ScoringEngine";
+import type { ObstacleEntity } from "../src/types/game";
 
 function makeObstacle(overrides: Partial<ObstacleEntity> = {}): ObstacleEntity {
   return {
@@ -21,8 +21,8 @@ function makeObstacle(overrides: Partial<ObstacleEntity> = {}): ObstacleEntity {
     targetLane: 0,
     worldX: 0,
     z: 2.0,
-    height: 'LOW',
-    kind: 'PARKED_AUTO',
+    height: "LOW",
+    kind: "PARKED_AUTO",
     smashed: false,
     hitPlayer: false,
     bobPhase: 0,
@@ -30,30 +30,30 @@ function makeObstacle(overrides: Partial<ObstacleEntity> = {}): ObstacleEntity {
   };
 }
 
-describe('ScoringEngine — PRD Section 7 Formulas & Grades', () => {
-  it('enforces exact S+ / S / A / B / C grade boundaries', () => {
-    expect(computeArcadeGrade(54.99, 5.0)).toBe('S+');
-    expect(computeArcadeGrade(54.99, 6.0)).toBe('S+');
+describe("ScoringEngine — PRD Section 7 Formulas & Grades", () => {
+  it("enforces exact S+ / S / A / B / C grade boundaries", () => {
+    expect(computeArcadeGrade(54.99, 5.0)).toBe("S+");
+    expect(computeArcadeGrade(54.99, 6.0)).toBe("S+");
     // Missing >= 5.0 hearts drops < 55s to S
-    expect(computeArcadeGrade(50.0, 4.5)).toBe('S');
+    expect(computeArcadeGrade(50.0, 4.5)).toBe("S");
     // Boundary at 55.0s drops to S
-    expect(computeArcadeGrade(55.0, 6.0)).toBe('S');
-    expect(computeArcadeGrade(69.99, 1.0)).toBe('S');
+    expect(computeArcadeGrade(55.0, 6.0)).toBe("S");
+    expect(computeArcadeGrade(69.99, 1.0)).toBe("S");
     // Boundary at 70.0s drops to A
-    expect(computeArcadeGrade(70.0, 6.0)).toBe('A');
-    expect(computeArcadeGrade(84.99, 3.0)).toBe('A');
+    expect(computeArcadeGrade(70.0, 6.0)).toBe("A");
+    expect(computeArcadeGrade(84.99, 3.0)).toBe("A");
     // Boundary at 85.0s drops to B
-    expect(computeArcadeGrade(85.0, 6.0)).toBe('B');
-    expect(computeArcadeGrade(104.99, 2.0)).toBe('B');
+    expect(computeArcadeGrade(85.0, 6.0)).toBe("B");
+    expect(computeArcadeGrade(104.99, 2.0)).toBe("B");
     // Boundary at 105.0s drops to C
-    expect(computeArcadeGrade(105.0, 6.0)).toBe('C');
-    expect(computeArcadeGrade(140.0, 0.5)).toBe('C');
+    expect(computeArcadeGrade(105.0, 6.0)).toBe("C");
+    expect(computeArcadeGrade(140.0, 0.5)).toBe("C");
   });
 
-  it('computes Takedown Speedrun breakdown accurately across tiers', () => {
+  it("computes Takedown Speedrun breakdown accurately across tiers", () => {
     const fastFullHealth = calculateTakedownBreakdown({
-      mode: 'TAKEDOWN_SPEEDRUN',
-      character: 'INBARAJ',
+      mode: "TAKEDOWN_SPEEDRUN",
+      character: "INBARAJ",
       wave: 1,
       chaseSeconds: 50.0,
       clashDurationSec: 3.5, // < 4.0 -> 15000
@@ -74,11 +74,11 @@ describe('ScoringEngine — PRD Section 7 Formulas & Grades', () => {
     expect(fastFullHealth.clashSpeedBonus).toBe(15000);
     expect(fastFullHealth.healthMultiplier).toBe(1.5);
     expect(fastFullHealth.finalScore).toBe(108600);
-    expect(fastFullHealth.grade).toBe('S+');
+    expect(fastFullHealth.grade).toBe("S+");
 
     const midTier = calculateTakedownBreakdown({
-      mode: 'TAKEDOWN_SPEEDRUN',
-      character: 'MAYA',
+      mode: "TAKEDOWN_SPEEDRUN",
+      character: "MAYA",
       wave: 1,
       chaseSeconds: 60.0,
       clashDurationSec: 6.0, // <= 6.0 -> 10000
@@ -94,11 +94,11 @@ describe('ScoringEngine — PRD Section 7 Formulas & Grades', () => {
     expect(midTier.clashSpeedBonus).toBe(10000);
     expect(midTier.healthMultiplier).toBe(1.25);
     expect(midTier.finalScore).toBe(66625);
-    expect(midTier.grade).toBe('S');
+    expect(midTier.grade).toBe("S");
 
     const slowFloored = calculateTakedownBreakdown({
-      mode: 'TAKEDOWN_SPEEDRUN',
-      character: 'INBARAJ',
+      mode: "TAKEDOWN_SPEEDRUN",
+      character: "INBARAJ",
       wave: 1,
       chaseSeconds: 120.0, // catchTimeBonus floors at 10000
       clashDurationSec: 8.2, // > 6.0 -> 5000
@@ -113,10 +113,10 @@ describe('ScoringEngine — PRD Section 7 Formulas & Grades', () => {
     expect(slowFloored.clashSpeedBonus).toBe(5000);
     expect(slowFloored.healthMultiplier).toBe(1.0);
     expect(slowFloored.finalScore).toBe(15000);
-    expect(slowFloored.grade).toBe('C');
+    expect(slowFloored.grade).toBe("C");
   });
 
-  it('computes Endless Pursuit live score with permanent multiplier', () => {
+  it("computes Endless Pursuit live score with permanent multiplier", () => {
     const score1x = calculateEndlessLiveScore({
       distanceMeters: 1234.5,
       coins: 12,
@@ -138,14 +138,14 @@ describe('ScoringEngine — PRD Section 7 Formulas & Grades', () => {
   });
 });
 
-describe('PhysicsController — Runner Feel & Timings', () => {
+describe("PhysicsController — Runner Feel & Timings", () => {
   const lanes = LANDSCAPE_PERSPECTIVE.lanes;
 
-  it('completes a 110ms lane switch and supports mid-switch cancellation', () => {
+  it("completes a 110ms lane switch and supports mid-switch cancellation", () => {
     const ctrl = new PhysicsController();
-    const player = createInitialPlayerState('INBARAJ');
+    const player = createInitialPlayerState("INBARAJ");
 
-    expect(ctrl.triggerAction(player, 'RIGHT', lanes)).toBe(true);
+    expect(ctrl.triggerAction(player, "RIGHT", lanes)).toBe(true);
     expect(player.lane).toBe(1);
     expect(player.laneSwitchTimerMs).toBe(110);
 
@@ -155,7 +155,7 @@ describe('PhysicsController — Runner Feel & Timings', () => {
     expect(player.laneVisualX).toBeLessThan(lanes[2]);
 
     // Cancel mid-switch back to center lane
-    expect(ctrl.triggerAction(player, 'LEFT', lanes)).toBe(true);
+    expect(ctrl.triggerAction(player, "LEFT", lanes)).toBe(true);
     expect(player.lane).toBe(0);
     expect(player.laneSwitchTimerMs).toBe(110);
 
@@ -164,11 +164,11 @@ describe('PhysicsController — Runner Feel & Timings', () => {
     expect(player.laneVisualX).toBe(0);
   });
 
-  it('hits 2.2m jump apex at 240ms and lands at 520ms', () => {
+  it("hits 2.2m jump apex at 240ms and lands at 520ms", () => {
     const ctrl = new PhysicsController();
-    const player = createInitialPlayerState('INBARAJ');
+    const player = createInitialPlayerState("INBARAJ");
 
-    expect(ctrl.triggerAction(player, 'JUMP', lanes)).toBe(true);
+    expect(ctrl.triggerAction(player, "JUMP", lanes)).toBe(true);
     expect(player.jumpTimerMs).toBe(1);
 
     // Step 239ms -> jumpTimerMs reaches exact 240ms apex
@@ -183,18 +183,18 @@ describe('PhysicsController — Runner Feel & Timings', () => {
     expect(player.jumpTimerMs).toBe(0);
   });
 
-  it('executes a <=140ms fast-fall slam from apex and chains directly into a slide', () => {
+  it("executes a <=140ms fast-fall slam from apex and chains directly into a slide", () => {
     const ctrl = new PhysicsController();
-    const player = createInitialPlayerState('INBARAJ');
+    const player = createInitialPlayerState("INBARAJ");
 
-    ctrl.triggerAction(player, 'JUMP', lanes);
+    ctrl.triggerAction(player, "JUMP", lanes);
     ctrl.step(player, 239, lanes);
     expect(player.y).toBeCloseTo(2.2, 5);
 
     // Triggering SLIDE while airborne initiates fast-fall and buffers SLIDE
-    expect(ctrl.triggerAction(player, 'SLIDE', lanes)).toBe(true);
+    expect(ctrl.triggerAction(player, "SLIDE", lanes)).toBe(true);
     expect(player.isFastFalling).toBe(true);
-    expect(player.bufferedAction).toBe('SLIDE');
+    expect(player.bufferedAction).toBe("SLIDE");
 
     const res = ctrl.step(player, 140, lanes);
     expect(res.justLanded).toBe(true);
@@ -204,52 +204,54 @@ describe('PhysicsController — Runner Feel & Timings', () => {
     expect(player.bufferedAction).toBeNull();
   });
 
-  it('respects the 80ms coyote-time window for late jumps', () => {
+  it("respects the 80ms coyote-time window for late jumps", () => {
     const ctrl = new PhysicsController();
 
     // Within 80ms window: jump succeeds
-    const withinWindow = createInitialPlayerState('INBARAJ');
+    const withinWindow = createInitialPlayerState("INBARAJ");
     withinWindow.y = 0.05;
     withinWindow.coyoteTimerMs = 80;
     ctrl.step(withinWindow, 70, lanes);
     expect(withinWindow.coyoteTimerMs).toBe(10);
-    expect(ctrl.triggerAction(withinWindow, 'JUMP', lanes)).toBe(true);
+    expect(ctrl.triggerAction(withinWindow, "JUMP", lanes)).toBe(true);
 
     // Past 80ms window: jump is rejected and buffered instead
-    const expiredWindow = createInitialPlayerState('INBARAJ');
+    const expiredWindow = createInitialPlayerState("INBARAJ");
     expiredWindow.y = 0.05;
     expiredWindow.coyoteTimerMs = 80;
     ctrl.step(expiredWindow, 85, lanes);
     expect(expiredWindow.coyoteTimerMs).toBe(0);
-    expect(ctrl.triggerAction(expiredWindow, 'JUMP', lanes)).toBe(false);
-    expect(expiredWindow.bufferedAction).toBe('JUMP');
+    expect(ctrl.triggerAction(expiredWindow, "JUMP", lanes)).toBe(false);
+    expect(expiredWindow.bufferedAction).toBe("JUMP");
   });
 });
 
-describe('PerspectiveMath — Glancing Graze vs Direct Hit', () => {
-  it('classifies dx < 0.72 as DIRECT_HIT and 0.72 <= dx < 1.12 while lane-switching as GLANCING_GRAZE', () => {
-    const obs = makeObstacle({ worldX: 0, z: 2.0, height: 'LOW' });
+describe("PerspectiveMath — Glancing Graze vs Direct Hit", () => {
+  it("classifies dx < 0.72 as DIRECT_HIT and 0.72 <= dx < 1.12 while lane-switching as GLANCING_GRAZE", () => {
+    const obs = makeObstacle({ worldX: 0, z: 2.0, height: "LOW" });
 
-    const directPlayer = createInitialPlayerState('INBARAJ');
+    const directPlayer = createInitialPlayerState("INBARAJ");
     directPlayer.laneVisualX = 0.5;
     directPlayer.laneSwitchTimerMs = 40;
-    expect(evaluateObstacleCollision(directPlayer, obs)).toBe('DIRECT_HIT');
+    expect(evaluateObstacleCollision(directPlayer, obs)).toBe("DIRECT_HIT");
 
-    const grazePlayer = createInitialPlayerState('INBARAJ');
+    const grazePlayer = createInitialPlayerState("INBARAJ");
     grazePlayer.laneVisualX = 0.9; // 0.72 <= 0.9 < 1.12
     grazePlayer.laneSwitchTimerMs = 30;
-    expect(evaluateObstacleCollision(grazePlayer, obs)).toBe('GLANCING_GRAZE');
+    expect(evaluateObstacleCollision(grazePlayer, obs)).toBe("GLANCING_GRAZE");
 
     // Without active lane switch, edge proximity is NONE
-    const staticPlayer = createInitialPlayerState('INBARAJ');
+    const staticPlayer = createInitialPlayerState("INBARAJ");
     staticPlayer.laneVisualX = 0.9;
     staticPlayer.laneSwitchTimerMs = 0;
-    expect(evaluateObstacleCollision(staticPlayer, obs)).toBe('NONE');
+    expect(evaluateObstacleCollision(staticPlayer, obs)).toBe("NONE");
 
     // Overdrive smashes instead of taking damage
-    const overdrivePlayer = createInitialPlayerState('INBARAJ');
+    const overdrivePlayer = createInitialPlayerState("INBARAJ");
     overdrivePlayer.laneVisualX = 0.1;
     overdrivePlayer.overdriveTimerMs = 1500;
-    expect(evaluateObstacleCollision(overdrivePlayer, obs)).toBe('OVERDRIVE_SMASH');
+    expect(evaluateObstacleCollision(overdrivePlayer, obs)).toBe(
+      "OVERDRIVE_SMASH",
+    );
   });
 });

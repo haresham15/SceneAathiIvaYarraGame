@@ -1,19 +1,19 @@
-import type { GameAssetAtlas } from '../art/AtlasBaker';
-import { PALETTE } from '../art/Palette';
-import { AudioEngine } from '../audio/AudioEngine';
+import type { GameAssetAtlas } from "../art/AtlasBaker";
+import { PALETTE } from "../art/Palette";
+import { AudioEngine } from "../audio/AudioEngine";
 import {
   applyMissionProgress,
   applyRunUnlocks,
   type RunMissionEvents,
-} from '../progression/MissionEngine';
+} from "../progression/MissionEngine";
 import {
   calculateEndlessLiveScore,
   calculateTakedownBreakdown,
-} from '../progression/ScoringEngine';
+} from "../progression/ScoringEngine";
 import {
   PersistenceService,
   getDailySceneUtcInfo,
-} from '../storage/Persistence';
+} from "../storage/Persistence";
 import type {
   CharacterId,
   ChaseTier,
@@ -32,27 +32,27 @@ import type {
   RunSnapshot,
   ScoreBreakdown,
   ShopfrontSlot,
-} from '../types/game';
-import { AathiramSequencer } from './AathiramSequencer';
+} from "../types/game";
+import { AathiramSequencer } from "./AathiramSequencer";
 import {
   Mulberry32,
   SCROLL_SPEED_BY_TIER,
   generateBazaarChunk,
-} from './BazaarGenerator';
-import { ClashController } from './ClashController';
-import { CommsDirector } from './CommsDirector';
-import type { InputAction } from './../types/game';
+} from "./BazaarGenerator";
+import { ClashController } from "./ClashController";
+import { CommsDirector } from "./CommsDirector";
+import type { InputAction } from "./../types/game";
 import {
   evaluateObstacleCollision,
   getPerspectiveConfig,
   projectPoint,
   type ProjectedPoint,
-} from './PerspectiveMath';
+} from "./PerspectiveMath";
 import {
   PhysicsController,
   createInitialPlayerState,
-} from './PhysicsController';
-import { GameRenderer, type RenderableWorld } from './Renderer';
+} from "./PhysicsController";
+import { GameRenderer, type RenderableWorld } from "./Renderer";
 
 const FIXED_STEP_MS = 1000 / 60;
 const MAX_DELTA_CLAMP_MS = 50;
@@ -62,11 +62,11 @@ const WAVE_CHECKPOINT_MS = 1500;
 const WAVE_START_DISTANCE_M = 150;
 
 const ENDLESS_MODIFIERS: readonly RunModifier[] = [
-  'STANDARD',
-  'RUSH_HOUR',
-  'FESTIVAL_BAZAAR',
-  'COMMS_STATIC',
-  'NIGHT_NEON',
+  "STANDARD",
+  "RUSH_HOUR",
+  "FESTIVAL_BAZAAR",
+  "COMMS_STATIC",
+  "NIGHT_NEON",
 ];
 
 export interface EngineCallbacks {
@@ -80,26 +80,26 @@ export class GameEngine {
   private readonly audio: AudioEngine;
   private readonly renderer = new GameRenderer();
   private readonly physics = new PhysicsController();
-  private readonly comms = new CommsDirector('INBARAJ');
+  private readonly comms = new CommsDirector("INBARAJ");
   private readonly aathiram = new AathiramSequencer();
   private readonly clash = new ClashController(1);
   private readonly callbacks: EngineCallbacks;
 
   private atlas: GameAssetAtlas | null = null;
   private canvasCtx: CanvasRenderingContext2D | null = null;
-  private orientation: OrientationMode = 'LANDSCAPE';
+  private orientation: OrientationMode = "LANDSCAPE";
   private reducedMotion = false;
 
   private profile: PlayerProfile;
-  private phase: GamePhase = 'BOOT_LOADING';
+  private phase: GamePhase = "BOOT_LOADING";
   private previousActivePhase: GamePhase | null = null;
-  private mode: GameMode = 'TAKEDOWN_SPEEDRUN';
+  private mode: GameMode = "TAKEDOWN_SPEEDRUN";
   private wave = 1;
-  private modifier: RunModifier = 'STANDARD';
+  private modifier: RunModifier = "STANDARD";
   private seed = 20261130;
   private prng = new Mulberry32(20261130);
 
-  private player: PlayerState = createInitialPlayerState('INBARAJ');
+  private player: PlayerState = createInitialPlayerState("INBARAJ");
   private distanceRemainingM = WAVE_START_DISTANCE_M;
   private totalDistanceM = 0;
   private scrollDistanceM = 0;
@@ -118,7 +118,8 @@ export class GameEngine {
   private bestFastClashSec: number | null = null;
 
   private nextChunkIndex = 0;
-  private lastGeneratedRow: ReturnType<typeof generateBazaarChunk>['rows'][number] | null = null;
+  private lastGeneratedRow:
+    ReturnType<typeof generateBazaarChunk>["rows"][number] | null = null;
   private obstacles: ObstacleEntity[] = [];
   private coinEntities: CoinEntity[] = [];
   private shopfronts: ShopfrontSlot[] = [];
@@ -141,10 +142,14 @@ export class GameEngine {
   private lastRafTs = 0;
   private accumulatorMs = 0;
   private lastHudPushTs = 0;
-  private lastDiscreteKey = '';
+  private lastDiscreteKey = "";
   private avgFrameTimeMs = 1.0;
 
-  private readonly scratchProj: ProjectedPoint = { screenX: 0, screenY: 0, scale: 1 };
+  private readonly scratchProj: ProjectedPoint = {
+    screenX: 0,
+    screenY: 0,
+    scale: 1,
+  };
   private readonly worldScratch: RenderableWorld;
 
   constructor(
@@ -218,14 +223,19 @@ export class GameEngine {
 
   public setPhase(phase: GamePhase): void {
     this.phase = phase;
-    if (phase === 'BOOT_TITLE' || phase === 'CHAR_LOCKER' || phase === 'MODE_SELECT') {
+    if (
+      phase === "BOOT_TITLE" ||
+      phase === "CHAR_LOCKER" ||
+      phase === "MODE_SELECT"
+    ) {
       this.audio.stopAllLoops();
     }
     this.pushHudSnapshot(true);
   }
 
   public startLoop(): void {
-    if (this.rafId !== null || typeof requestAnimationFrame === 'undefined') return;
+    if (this.rafId !== null || typeof requestAnimationFrame === "undefined")
+      return;
     this.lastRafTs = performance.now();
     const tick = (now: number) => {
       const frameStart = performance.now();
@@ -245,7 +255,7 @@ export class GameEngine {
   }
 
   public stopLoop(): void {
-    if (this.rafId !== null && typeof cancelAnimationFrame !== 'undefined') {
+    if (this.rafId !== null && typeof cancelAnimationFrame !== "undefined") {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
@@ -256,13 +266,13 @@ export class GameEngine {
     this.wave = 1;
     this.lastBreakdown = null;
 
-    if (mode === 'DAILY_SCENE') {
+    if (mode === "DAILY_SCENE") {
       const daily = getDailySceneUtcInfo();
       this.seed = daily.seed;
       this.modifier = ENDLESS_MODIFIERS[this.seed % ENDLESS_MODIFIERS.length];
     } else {
       this.seed = (Date.now() ^ Math.floor(Math.random() * 0x7fffffff)) >>> 0;
-      this.modifier = 'STANDARD';
+      this.modifier = "STANDARD";
     }
 
     this.prng = new Mulberry32(this.seed);
@@ -295,7 +305,7 @@ export class GameEngine {
     this.resetWorldChunks();
     this.comms.createInitialState(character);
     this.previousActivePhase = null;
-    this.phase = 'CHASE_3D';
+    this.phase = "CHASE_3D";
     this.audio.startChaseLoop(1);
     this.saveRunSnapshot();
     this.pushHudSnapshot(true);
@@ -327,49 +337,55 @@ export class GameEngine {
 
     this.resetWorldChunks();
     this.comms.createInitialState(snapshot.character);
-    this.previousActivePhase = 'CHASE_3D';
+    this.previousActivePhase = "CHASE_3D";
     this.resumeCountdownMs = RESUME_COUNTDOWN_MS;
-    this.phase = 'RESUME_COUNTDOWN';
+    this.phase = "RESUME_COUNTDOWN";
     this.pushHudSnapshot(true);
   }
 
   public handleAction(action: InputAction): void {
-    if (action === 'TOGGLE_SILENT') {
-      const nextProfile = { ...this.profile, silentMode: !this.profile.silentMode };
+    if (action === "TOGGLE_SILENT") {
+      const nextProfile = {
+        ...this.profile,
+        silentMode: !this.profile.silentMode,
+      };
       this.persistence.saveProfile(nextProfile);
       this.setProfile(nextProfile);
       this.callbacks.onProfileUpdated(nextProfile);
       return;
     }
 
-    if (action === 'BOSS_KEY') {
-      if (this.phase === 'BOSS_STEALTH') {
+    if (action === "BOSS_KEY") {
+      if (this.phase === "BOSS_STEALTH") {
         this.resumeFromPause();
       } else {
-        this.enterPause('BOSS_STEALTH');
+        this.enterPause("BOSS_STEALTH");
       }
       return;
     }
 
-    if (action === 'PAUSE') {
-      if (this.phase === 'PAUSED' || this.phase === 'BOSS_STEALTH') {
+    if (action === "PAUSE") {
+      if (this.phase === "PAUSED" || this.phase === "BOSS_STEALTH") {
         this.resumeFromPause();
       } else if (
-        this.phase === 'CHASE_3D' ||
-        this.phase === 'AATHIRAM_CLIMAX' ||
-        this.phase === 'CLASH_2D'
+        this.phase === "CHASE_3D" ||
+        this.phase === "AATHIRAM_CLIMAX" ||
+        this.phase === "CLASH_2D"
       ) {
-        this.enterPause('PAUSED');
+        this.enterPause("PAUSED");
       }
       return;
     }
 
-    if (this.phase === 'CLASH_2D' && action === 'CLASH_TAP') {
+    if (this.phase === "CLASH_2D" && action === "CLASH_TAP") {
       const tapRes = this.clash.registerTap(this.clash.getState().elapsedMs);
       if (tapRes.accepted) {
-        this.audio.playSfx('PUNCH_CRUNCH', 1);
+        this.audio.playSfx("PUNCH_CRUNCH", 1);
         this.shakeTrauma = Math.min(1, this.shakeTrauma + 0.16);
-        this.comms.triggerClashHype(this.clash.getState().gauge, this.player.character);
+        this.comms.triggerClashHype(
+          this.clash.getState().gauge,
+          this.player.character,
+        );
         const cfg = getPerspectiveConfig(this.orientation);
         this.renderer.spawnBurst(
           Math.round(cfg.width * 0.56),
@@ -379,9 +395,9 @@ export class GameEngine {
         );
         if (tapRes.crossedThreshold !== null) {
           this.shakeTrauma = Math.min(1, this.shakeTrauma + 0.45);
-          this.audio.playSfx('OVERDRIVE_IGNITE', 0.9);
+          this.audio.playSfx("OVERDRIVE_IGNITE", 0.9);
         }
-        if (tapRes.outcome === 'WIN') {
+        if (tapRes.outcome === "WIN") {
           this.handleClashVictory();
         }
         this.pushHudSnapshot(true);
@@ -389,27 +405,31 @@ export class GameEngine {
       return;
     }
 
-    if (this.phase === 'CHASE_3D') {
+    if (this.phase === "CHASE_3D") {
       if (
-        action === 'LEFT' ||
-        action === 'RIGHT' ||
-        action === 'JUMP' ||
-        action === 'SLIDE' ||
-        action === 'OVERDRIVE'
+        action === "LEFT" ||
+        action === "RIGHT" ||
+        action === "JUMP" ||
+        action === "SLIDE" ||
+        action === "OVERDRIVE"
       ) {
         const cfg = getPerspectiveConfig(this.orientation);
-        const wasAirborneSlide = action === 'SLIDE' && this.player.y > 0.05;
-        const fired = this.physics.triggerAction(this.player, action, cfg.lanes);
+        const wasAirborneSlide = action === "SLIDE" && this.player.y > 0.05;
+        const fired = this.physics.triggerAction(
+          this.player,
+          action,
+          cfg.lanes,
+        );
         if (wasAirborneSlide) {
           this.fastFallSlidesCount++;
         }
         if (fired) {
           this.comms.onPlayerSteering(action, this.player.character);
-          if (action === 'OVERDRIVE') {
-            this.audio.playSfx('OVERDRIVE_IGNITE');
+          if (action === "OVERDRIVE") {
+            this.audio.playSfx("OVERDRIVE_IGNITE");
             this.shakeTrauma = Math.min(1, this.shakeTrauma + 0.25);
           } else {
-            this.audio.playSfx('LANE_ZIP');
+            this.audio.playSfx("LANE_ZIP");
           }
           this.pushHudSnapshot(true);
         }
@@ -417,15 +437,15 @@ export class GameEngine {
     }
   }
 
-  public enterPause(target: 'PAUSED' | 'BOSS_STEALTH' = 'PAUSED'): void {
+  public enterPause(target: "PAUSED" | "BOSS_STEALTH" = "PAUSED"): void {
     if (
-      this.phase === 'CHASE_3D' ||
-      this.phase === 'AATHIRAM_CLIMAX' ||
-      this.phase === 'CLASH_2D' ||
-      this.phase === 'WAVE_CHECKPOINT' ||
-      this.phase === 'RESUME_COUNTDOWN'
+      this.phase === "CHASE_3D" ||
+      this.phase === "AATHIRAM_CLIMAX" ||
+      this.phase === "CLASH_2D" ||
+      this.phase === "WAVE_CHECKPOINT" ||
+      this.phase === "RESUME_COUNTDOWN"
     ) {
-      if (this.phase !== 'RESUME_COUNTDOWN') {
+      if (this.phase !== "RESUME_COUNTDOWN") {
         this.previousActivePhase = this.phase;
       }
       this.accumulatorMs = 0;
@@ -433,29 +453,29 @@ export class GameEngine {
       this.saveRunSnapshot();
       this.phase = target;
       this.pushHudSnapshot(true);
-    } else if (this.phase === 'PAUSED' && target === 'BOSS_STEALTH') {
-      this.phase = 'BOSS_STEALTH';
+    } else if (this.phase === "PAUSED" && target === "BOSS_STEALTH") {
+      this.phase = "BOSS_STEALTH";
       this.pushHudSnapshot(true);
-    } else if (target === 'BOSS_STEALTH' && this.phase !== 'BOSS_STEALTH') {
+    } else if (target === "BOSS_STEALTH" && this.phase !== "BOSS_STEALTH") {
       this.previousActivePhase = this.phase;
       this.audio.stopAllLoops();
-      this.phase = 'BOSS_STEALTH';
+      this.phase = "BOSS_STEALTH";
       this.pushHudSnapshot(true);
     }
   }
 
   public resumeFromPause(): void {
-    if (this.phase !== 'PAUSED' && this.phase !== 'BOSS_STEALTH') return;
+    if (this.phase !== "PAUSED" && this.phase !== "BOSS_STEALTH") return;
     const prev = this.previousActivePhase;
     if (
-      prev === 'CHASE_3D' ||
-      prev === 'AATHIRAM_CLIMAX' ||
-      prev === 'CLASH_2D'
+      prev === "CHASE_3D" ||
+      prev === "AATHIRAM_CLIMAX" ||
+      prev === "CLASH_2D"
     ) {
       this.resumeCountdownMs = RESUME_COUNTDOWN_MS;
-      this.phase = 'RESUME_COUNTDOWN';
+      this.phase = "RESUME_COUNTDOWN";
     } else {
-      this.phase = prev ?? 'BOOT_TITLE';
+      this.phase = prev ?? "BOOT_TITLE";
     }
     this.pushHudSnapshot(true);
   }
@@ -468,15 +488,15 @@ export class GameEngine {
     this.negativeFlashMs = Math.max(0, this.negativeFlashMs - dtMs);
     this.renderer.stepParticles(dtMs);
 
-    if (this.phase === 'RESUME_COUNTDOWN') {
+    if (this.phase === "RESUME_COUNTDOWN") {
       this.resumeCountdownMs = Math.max(0, this.resumeCountdownMs - dtMs);
       if (this.resumeCountdownMs === 0) {
-        const target = this.previousActivePhase ?? 'CHASE_3D';
+        const target = this.previousActivePhase ?? "CHASE_3D";
         this.previousActivePhase = null;
         this.phase = target;
-        if (target === 'CHASE_3D') {
+        if (target === "CHASE_3D") {
           this.audio.startChaseLoop(this.getChaseTier());
-        } else if (target === 'AATHIRAM_CLIMAX') {
+        } else if (target === "AATHIRAM_CLIMAX") {
           this.audio.triggerAathiramCue();
         }
         this.pushHudSnapshot(true);
@@ -486,7 +506,7 @@ export class GameEngine {
       return;
     }
 
-    if (this.phase === 'WAVE_CHECKPOINT') {
+    if (this.phase === "WAVE_CHECKPOINT") {
       this.waveCheckpointMs = Math.max(0, this.waveCheckpointMs - dtMs);
       if (this.waveCheckpointMs === 0) {
         this.advanceToNextEndlessWave();
@@ -497,9 +517,9 @@ export class GameEngine {
     }
 
     if (
-      this.phase !== 'CHASE_3D' &&
-      this.phase !== 'AATHIRAM_CLIMAX' &&
-      this.phase !== 'CLASH_2D'
+      this.phase !== "CHASE_3D" &&
+      this.phase !== "AATHIRAM_CLIMAX" &&
+      this.phase !== "CLASH_2D"
     ) {
       return;
     }
@@ -509,9 +529,9 @@ export class GameEngine {
       this.accumulatorMs -= FIXED_STEP_MS;
       this.fixedTick(FIXED_STEP_MS);
       if (
-        this.phase !== 'CHASE_3D' &&
-        this.phase !== 'AATHIRAM_CLIMAX' &&
-        this.phase !== 'CLASH_2D'
+        this.phase !== "CHASE_3D" &&
+        this.phase !== "AATHIRAM_CLIMAX" &&
+        this.phase !== "CLASH_2D"
       ) {
         this.accumulatorMs = 0;
         break;
@@ -524,11 +544,11 @@ export class GameEngine {
   private fixedTick(stepMs: number): void {
     this.comms.step(stepMs);
 
-    if (this.phase === 'CHASE_3D') {
+    if (this.phase === "CHASE_3D") {
       this.tickChase3D(stepMs);
-    } else if (this.phase === 'AATHIRAM_CLIMAX') {
+    } else if (this.phase === "AATHIRAM_CLIMAX") {
       this.tickAathiramClimax(stepMs);
-    } else if (this.phase === 'CLASH_2D') {
+    } else if (this.phase === "CLASH_2D") {
       this.tickClash2D(stepMs);
     }
   }
@@ -541,7 +561,7 @@ export class GameEngine {
 
   private getScrollSpeed(tier: ChaseTier): number {
     const waveMultiplier = Math.min(1.85, 1 + (this.wave - 1) * 0.08);
-    const nightBoost = this.modifier === 'NIGHT_NEON' ? 1.1 : 1.0;
+    const nightBoost = this.modifier === "NIGHT_NEON" ? 1.1 : 1.0;
     return SCROLL_SPEED_BY_TIER[tier] * waveMultiplier * nightBoost;
   }
 
@@ -556,7 +576,7 @@ export class GameEngine {
 
     const physicsEvents = this.physics.step(this.player, stepMs, cfg.lanes);
     if (physicsEvents.justLanded && this.player.slideTimerMs > 0) {
-      this.comms.onPlayerSteering('SLIDE', this.player.character);
+      this.comms.onPlayerSteering("SLIDE", this.player.character);
     }
 
     // Scroll world forward
@@ -566,7 +586,10 @@ export class GameEngine {
 
     // Overdrive closes +6.0 m/s (+18m over 3s); base sprint matches Easwaran (0.0 m/s)
     if (this.player.overdriveTimerMs > 0) {
-      this.distanceRemainingM = Math.max(0, this.distanceRemainingM - 6.0 * dtSec);
+      this.distanceRemainingM = Math.max(
+        0,
+        this.distanceRemainingM - 6.0 * dtSec,
+      );
     }
 
     // Move shopfronts, obstacles, coins, and Overwatch pings
@@ -577,16 +600,16 @@ export class GameEngine {
       const obs = this.obstacles[i];
       obs.z -= advanceM;
       // Moving auto-rickshaws advance faster / weave in Rush Hour
-      if (obs.kind === 'MOVING_AUTO') {
+      if (obs.kind === "MOVING_AUTO") {
         obs.z -= 4.5 * dtSec;
-        if (this.modifier === 'RUSH_HOUR' && obs.z > 12 && obs.z < 36) {
+        if (this.modifier === "RUSH_HOUR" && obs.z > 12 && obs.z < 36) {
           const targetX = cfg.lanes[obs.targetLane + 1];
           obs.worldX += (targetX - obs.worldX) * Math.min(1, dtSec * 3.2);
         }
       }
       // Collision evaluation
       const outcome = evaluateObstacleCollision(this.player, obs);
-      if (outcome !== 'NONE') {
+      if (outcome !== "NONE") {
         this.applyCollisionOutcome(obs, outcome, cfg);
       }
     }
@@ -605,9 +628,20 @@ export class GameEngine {
           if (!this.tookDamageThisRun) {
             this.coinsNoDamage++;
           }
-          this.audio.playSfx('COIN_CHIME', 0.85);
-          const p = projectPoint(coinX, coin.worldY, coin.z, cfg, this.scratchProj);
-          this.renderer.spawnBurst(p.screenX, p.screenY, PALETTE.ACID_YELLOW, 6);
+          this.audio.playSfx("COIN_CHIME", 0.85);
+          const p = projectPoint(
+            coinX,
+            coin.worldY,
+            coin.z,
+            cfg,
+            this.scratchProj,
+          );
+          this.renderer.spawnBurst(
+            p.screenX,
+            p.screenY,
+            PALETTE.ACID_YELLOW,
+            6,
+          );
         }
       }
     }
@@ -626,11 +660,28 @@ export class GameEngine {
         this.overwatchMatchedCount++;
         this.syncStreak = match.nextStreak;
         this.syncBonusTotal += match.points;
-        this.distanceRemainingM = Math.max(0, this.distanceRemainingM - match.gapClosureM);
-        this.player.stamina = Math.min(5.0, this.player.stamina + match.staminaDelta);
-        this.audio.playSfx('COMMS_CHIRP');
-        const p = projectPoint(this.player.laneVisualX, 1.0, 2.0, cfg, this.scratchProj);
-        this.renderer.spawnBurst(p.screenX, p.screenY, PALETTE.ELECTRIC_CYAN, 10);
+        this.distanceRemainingM = Math.max(
+          0,
+          this.distanceRemainingM - match.gapClosureM,
+        );
+        this.player.stamina = Math.min(
+          5.0,
+          this.player.stamina + match.staminaDelta,
+        );
+        this.audio.playSfx("COMMS_CHIRP");
+        const p = projectPoint(
+          this.player.laneVisualX,
+          1.0,
+          2.0,
+          cfg,
+          this.scratchProj,
+        );
+        this.renderer.spawnBurst(
+          p.screenX,
+          p.screenY,
+          PALETTE.ELECTRIC_CYAN,
+          10,
+        );
       }
     }
 
@@ -651,7 +702,7 @@ export class GameEngine {
     );
     if (spawnedPing) {
       this.activePings.push(spawnedPing);
-      this.audio.playSfx('COMMS_CHIRP', 0.7);
+      this.audio.playSfx("COMMS_CHIRP", 0.7);
       if (spawnedPing.glitched) {
         this.rgbSliceMs = 80;
       }
@@ -675,16 +726,16 @@ export class GameEngine {
 
   private applyCollisionOutcome(
     obs: ObstacleEntity,
-    outcome: 'DIRECT_HIT' | 'GLANCING_GRAZE' | 'OVERDRIVE_SMASH',
+    outcome: "DIRECT_HIT" | "GLANCING_GRAZE" | "OVERDRIVE_SMASH",
     cfg: ReturnType<typeof getPerspectiveConfig>,
   ): void {
     const p = projectPoint(obs.worldX, 0.8, obs.z, cfg, this.scratchProj);
 
-    if (outcome === 'OVERDRIVE_SMASH') {
+    if (outcome === "OVERDRIVE_SMASH") {
       obs.smashed = true;
       this.overdriveSmashes++;
       this.shakeTrauma = Math.min(1, this.shakeTrauma + 0.35);
-      this.audio.playSfx('PUNCH_CRUNCH', 1);
+      this.audio.playSfx("PUNCH_CRUNCH", 1);
       this.renderer.spawnBurst(p.screenX, p.screenY, PALETTE.ACID_YELLOW, 12);
       return;
     }
@@ -693,11 +744,11 @@ export class GameEngine {
     this.tookDamageThisRun = true;
     this.coinsNoDamage = 0;
 
-    if (outcome === 'GLANCING_GRAZE') {
+    if (outcome === "GLANCING_GRAZE") {
       this.player.hearts = Math.max(0, this.player.hearts - 0.5);
       this.player.invulnTimerMs = 400;
       this.shakeTrauma = Math.min(1, this.shakeTrauma + 0.3);
-      this.audio.playSfx('STUMBLE_BUZZ', 0.7);
+      this.audio.playSfx("STUMBLE_BUZZ", 0.7);
       this.renderer.spawnBurst(p.screenX, p.screenY, PALETTE.EMOJI_ORANGE, 8);
     } else {
       // DIRECT_HIT: Anti-Cheese Stumble Penalty (PRD 2.3)
@@ -711,7 +762,7 @@ export class GameEngine {
       this.player.invulnTimerMs = 1200;
       this.rgbSliceMs = 90;
       this.shakeTrauma = Math.min(1, this.shakeTrauma + 0.65);
-      this.audio.playSfx('STUMBLE_BUZZ', 1);
+      this.audio.playSfx("STUMBLE_BUZZ", 1);
       this.renderer.spawnBurst(p.screenX, p.screenY, PALETTE.HERO_CRIMSON, 14);
     }
 
@@ -722,7 +773,7 @@ export class GameEngine {
 
   private enterAathiramClimax(): void {
     this.aathiram.reset();
-    this.phase = 'AATHIRAM_CLIMAX';
+    this.phase = "AATHIRAM_CLIMAX";
     this.audio.triggerAathiramCue();
     this.pushHudSnapshot(true);
   }
@@ -735,12 +786,12 @@ export class GameEngine {
     if (res.triggeredBeatDrop) {
       this.negativeFlashMs = 50;
       this.shakeTrauma = 0.85;
-      this.audio.playSfx('GLITCH_BURST', 1);
+      this.audio.playSfx("GLITCH_BURST", 1);
     }
     if (res.completed) {
       this.clashWinnerIsPlayer = false;
       this.clash.reset(this.wave);
-      this.phase = 'CLASH_2D';
+      this.phase = "CLASH_2D";
       this.comms.triggerClashHype(35, this.player.character);
       this.pushHudSnapshot(true);
     }
@@ -748,9 +799,9 @@ export class GameEngine {
 
   private tickClash2D(stepMs: number): void {
     const outcome = this.clash.step(stepMs);
-    if (outcome === 'WIN') {
+    if (outcome === "WIN") {
       this.handleClashVictory();
-    } else if (outcome === 'LOSS') {
+    } else if (outcome === "LOSS") {
       this.handleClashLoss();
     }
   }
@@ -762,13 +813,13 @@ export class GameEngine {
       this.bestFastClashSec = clashSec;
     }
 
-    if (this.mode === 'ENDLESS_PURSUIT') {
+    if (this.mode === "ENDLESS_PURSUIT") {
       this.waveBonusTotal += 15000 * this.wave;
       this.player.hearts = Math.min(6.0, this.player.hearts + 1.0);
-      this.audio.playSfx('LEVEL_UP');
-      this.persistProgressionAndUnlocks(this.wave, 'S');
+      this.audio.playSfx("LEVEL_UP");
+      this.persistProgressionAndUnlocks(this.wave, "S");
       this.waveCheckpointMs = WAVE_CHECKPOINT_MS;
-      this.phase = 'WAVE_CHECKPOINT';
+      this.phase = "WAVE_CHECKPOINT";
       this.saveRunSnapshot();
       this.pushHudSnapshot(true);
       return;
@@ -791,21 +842,25 @@ export class GameEngine {
     });
     this.lastBreakdown = breakdown;
     this.audio.stopAllLoops();
-    this.audio.playSfx('MISSION_COMPLETED');
+    this.audio.playSfx("MISSION_COMPLETED");
     this.persistence.clearRunSnapshot();
     this.callbacks.onSnapshotSaved(null);
 
-    const updatedProfile = this.persistProgressionAndUnlocks(this.wave, breakdown.grade, breakdown.finalScore);
+    const updatedProfile = this.persistProgressionAndUnlocks(
+      this.wave,
+      breakdown.grade,
+      breakdown.finalScore,
+    );
     this.recordLeaderboardResult(updatedProfile, breakdown);
 
-    this.phase = 'MISSION_COMPLETED';
+    this.phase = "MISSION_COMPLETED";
     this.pushHudSnapshot(true);
   }
 
   private handleClashLoss(): void {
     this.tookDamageThisRun = true;
     this.player.hearts = Math.max(0, this.player.hearts - 1.5);
-    this.audio.playSfx('STUMBLE_BUZZ', 1);
+    this.audio.playSfx("STUMBLE_BUZZ", 1);
     if (this.player.hearts <= 0) {
       this.handleGameOver();
       return;
@@ -815,7 +870,7 @@ export class GameEngine {
     this.distanceRemainingM = 65;
     this.player.invulnTimerMs = 1200;
     this.rgbSliceMs = 100;
-    this.phase = 'CHASE_3D';
+    this.phase = "CHASE_3D";
     this.audio.startChaseLoop(this.getChaseTier());
     this.saveRunSnapshot();
     this.pushHudSnapshot(true);
@@ -823,7 +878,7 @@ export class GameEngine {
 
   private handleGameOver(): void {
     this.audio.stopAllLoops();
-    this.audio.playSfx('STUMBLE_BUZZ', 1);
+    this.audio.playSfx("STUMBLE_BUZZ", 1);
     this.persistence.clearRunSnapshot();
     this.callbacks.onSnapshotSaved(null);
 
@@ -840,20 +895,25 @@ export class GameEngine {
       overdriveSmashes: this.overdriveSmashes,
       waveBonusTotal: this.waveBonusTotal,
       catchTimeBonus: 0,
-      coinAndSyncPoints: this.coins * 250 + this.syncBonusTotal + this.overdriveSmashes * 300,
+      coinAndSyncPoints:
+        this.coins * 250 + this.syncBonusTotal + this.overdriveSmashes * 300,
       clashSpeedBonus: 0,
       healthMultiplier: 1.0,
       permanentMultiplier: this.profile.permanentMultiplier,
       finalScore: liveScore,
-      grade: 'C',
+      grade: "C",
       distanceMeters: Math.round(this.totalDistanceM),
     };
     this.lastBreakdown = breakdown;
-    const updated = this.persistProgressionAndUnlocks(this.wave - 1, 'C', liveScore);
-    if (this.mode === 'ENDLESS_PURSUIT') {
+    const updated = this.persistProgressionAndUnlocks(
+      this.wave - 1,
+      "C",
+      liveScore,
+    );
+    if (this.mode === "ENDLESS_PURSUIT") {
       this.recordLeaderboardResult(updated, breakdown);
     }
-    this.phase = 'GAME_OVER';
+    this.phase = "GAME_OVER";
     this.pushHudSnapshot(true);
   }
 
@@ -864,7 +924,7 @@ export class GameEngine {
     const modIndex = Math.floor(this.prng.next() * ENDLESS_MODIFIERS.length);
     this.modifier = ENDLESS_MODIFIERS[modIndex];
     this.resetWorldChunks();
-    this.phase = 'CHASE_3D';
+    this.phase = "CHASE_3D";
     this.audio.startChaseLoop(this.getChaseTier());
     this.saveRunSnapshot();
     this.pushHudSnapshot(true);
@@ -872,7 +932,7 @@ export class GameEngine {
 
   private persistProgressionAndUnlocks(
     waveCleared: number,
-    grade: ScoreBreakdown['grade'],
+    grade: ScoreBreakdown["grade"],
     scoreOverride?: number,
   ): PlayerProfile {
     const score = scoreOverride ?? this.computeCurrentLiveScore();
@@ -892,18 +952,18 @@ export class GameEngine {
       grade,
       score,
       tookDamage: this.tookDamageThisRun,
-      isDaily: this.mode === 'DAILY_SCENE',
+      isDaily: this.mode === "DAILY_SCENE",
       dailyDateUtc: dailyInfo.dateStr,
     });
 
     const nextProfile: PlayerProfile = {
       ...unlockResult.profile,
       bestTakedownScore:
-        this.mode === 'TAKEDOWN_SPEEDRUN'
+        this.mode === "TAKEDOWN_SPEEDRUN"
           ? Math.max(unlockResult.profile.bestTakedownScore, score)
           : unlockResult.profile.bestTakedownScore,
       bestEndlessScore:
-        this.mode === 'ENDLESS_PURSUIT'
+        this.mode === "ENDLESS_PURSUIT"
           ? Math.max(unlockResult.profile.bestEndlessScore, score)
           : unlockResult.profile.bestEndlessScore,
       bestWave: Math.max(unlockResult.profile.bestWave, this.wave),
@@ -920,11 +980,11 @@ export class GameEngine {
     breakdown: ScoreBreakdown,
   ): void {
     const tab: LeaderboardTab =
-      breakdown.mode === 'TAKEDOWN_SPEEDRUN'
-        ? 'TAKEDOWN_TIME'
-        : breakdown.mode === 'ENDLESS_PURSUIT'
-          ? 'ENDLESS_SCORE'
-          : 'DAILY_SCENE';
+      breakdown.mode === "TAKEDOWN_SPEEDRUN"
+        ? "TAKEDOWN_TIME"
+        : breakdown.mode === "ENDLESS_PURSUIT"
+          ? "ENDLESS_SCORE"
+          : "DAILY_SCENE";
     const dailyInfo = getDailySceneUtcInfo();
     const updated = this.persistence.recordLeaderboardEntry(profile, tab, {
       id: `${Date.now()}-${Math.floor(Math.random() * 9999)}`,
@@ -937,7 +997,7 @@ export class GameEngine {
       grade: breakdown.grade,
       dateUtc: dailyInfo.dateStr,
       firstAttemptCrown:
-        tab === 'DAILY_SCENE' && profile.dailyAttemptsToday <= 1,
+        tab === "DAILY_SCENE" && profile.dailyAttemptsToday <= 1,
     });
     this.profile = updated;
     this.callbacks.onProfileUpdated(updated);
@@ -945,20 +1005,21 @@ export class GameEngine {
 
   public saveRunSnapshot(): void {
     if (
-      this.phase !== 'CHASE_3D' &&
-      this.phase !== 'AATHIRAM_CLIMAX' &&
-      this.phase !== 'CLASH_2D' &&
-      this.phase !== 'PAUSED' &&
-      this.phase !== 'RESUME_COUNTDOWN' &&
-      this.phase !== 'WAVE_CHECKPOINT'
+      this.phase !== "CHASE_3D" &&
+      this.phase !== "AATHIRAM_CLIMAX" &&
+      this.phase !== "CLASH_2D" &&
+      this.phase !== "PAUSED" &&
+      this.phase !== "RESUME_COUNTDOWN" &&
+      this.phase !== "WAVE_CHECKPOINT"
     ) {
       return;
     }
     // The checkpoint wave is already won and rewarded: save it as the start of the
     // next wave, or resuming would replay (and re-reward) the same clash.
     const atCheckpoint =
-      this.phase === 'WAVE_CHECKPOINT' ||
-      (this.phase === 'PAUSED' && this.previousActivePhase === 'WAVE_CHECKPOINT');
+      this.phase === "WAVE_CHECKPOINT" ||
+      (this.phase === "PAUSED" &&
+        this.previousActivePhase === "WAVE_CHECKPOINT");
     const snapshot: RunSnapshot = {
       schemaVersion: 1,
       savedAtIso: new Date().toISOString(),
@@ -1071,39 +1132,44 @@ export class GameEngine {
 
   private prunePassedEntities(): void {
     this.obstacles = this.obstacles.filter((o) => o.z > -4 && !o.smashed);
-    this.coinEntities = this.coinEntities.filter((c) => c.z > -4 && !c.collected);
+    this.coinEntities = this.coinEntities.filter(
+      (c) => c.z > -4 && !c.collected,
+    );
     this.shopfronts = this.shopfronts.filter((s) => s.z > -18);
     this.activePings = this.activePings.filter((p) => p.z > -4 && !p.resolved);
   }
 
-  private findUpcomingSafeHint(): { lane: LaneIndex; action: 'LANE' | 'JUMP' | 'SLIDE' } {
+  private findUpcomingSafeHint(): {
+    lane: LaneIndex;
+    action: "LANE" | "JUMP" | "SLIDE";
+  } {
     for (let i = 0; i < this.obstacles.length; i++) {
       const obs = this.obstacles[i];
       if (obs.z > 14 && obs.z < 44) {
-        if (obs.height === 'LOW') {
-          return { lane: obs.lane, action: 'JUMP' };
+        if (obs.height === "LOW") {
+          return { lane: obs.lane, action: "JUMP" };
         }
-        if (obs.height === 'HIGH') {
-          return { lane: obs.lane, action: 'SLIDE' };
+        if (obs.height === "HIGH") {
+          return { lane: obs.lane, action: "SLIDE" };
         }
         const safeLane: LaneIndex = obs.lane === 0 ? 1 : 0;
-        return { lane: safeLane, action: 'LANE' };
+        return { lane: safeLane, action: "LANE" };
       }
     }
     const lanes: readonly LaneIndex[] = [-1, 0, 1];
-    return { lane: lanes[this.prng.nextInt(0, 2)], action: 'LANE' };
+    return { lane: lanes[this.prng.nextInt(0, 2)], action: "LANE" };
   }
 
   private renderFrame(): void {
     if (!this.canvasCtx || !this.atlas) return;
     if (
-      this.phase !== 'CHASE_3D' &&
-      this.phase !== 'AATHIRAM_CLIMAX' &&
-      this.phase !== 'CLASH_2D' &&
-      this.phase !== 'PAUSED' &&
-      this.phase !== 'RESUME_COUNTDOWN' &&
-      this.phase !== 'WAVE_CHECKPOINT' &&
-      this.phase !== 'MISSION_COMPLETED'
+      this.phase !== "CHASE_3D" &&
+      this.phase !== "AATHIRAM_CLIMAX" &&
+      this.phase !== "CLASH_2D" &&
+      this.phase !== "PAUSED" &&
+      this.phase !== "RESUME_COUNTDOWN" &&
+      this.phase !== "WAVE_CHECKPOINT" &&
+      this.phase !== "MISSION_COMPLETED"
     ) {
       return;
     }
@@ -1121,12 +1187,12 @@ export class GameEngine {
     this.worldScratch.shopfronts = this.shopfronts;
     this.worldScratch.activePings = this.activePings;
     this.worldScratch.aathiram =
-      this.phase === 'AATHIRAM_CLIMAX' ? this.aathiram.getState() : null;
+      this.phase === "AATHIRAM_CLIMAX" ? this.aathiram.getState() : null;
     this.worldScratch.clash =
-      this.phase === 'CLASH_2D' ||
-      this.phase === 'WAVE_CHECKPOINT' ||
-      this.phase === 'MISSION_COMPLETED' ||
-      (this.phase === 'PAUSED' && this.previousActivePhase === 'CLASH_2D')
+      this.phase === "CLASH_2D" ||
+      this.phase === "WAVE_CHECKPOINT" ||
+      this.phase === "MISSION_COMPLETED" ||
+      (this.phase === "PAUSED" && this.previousActivePhase === "CLASH_2D")
         ? this.clash.getState()
         : null;
     this.worldScratch.clashWinnerIsPlayer = this.clashWinnerIsPlayer;
@@ -1136,7 +1202,8 @@ export class GameEngine {
     this.worldScratch.shakeTimeSec = this.shakeTimeSec;
     this.worldScratch.beatPhase = this.audio.getBeatPhase(this.animTimeMs);
     this.worldScratch.crtEnabled = this.profile.crtEnabled;
-    this.worldScratch.beatVisualizerEnabled = this.profile.beatVisualizerEnabled;
+    this.worldScratch.beatVisualizerEnabled =
+      this.profile.beatVisualizerEnabled;
     this.worldScratch.reducedMotion = this.reducedMotion;
     this.worldScratch.animTimeMs = this.animTimeMs;
 
@@ -1149,7 +1216,11 @@ export class GameEngine {
     const score = this.computeCurrentLiveScore();
     const discreteKey = `${this.phase}|${this.player.hearts}|${Math.floor(this.player.stamina * 2)}|${Math.round(this.distanceRemainingM)}|${this.coins}|${this.syncStreak}|${comms.callout}|${comms.dpadFlash}|${this.wave}|${this.profile.silentMode}|${this.profile.crtEnabled}`;
 
-    if (!force && discreteKey === this.lastDiscreteKey && nowTs - this.lastHudPushTs < HUD_THROTTLE_MS) {
+    if (
+      !force &&
+      discreteKey === this.lastDiscreteKey &&
+      nowTs - this.lastHudPushTs < HUD_THROTTLE_MS
+    ) {
       return;
     }
 
@@ -1179,7 +1250,8 @@ export class GameEngine {
       clashHits: clashState.hitCount,
       dpadFlash: comms.dpadFlash,
       comms,
-      aathiram: this.phase === 'AATHIRAM_CLIMAX' ? this.aathiram.getState() : null,
+      aathiram:
+        this.phase === "AATHIRAM_CLIMAX" ? this.aathiram.getState() : null,
       resumeCountdownMs: Math.round(this.resumeCountdownMs),
       silentMode: this.profile.silentMode,
       crtEnabled: this.profile.crtEnabled,

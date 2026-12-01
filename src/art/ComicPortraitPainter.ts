@@ -1,14 +1,14 @@
-import { PALETTE, createBenDayPattern } from './Palette';
+import { PALETTE, createBenDayPattern } from "./Palette";
 
 export interface ComicAtlas {
-  suriyaSplash: HTMLCanvasElement;       // 480x270 Ref 02
+  suriyaSplash: HTMLCanvasElement; // 480x270 Ref 02
   mayaUnlockedSplash: HTMLCanvasElement; // 480x270 Ref 04
-  carRoofInba: HTMLCanvasElement;        // 480x270 Car-rooftop close-up
-  iSeeYouGesture: HTMLCanvasElement;     // 480x270 Two-finger "I see you" gesture frame
-  loungingMayaCameo: HTMLCanvasElement;  // 200x110 Giant comic Maya cameo blocker (Ref 06)
+  carRoofInba: HTMLCanvasElement; // 480x270 Car-rooftop close-up
+  iSeeYouGesture: HTMLCanvasElement; // 480x270 Two-finger "I see you" gesture frame
+  loungingMayaCameo: HTMLCanvasElement; // 200x110 Giant comic Maya cameo blocker (Ref 06)
   commsMaya: [HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement]; // 72x72 3-frame talk loop
   commsInba: [HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement]; // 72x72 role-swap 3-frame talk loop
-  crtScanlines: HTMLCanvasElement;       // 480x270 18% opacity scanlines + subtle bezel vignette
+  crtScanlines: HTMLCanvasElement; // 480x270 18% opacity scanlines + subtle bezel vignette
   benDayMagenta: CanvasPattern | null;
   benDayCyan: CanvasPattern | null;
 }
@@ -23,24 +23,24 @@ type Point = readonly [number, number];
 type TalkFrame = 0 | 1 | 2;
 
 const PIXEL_FONT: Record<string, readonly string[]> = {
-  A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
-  C: ['01111', '10000', '10000', '10000', '10000', '10000', '01111'],
-  D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'],
-  E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
-  H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
-  K: ['10001', '10010', '10100', '11000', '10100', '10010', '10001'],
-  L: ['10000', '10000', '10000', '10000', '10000', '10000', '11111'],
-  N: ['10001', '11001', '10101', '10011', '10001', '10001', '10001'],
-  O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
-  P: ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
-  R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
-  T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
-  U: ['10001', '10001', '10001', '10001', '10001', '10001', '01110'],
-  Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'],
-  '0': ['01110', '10011', '10101', '10101', '11001', '10001', '01110'],
-  '1': ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
-  '|': ['00100', '00100', '00100', '00100', '00100', '00100', '00100'],
-  ' ': ['00000', '00000', '00000', '00000', '00000', '00000', '00000'],
+  A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+  C: ["01111", "10000", "10000", "10000", "10000", "10000", "01111"],
+  D: ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
+  E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+  H: ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
+  K: ["10001", "10010", "10100", "11000", "10100", "10010", "10001"],
+  L: ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
+  N: ["10001", "11001", "10101", "10011", "10001", "10001", "10001"],
+  O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+  P: ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
+  R: ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+  T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+  U: ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
+  Y: ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
+  "0": ["01110", "10011", "10101", "10101", "11001", "10001", "01110"],
+  "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+  "|": ["00100", "00100", "00100", "00100", "00100", "00100", "00100"],
+  " ": ["00000", "00000", "00000", "00000", "00000", "00000", "00000"],
 };
 
 function inkRgba(alpha: number): string {
@@ -55,10 +55,10 @@ function makeCanvas(
   width: number,
   height: number,
 ): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D | null } {
-  const canvas = document.createElement('canvas');
+  const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext("2d");
   if (ctx) {
     ctx.imageSmoothingEnabled = false;
   }
@@ -85,14 +85,17 @@ function createPatternFromTile(
   if (!ctx) return null;
   const tile = createBenDayPattern(fg, bg, cellSize, dotRadius);
   if (!tile) return null;
-  const tileCtx = tile.getContext('2d');
+  const tileCtx = tile.getContext("2d");
   if (tileCtx) {
     tileCtx.imageSmoothingEnabled = false;
   }
-  return ctx.createPattern(tile, 'repeat');
+  return ctx.createPattern(tile, "repeat");
 }
 
-function tracePoly(ctx: CanvasRenderingContext2D, points: readonly Point[]): void {
+function tracePoly(
+  ctx: CanvasRenderingContext2D,
+  points: readonly Point[],
+): void {
   if (points.length === 0) return;
   ctx.beginPath();
   ctx.moveTo(points[0][0], points[0][1]);
@@ -115,7 +118,7 @@ function fillStrokePoly(
   if (stroke) {
     ctx.strokeStyle = stroke;
     ctx.lineWidth = lineWidth;
-    ctx.lineJoin = 'round';
+    ctx.lineJoin = "round";
     ctx.stroke();
   }
 }
@@ -125,7 +128,7 @@ function strokeOpenPath(
   points: readonly Point[],
   stroke: string,
   lineWidth: number,
-  cap: CanvasLineCap = 'round',
+  cap: CanvasLineCap = "round",
 ): void {
   if (points.length < 2) return;
   ctx.beginPath();
@@ -136,7 +139,7 @@ function strokeOpenPath(
   ctx.strokeStyle = stroke;
   ctx.lineWidth = lineWidth;
   ctx.lineCap = cap;
-  ctx.lineJoin = 'round';
+  ctx.lineJoin = "round";
   ctx.stroke();
 }
 
@@ -188,8 +191,14 @@ function drawHalftoneTriangles(
     const angle = rng() * Math.PI * 2;
     const pts: Point[] = [
       [x + Math.cos(angle) * size, y + Math.sin(angle) * size],
-      [x + Math.cos(angle + 2.1) * size * 0.85, y + Math.sin(angle + 2.1) * size * 0.85],
-      [x + Math.cos(angle + 4.2) * size * 0.9, y + Math.sin(angle + 4.2) * size * 0.9],
+      [
+        x + Math.cos(angle + 2.1) * size * 0.85,
+        y + Math.sin(angle + 2.1) * size * 0.85,
+      ],
+      [
+        x + Math.cos(angle + 4.2) * size * 0.9,
+        y + Math.sin(angle + 4.2) * size * 0.9,
+      ],
     ];
     const pat = patterns[i % patterns.length];
     tracePoly(ctx, pts);
@@ -241,7 +250,12 @@ function drawHalftoneCornerWipes(
   height: number,
   span: number,
 ): void {
-  const corners: ReadonlyArray<{ x: number; y: number; dx: number; dy: number }> = [
+  const corners: ReadonlyArray<{
+    x: number;
+    y: number;
+    dx: number;
+    dy: number;
+  }> = [
     { x: 0, y: 0, dx: 1, dy: 1 },
     { x: width, y: 0, dx: -1, dy: 1 },
     { x: 0, y: height, dx: 1, dy: -1 },
@@ -292,11 +306,11 @@ function drawPixelText(
 
   for (let i = 0; i < upper.length; i++) {
     const ch = upper[i];
-    const glyph = PIXEL_FONT[ch] ?? PIXEL_FONT[' '];
+    const glyph = PIXEL_FONT[ch] ?? PIXEL_FONT[" "];
     for (let row = 0; row < glyph.length; row++) {
       const line = glyph[row];
       for (let col = 0; col < line.length; col++) {
-        if (line[col] !== '1') continue;
+        if (line[col] !== "1") continue;
         const px = cursorX + col * s;
         const py = Math.round(y) + row * s;
         ctx.fillStyle = shadowColor;
@@ -305,7 +319,7 @@ function drawPixelText(
         ctx.fillRect(px, py, s, s);
       }
     }
-    cursorX += (ch === '|' ? 4 : 6) * s;
+    cursorX += (ch === "|" ? 4 : 6) * s;
   }
   return cursorX - s;
 }
@@ -328,7 +342,7 @@ function drawVectorBlockLetter(
   const polys: Point[][] = [];
 
   switch (ch) {
-    case 'S':
+    case "S":
       rects.push(
         [x, y, w, t],
         [x, y, t, h * 0.55],
@@ -337,10 +351,10 @@ function drawVectorBlockLetter(
         [x, y + h - t, w, t],
       );
       break;
-    case 'U':
+    case "U":
       rects.push([x, y, t, h], [x + w - t, y, t, h], [x, y + h - t, w, t]);
       break;
-    case 'R':
+    case "R":
       rects.push(
         [x, y, t, h],
         [x, y, w, t],
@@ -354,28 +368,26 @@ function drawVectorBlockLetter(
         [x + w - t * 1.05, y + h],
       ]);
       break;
-    case 'I':
+    case "I":
       rects.push(
         [x, y, w, t * 0.85],
         [x + (w - t) * 0.5, y, t, h],
         [x, y + h - t * 0.85, w, t * 0.85],
       );
       break;
-    case 'Y':
-      polys.push(
-        [
-          [x, y],
-          [x + t, y],
-          [x + w * 0.5, y + h * 0.52],
-          [x + w - t, y],
-          [x + w, y],
-          [x + w * 0.5 + t * 0.5, y + h * 0.58],
-          [x + w * 0.5 - t * 0.5, y + h * 0.58],
-        ],
-      );
+    case "Y":
+      polys.push([
+        [x, y],
+        [x + t, y],
+        [x + w * 0.5, y + h * 0.52],
+        [x + w - t, y],
+        [x + w, y],
+        [x + w * 0.5 + t * 0.5, y + h * 0.58],
+        [x + w * 0.5 - t * 0.5, y + h * 0.58],
+      ]);
       rects.push([x + (w - t) * 0.5, y + h * 0.48, t, h * 0.52]);
       break;
-    case 'A':
+    case "A":
       polys.push([
         [x + w * 0.5 - t * 0.55, y],
         [x + w * 0.5 + t * 0.55, y],
@@ -387,7 +399,7 @@ function drawVectorBlockLetter(
       ]);
       rects.push([x + t * 0.7, y + h * 0.58, w - t * 1.4, t * 0.9]);
       break;
-    case 'M':
+    case "M":
       rects.push([x, y, t, h], [x + w - t, y, t, h]);
       polys.push([
         [x, y],
@@ -403,14 +415,29 @@ function drawVectorBlockLetter(
       rects.push([x, y, w, h]);
   }
 
-  const drawPass = (dx: number, dy: number, passFill: string | CanvasPattern, passOutline?: string): void => {
+  const drawPass = (
+    dx: number,
+    dy: number,
+    passFill: string | CanvasPattern,
+    passOutline?: string,
+  ): void => {
     ctx.fillStyle = passFill;
     for (const [rx, ry, rw, rh] of rects) {
-      ctx.fillRect(Math.round(rx + dx), Math.round(ry + dy), Math.round(rw), Math.round(rh));
+      ctx.fillRect(
+        Math.round(rx + dx),
+        Math.round(ry + dy),
+        Math.round(rw),
+        Math.round(rh),
+      );
       if (passOutline) {
         ctx.strokeStyle = passOutline;
         ctx.lineWidth = 2;
-        ctx.strokeRect(Math.round(rx + dx), Math.round(ry + dy), Math.round(rw), Math.round(rh));
+        ctx.strokeRect(
+          Math.round(rx + dx),
+          Math.round(ry + dy),
+          Math.round(rw),
+          Math.round(rh),
+        );
       }
     }
     for (const poly of polys) {
@@ -459,7 +486,12 @@ function drawMouthByFrame(
       1,
     );
     ctx.fillStyle = PALETTE.PURE_WHITE;
-    ctx.fillRect(Math.round(cx - 4 * s), Math.round(cy - 0.5 * s), Math.round(8 * s), Math.round(1.6 * s));
+    ctx.fillRect(
+      Math.round(cx - 4 * s),
+      Math.round(cy - 0.5 * s),
+      Math.round(8 * s),
+      Math.round(1.6 * s),
+    );
     return;
   }
 
@@ -476,9 +508,19 @@ function drawMouthByFrame(
     1.2,
   );
   ctx.fillStyle = PALETTE.PURE_WHITE;
-  ctx.fillRect(Math.round(cx - 5.5 * s), Math.round(cy - 1 * s), Math.round(11 * s), Math.round(2 * s));
+  ctx.fillRect(
+    Math.round(cx - 5.5 * s),
+    Math.round(cy - 1 * s),
+    Math.round(11 * s),
+    Math.round(2 * s),
+  );
   ctx.fillStyle = PALETTE.HERO_CRIMSON;
-  ctx.fillRect(Math.round(cx - 4 * s), Math.round(cy + 4 * s), Math.round(8 * s), Math.round(2.5 * s));
+  ctx.fillRect(
+    Math.round(cx - 4 * s),
+    Math.round(cy + 4 * s),
+    Math.round(8 * s),
+    Math.round(2.5 * s),
+  );
 }
 
 function drawSuriyaSplash(
@@ -547,7 +589,13 @@ function drawSuriyaSplash(
     [246, 218],
     [258, 270],
   ];
-  fillStrokePoly(ctx, headSilhouette, PALETTE.ELECTRIC_CYAN, PALETTE.ELECTRIC_CYAN, 7);
+  fillStrokePoly(
+    ctx,
+    headSilhouette,
+    PALETTE.ELECTRIC_CYAN,
+    PALETTE.ELECTRIC_CYAN,
+    7,
+  );
   fillStrokePoly(ctx, headSilhouette, PALETTE.INK_BLACK, PALETTE.INK_BLACK, 3);
 
   // Shirt & neck
@@ -818,9 +866,33 @@ function drawSuriyaSplash(
     PALETTE.INK_BLACK,
     2,
   );
-  strokeOpenPath(ctx, [[106, 129], [106, 146]], PALETTE.INK_BLACK, 2);
-  strokeOpenPath(ctx, [[118, 126], [118, 146]], PALETTE.INK_BLACK, 2);
-  strokeOpenPath(ctx, [[129, 131], [129, 148]], PALETTE.INK_BLACK, 2);
+  strokeOpenPath(
+    ctx,
+    [
+      [106, 129],
+      [106, 146],
+    ],
+    PALETTE.INK_BLACK,
+    2,
+  );
+  strokeOpenPath(
+    ctx,
+    [
+      [118, 126],
+      [118, 146],
+    ],
+    PALETTE.INK_BLACK,
+    2,
+  );
+  strokeOpenPath(
+    ctx,
+    [
+      [129, 131],
+      [129, 148],
+    ],
+    PALETTE.INK_BLACK,
+    2,
+  );
 
   // Square retro grey digital wristwatch on raised wrist
   fillStrokePoly(
@@ -907,7 +979,7 @@ function drawSuriyaSplash(
   // Right-side arcade typography: "THE ONE" + giant "SURIYA" + boxed "PLAYER | 01"
   drawPixelText(
     ctx,
-    'THE ONE',
+    "THE ONE",
     302,
     56,
     3,
@@ -916,7 +988,7 @@ function drawSuriyaSplash(
     PALETTE.INK_BLACK,
   );
 
-  const suriyaLetters = ['S', 'U', 'R', 'I', 'Y', 'A'];
+  const suriyaLetters = ["S", "U", "R", "I", "Y", "A"];
   const letterW = 24;
   const letterH = 54;
   const startX = 278;
@@ -943,7 +1015,16 @@ function drawSuriyaSplash(
   ctx.strokeStyle = PALETTE.ELECTRIC_CYAN;
   ctx.lineWidth = 2;
   ctx.strokeRect(286, 168, 164, 30);
-  drawPixelText(ctx, 'PLAYER | 01', 300, 176, 2, PALETTE.PURE_WHITE, PALETTE.ELECTRIC_CYAN, PALETTE.DARK_PURPLE);
+  drawPixelText(
+    ctx,
+    "PLAYER | 01",
+    300,
+    176,
+    2,
+    PALETTE.PURE_WHITE,
+    PALETTE.ELECTRIC_CYAN,
+    PALETTE.DARK_PURPLE,
+  );
 
   return canvas;
 }
@@ -991,7 +1072,7 @@ function drawMayaUnlockedSplash(
   // Giant slanted dark halftone "MAYA" letters across background
   ctx.save();
   ctx.transform(1, -0.1, -0.18, 1, 34, 18);
-  const mayaChars = ['M', 'A', 'Y', 'A'];
+  const mayaChars = ["M", "A", "Y", "A"];
   for (let i = 0; i < mayaChars.length; i++) {
     drawVectorBlockLetter(
       ctx,
@@ -1015,14 +1096,32 @@ function drawMayaUnlockedSplash(
   ctx.strokeStyle = PALETTE.ELECTRIC_CYAN;
   ctx.lineWidth = 2;
   ctx.strokeRect(14, 120, 128, 24);
-  drawPixelText(ctx, 'CHARACTER', 24, 125, 2, PALETTE.PURE_WHITE, PALETTE.PURE_WHITE, PALETTE.INK_BLACK);
+  drawPixelText(
+    ctx,
+    "CHARACTER",
+    24,
+    125,
+    2,
+    PALETTE.PURE_WHITE,
+    PALETTE.PURE_WHITE,
+    PALETTE.INK_BLACK,
+  );
 
   ctx.fillStyle = PALETTE.INK_BLACK;
   ctx.fillRect(344, 120, 118, 24);
   ctx.strokeStyle = PALETTE.NEON_LIME;
   ctx.lineWidth = 2;
   ctx.strokeRect(344, 120, 118, 24);
-  drawPixelText(ctx, 'UNLOCKED', 354, 125, 2, PALETTE.PURE_WHITE, PALETTE.PURE_WHITE, PALETTE.INK_BLACK);
+  drawPixelText(
+    ctx,
+    "UNLOCKED",
+    354,
+    125,
+    2,
+    PALETTE.PURE_WHITE,
+    PALETTE.PURE_WHITE,
+    PALETTE.INK_BLACK,
+  );
 
   // Center cel-shaded Maya portrait with #00F0FF outer contour aura
   const mayaOuter: Point[] = [
@@ -1040,7 +1139,13 @@ function drawMayaUnlockedSplash(
     [316, 212],
     [328, 270],
   ];
-  fillStrokePoly(ctx, mayaOuter, PALETTE.ELECTRIC_CYAN, PALETTE.ELECTRIC_CYAN, 8);
+  fillStrokePoly(
+    ctx,
+    mayaOuter,
+    PALETTE.ELECTRIC_CYAN,
+    PALETTE.ELECTRIC_CYAN,
+    8,
+  );
   fillStrokePoly(ctx, mayaOuter, PALETTE.INK_BLACK, PALETTE.INK_BLACK, 3);
 
   // #E62020 red crew-neck tee
@@ -1160,8 +1265,24 @@ function drawMayaUnlockedSplash(
   );
 
   // Intense determined eyes & brows
-  strokeOpenPath(ctx, [[206, 114], [228, 120]], PALETTE.INK_BLACK, 3.5);
-  strokeOpenPath(ctx, [[274, 114], [252, 120]], PALETTE.INK_BLACK, 3.5);
+  strokeOpenPath(
+    ctx,
+    [
+      [206, 114],
+      [228, 120],
+    ],
+    PALETTE.INK_BLACK,
+    3.5,
+  );
+  strokeOpenPath(
+    ctx,
+    [
+      [274, 114],
+      [252, 120],
+    ],
+    PALETTE.INK_BLACK,
+    3.5,
+  );
 
   fillStrokePoly(
     ctx,
@@ -1195,8 +1316,26 @@ function drawMayaUnlockedSplash(
   ctx.fillRect(258, 127, 3, 3);
 
   // Nose & determined lips
-  strokeOpenPath(ctx, [[240, 128], [238, 150], [244, 152]], PALETTE.INK_BLACK, 2);
-  strokeOpenPath(ctx, [[226, 168], [240, 171], [254, 168]], PALETTE.INK_BLACK, 2.5);
+  strokeOpenPath(
+    ctx,
+    [
+      [240, 128],
+      [238, 150],
+      [244, 152],
+    ],
+    PALETTE.INK_BLACK,
+    2,
+  );
+  strokeOpenPath(
+    ctx,
+    [
+      [226, 168],
+      [240, 171],
+      [254, 168],
+    ],
+    PALETTE.INK_BLACK,
+    2.5,
+  );
 
   // Front hair bangs + stray dark hair strand falling diagonally across nose/eye
   fillStrokePoly(
@@ -1255,7 +1394,12 @@ function drawCarRoofInba(
     180,
     360,
     22,
-    [PALETTE.ASPHALT_DARK, PALETTE.DEEP_PURPLE, PALETTE.SYNTH_PURPLE, PALETTE.INK_BLACK],
+    [
+      PALETTE.ASPHALT_DARK,
+      PALETTE.DEEP_PURPLE,
+      PALETTE.SYNTH_PURPLE,
+      PALETTE.INK_BLACK,
+    ],
     0.2,
     magentaPat,
   );
@@ -1309,7 +1453,15 @@ function drawCarRoofInba(
     PALETTE.INK_BLACK,
     2,
   );
-  strokeOpenPath(ctx, [[80, 208], [400, 208]], PALETTE.ELECTRIC_CYAN, 2);
+  strokeOpenPath(
+    ctx,
+    [
+      [80, 208],
+      [400, 208],
+    ],
+    PALETTE.ELECTRIC_CYAN,
+    2,
+  );
 
   // Inba crouched low atop car roof with #00F0FF contour aura
   const inbaAura: Point[] = [
@@ -1324,7 +1476,13 @@ function drawCarRoofInba(
     [344, 198],
     [322, 226],
   ];
-  fillStrokePoly(ctx, inbaAura, PALETTE.ELECTRIC_CYAN, PALETTE.ELECTRIC_CYAN, 6);
+  fillStrokePoly(
+    ctx,
+    inbaAura,
+    PALETTE.ELECTRIC_CYAN,
+    PALETTE.ELECTRIC_CYAN,
+    6,
+  );
   fillStrokePoly(ctx, inbaAura, PALETTE.INK_BLACK, PALETTE.INK_BLACK, 3);
 
   // Crouched legs (khaki shorts) & torso (navy tee)
@@ -1406,8 +1564,24 @@ function drawCarRoofInba(
     PALETTE.INK_BLACK,
   );
   // Fierce scanning eyes
-  strokeOpenPath(ctx, [[214, 92], [234, 96]], PALETTE.INK_BLACK, 3);
-  strokeOpenPath(ctx, [[264, 92], [244, 96]], PALETTE.INK_BLACK, 3);
+  strokeOpenPath(
+    ctx,
+    [
+      [214, 92],
+      [234, 96],
+    ],
+    PALETTE.INK_BLACK,
+    3,
+  );
+  strokeOpenPath(
+    ctx,
+    [
+      [264, 92],
+      [244, 96],
+    ],
+    PALETTE.INK_BLACK,
+    3,
+  );
   ctx.fillStyle = PALETTE.PURE_WHITE;
   ctx.fillRect(218, 98, 14, 5);
   ctx.fillRect(246, 98, 14, 5);
@@ -1471,7 +1645,12 @@ function drawISeeYouGesture(
     132,
     360,
     32,
-    [PALETTE.DARK_PURPLE, PALETTE.SYNTH_PURPLE, PALETTE.INK_BLACK, PALETTE.HOT_MAGENTA],
+    [
+      PALETTE.DARK_PURPLE,
+      PALETTE.SYNTH_PURPLE,
+      PALETTE.INK_BLACK,
+      PALETTE.HOT_MAGENTA,
+    ],
     0.04,
     magentaPat,
   );
@@ -1512,8 +1691,24 @@ function drawISeeYouGesture(
     PALETTE.INK_BLACK,
     3,
   );
-  strokeOpenPath(ctx, [[138, 56], [218, 68]], PALETTE.INK_BLACK, 5);
-  strokeOpenPath(ctx, [[342, 56], [262, 68]], PALETTE.INK_BLACK, 5);
+  strokeOpenPath(
+    ctx,
+    [
+      [138, 56],
+      [218, 68],
+    ],
+    PALETTE.INK_BLACK,
+    5,
+  );
+  strokeOpenPath(
+    ctx,
+    [
+      [342, 56],
+      [262, 68],
+    ],
+    PALETTE.INK_BLACK,
+    5,
+  );
   fillStrokePoly(
     ctx,
     [
@@ -1559,7 +1754,13 @@ function drawISeeYouGesture(
     [336, 206],
     [328, 270],
   ];
-  fillStrokePoly(ctx, handAura, PALETTE.ELECTRIC_CYAN, PALETTE.ELECTRIC_CYAN, 7);
+  fillStrokePoly(
+    ctx,
+    handAura,
+    PALETTE.ELECTRIC_CYAN,
+    PALETTE.ELECTRIC_CYAN,
+    7,
+  );
   fillStrokePoly(ctx, handAura, PALETTE.INK_BLACK, PALETTE.INK_BLACK, 3);
 
   // Palm & forearm
@@ -1628,8 +1829,26 @@ function drawISeeYouGesture(
   );
 
   // Cyan snap streaks from eyes to fingertips
-  drawLightningBolt(ctx, [[182, 92], [186, 116], [194, 134]], 3.5, 1.5);
-  drawLightningBolt(ctx, [[296, 92], [284, 116], [278, 134]], 3.5, 1.5);
+  drawLightningBolt(
+    ctx,
+    [
+      [182, 92],
+      [186, 116],
+      [194, 134],
+    ],
+    3.5,
+    1.5,
+  );
+  drawLightningBolt(
+    ctx,
+    [
+      [296, 92],
+      [284, 116],
+      [278, 134],
+    ],
+    3.5,
+    1.5,
+  );
 
   drawHalftoneCornerWipes(ctx, SPLASH_W, SPLASH_H, 42);
   return canvas;
@@ -1655,7 +1874,13 @@ function drawLoungingMayaCameo(): HTMLCanvasElement {
     [102, 92],
     [32, 94],
   ];
-  fillStrokePoly(ctx, outerContour, PALETTE.ELECTRIC_CYAN, PALETTE.ELECTRIC_CYAN, 5);
+  fillStrokePoly(
+    ctx,
+    outerContour,
+    PALETTE.ELECTRIC_CYAN,
+    PALETTE.ELECTRIC_CYAN,
+    5,
+  );
   fillStrokePoly(ctx, outerContour, PALETTE.INK_BLACK, PALETTE.INK_BLACK, 2);
 
   // Black track pants with crisp white side stripe
@@ -1671,8 +1896,26 @@ function drawLoungingMayaCameo(): HTMLCanvasElement {
     PALETTE.INK_BLACK,
     2,
   );
-  strokeOpenPath(ctx, [[94, 66], [164, 68]], PALETTE.PURE_WHITE, 3, 'butt');
-  strokeOpenPath(ctx, [[94, 72], [164, 74]], PALETTE.PURE_WHITE, 1.5, 'butt');
+  strokeOpenPath(
+    ctx,
+    [
+      [94, 66],
+      [164, 68],
+    ],
+    PALETTE.PURE_WHITE,
+    3,
+    "butt",
+  );
+  strokeOpenPath(
+    ctx,
+    [
+      [94, 72],
+      [164, 74],
+    ],
+    PALETTE.PURE_WHITE,
+    1.5,
+    "butt",
+  );
 
   // White sneakers
   fillStrokePoly(
@@ -1762,9 +2005,25 @@ function drawLoungingMayaCameo(): HTMLCanvasElement {
   ctx.fillStyle = PALETTE.ELECTRIC_CYAN;
   ctx.fillRect(48, 34, 2, 2);
   ctx.fillRect(60, 34, 2, 2);
-  strokeOpenPath(ctx, [[48, 44], [58, 45]], PALETTE.INK_BLACK, 1.5);
+  strokeOpenPath(
+    ctx,
+    [
+      [48, 44],
+      [58, 45],
+    ],
+    PALETTE.INK_BLACK,
+    1.5,
+  );
   // Stray diagonal strand
-  strokeOpenPath(ctx, [[56, 20], [50, 40]], PALETTE.INK_BLACK, 2);
+  strokeOpenPath(
+    ctx,
+    [
+      [56, 20],
+      [50, 40],
+    ],
+    PALETTE.INK_BLACK,
+    2,
+  );
 
   return canvas;
 }
@@ -1799,7 +2058,10 @@ function bakeCommsFrames(
   return [canvases[0], canvases[1], canvases[2]];
 }
 
-function drawCommsMayaSubject(ctx: CanvasRenderingContext2D, frame: TalkFrame): void {
+function drawCommsMayaSubject(
+  ctx: CanvasRenderingContext2D,
+  frame: TalkFrame,
+): void {
   const jawDrop = frame === 0 ? 0 : frame === 1 ? 2 : 4;
 
   // Cyan rim behind bust
@@ -1881,8 +2143,24 @@ function drawCommsMayaSubject(ctx: CanvasRenderingContext2D, frame: TalkFrame): 
 
   // Eyes & brows
   const browLift = frame === 2 ? -1 : 0;
-  strokeOpenPath(ctx, [[25, 29 + browLift], [33, 31 + browLift]], PALETTE.INK_BLACK, 2);
-  strokeOpenPath(ctx, [[47, 29 + browLift], [39, 31 + browLift]], PALETTE.INK_BLACK, 2);
+  strokeOpenPath(
+    ctx,
+    [
+      [25, 29 + browLift],
+      [33, 31 + browLift],
+    ],
+    PALETTE.INK_BLACK,
+    2,
+  );
+  strokeOpenPath(
+    ctx,
+    [
+      [47, 29 + browLift],
+      [39, 31 + browLift],
+    ],
+    PALETTE.INK_BLACK,
+    2,
+  );
   ctx.fillStyle = PALETTE.PURE_WHITE;
   ctx.fillRect(25, 32, 8, 4);
   ctx.fillRect(39, 32, 8, 4);
@@ -1907,12 +2185,23 @@ function drawCommsMayaSubject(ctx: CanvasRenderingContext2D, frame: TalkFrame): 
     ],
     PALETTE.INK_BLACK,
   );
-  strokeOpenPath(ctx, [[38, 18], [31, 41]], PALETTE.INK_BLACK, 2);
+  strokeOpenPath(
+    ctx,
+    [
+      [38, 18],
+      [31, 41],
+    ],
+    PALETTE.INK_BLACK,
+    2,
+  );
 
   drawMouthByFrame(ctx, 36, 44, frame, 0.85);
 }
 
-function drawCommsInbaSubject(ctx: CanvasRenderingContext2D, frame: TalkFrame): void {
+function drawCommsInbaSubject(
+  ctx: CanvasRenderingContext2D,
+  frame: TalkFrame,
+): void {
   const jawDrop = frame === 0 ? 0 : frame === 1 ? 2 : 4;
 
   // Cyan rim behind bust
@@ -2014,12 +2303,37 @@ function drawCommsInbaSubject(ctx: CanvasRenderingContext2D, frame: TalkFrame): 
     ],
     PALETTE.INK_BLACK,
   );
-  strokeOpenPath(ctx, [[24, 15], [38, 12], [48, 17]], PALETTE.ASPHALT_STRIPE, 2);
+  strokeOpenPath(
+    ctx,
+    [
+      [24, 15],
+      [38, 12],
+      [48, 17],
+    ],
+    PALETTE.ASPHALT_STRIPE,
+    2,
+  );
 
   // Fierce brows & eyes
   const browLift = frame === 2 ? -1 : 0;
-  strokeOpenPath(ctx, [[24, 28 + browLift], [34, 31 + browLift]], PALETTE.INK_BLACK, 2.5);
-  strokeOpenPath(ctx, [[48, 28 + browLift], [38, 31 + browLift]], PALETTE.INK_BLACK, 2.5);
+  strokeOpenPath(
+    ctx,
+    [
+      [24, 28 + browLift],
+      [34, 31 + browLift],
+    ],
+    PALETTE.INK_BLACK,
+    2.5,
+  );
+  strokeOpenPath(
+    ctx,
+    [
+      [48, 28 + browLift],
+      [38, 31 + browLift],
+    ],
+    PALETTE.INK_BLACK,
+    2.5,
+  );
   ctx.fillStyle = PALETTE.PURE_WHITE;
   ctx.fillRect(25, 32, 8, 4);
   ctx.fillRect(39, 32, 8, 4);
@@ -2066,12 +2380,26 @@ function drawCrtScanlines(): HTMLCanvasElement {
   return canvas;
 }
 
-export function bakeComicAtlas(refCtx?: CanvasRenderingContext2D | null): ComicAtlas {
+export function bakeComicAtlas(
+  refCtx?: CanvasRenderingContext2D | null,
+): ComicAtlas {
   const suriyaSetup = makeCanvas(1, 1);
   const patternCtx = refCtx ?? suriyaSetup.ctx;
 
-  const benDayMagenta = createPatternFromTile(patternCtx, PALETTE.HOT_MAGENTA, null, 8, 2);
-  const benDayCyan = createPatternFromTile(patternCtx, PALETTE.ELECTRIC_CYAN, null, 8, 2);
+  const benDayMagenta = createPatternFromTile(
+    patternCtx,
+    PALETTE.HOT_MAGENTA,
+    null,
+    8,
+    2,
+  );
+  const benDayCyan = createPatternFromTile(
+    patternCtx,
+    PALETTE.ELECTRIC_CYAN,
+    null,
+    8,
+    2,
+  );
 
   const suriyaSplash = drawSuriyaSplash(benDayMagenta, benDayCyan);
   const mayaUnlockedSplash = drawMayaUnlockedSplash(benDayMagenta, benDayCyan);

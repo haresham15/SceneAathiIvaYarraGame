@@ -8,7 +8,7 @@ import type {
   OverwatchPing,
   PlayerState,
   RunModifier,
-} from '../types/game';
+} from "../types/game";
 
 export const INTEL_LEAD_SEC_BY_TIER: Record<ChaseTier, number> = {
   1: 1.0,
@@ -34,28 +34,28 @@ const TIER_SPAWN_WINDOW_MS: Record<ChaseTier, { min: number; max: number }> = {
 };
 
 function getPartnerSpeaker(playerCharacter: CharacterId): CharacterId {
-  return playerCharacter === 'INBARAJ' ? 'MAYA' : 'INBARAJ';
+  return playerCharacter === "INBARAJ" ? "MAYA" : "INBARAJ";
 }
 
 function getLaneLabel(lane: LaneIndex): string {
-  if (lane === -1) return 'LEFT';
-  if (lane === 0) return 'CENTER';
-  return 'RIGHT';
+  if (lane === -1) return "LEFT";
+  if (lane === 0) return "CENTER";
+  return "RIGHT";
 }
 
 function formatPingCallout(
   lane: LaneIndex,
-  requiredAction: 'LANE' | 'JUMP' | 'SLIDE',
+  requiredAction: "LANE" | "JUMP" | "SLIDE",
 ): string {
   const laneLabel = getLaneLabel(lane);
-  if (requiredAction === 'JUMP') {
+  if (requiredAction === "JUMP") {
     return `${laneLabel} OBSTACLE — VAULT IT!`;
   }
-  if (requiredAction === 'SLIDE') {
+  if (requiredAction === "SLIDE") {
     return `${laneLabel} BARRIER — SLIDE LOW!`;
   }
   if (lane === 0) {
-    return 'AUTO CLEAR — HOLD CENTER!';
+    return "AUTO CLEAR — HOLD CENTER!";
   }
   return `AUTO CLEAR — CUT ${laneLabel}!`;
 }
@@ -68,7 +68,7 @@ export class CommsDirector {
   private nextPingIntervalMs: number | null = null;
   private nextPingId = 1;
 
-  constructor(playerCharacter: CharacterId = 'INBARAJ') {
+  constructor(playerCharacter: CharacterId = "INBARAJ") {
     this.state = this.createInitialState(playerCharacter);
   }
 
@@ -82,8 +82,8 @@ export class CommsDirector {
 
     this.state = {
       speaker,
-      callout: speaker === 'MAYA' ? 'EYES ON EASWARAN!' : 'ON YOUR LEAD, MAYA!',
-      mood: 'NEUTRAL',
+      callout: speaker === "MAYA" ? "EYES ON EASWARAN!" : "ON YOUR LEAD, MAYA!",
+      mood: "NEUTRAL",
       talkFrame: 0,
       dpadFlash: null,
       dpadFlashMs: 0,
@@ -95,43 +95,43 @@ export class CommsDirector {
   }
 
   public onPlayerSteering(
-    action: 'LEFT' | 'RIGHT' | 'JUMP' | 'SLIDE' | 'OVERDRIVE',
+    action: "LEFT" | "RIGHT" | "JUMP" | "SLIDE" | "OVERDRIVE",
     playerChar: CharacterId,
   ): void {
     this.state.speaker = getPartnerSpeaker(playerChar);
 
     let callout: string;
-    let mood: CommsMood = 'ALERT';
+    let mood: CommsMood = "ALERT";
     let dpadFlash: DpadDirection = this.state.dpadFlash;
 
     switch (action) {
-      case 'LEFT':
-        callout = playerChar === 'INBARAJ' ? 'LEFT, INBA!' : 'LEFT, MAYA!';
-        dpadFlash = 'LEFT';
+      case "LEFT":
+        callout = playerChar === "INBARAJ" ? "LEFT, INBA!" : "LEFT, MAYA!";
+        dpadFlash = "LEFT";
         this.state.dpadFlash = dpadFlash;
         this.state.dpadFlashMs = DPAD_FLASH_DURATION_MS;
         break;
-      case 'RIGHT':
-        callout = 'CUT RIGHT!';
-        dpadFlash = 'RIGHT';
+      case "RIGHT":
+        callout = "CUT RIGHT!";
+        dpadFlash = "RIGHT";
         this.state.dpadFlash = dpadFlash;
         this.state.dpadFlashMs = DPAD_FLASH_DURATION_MS;
         break;
-      case 'JUMP':
-        callout = 'VAULT IT!';
-        dpadFlash = 'UP';
+      case "JUMP":
+        callout = "VAULT IT!";
+        dpadFlash = "UP";
         this.state.dpadFlash = dpadFlash;
         this.state.dpadFlashMs = DPAD_FLASH_DURATION_MS;
         break;
-      case 'SLIDE':
-        callout = 'SLIDE LOW!';
-        dpadFlash = 'DOWN';
+      case "SLIDE":
+        callout = "SLIDE LOW!";
+        dpadFlash = "DOWN";
         this.state.dpadFlash = dpadFlash;
         this.state.dpadFlashMs = DPAD_FLASH_DURATION_MS;
         break;
-      case 'OVERDRIVE':
-        callout = 'NOW! FULL SPEED!';
-        mood = 'HYPE';
+      case "OVERDRIVE":
+        callout = "NOW! FULL SPEED!";
+        mood = "HYPE";
         this.state.staminaPulseMs = STAMINA_PULSE_DURATION_MS;
         break;
     }
@@ -146,15 +146,15 @@ export class CommsDirector {
     this.state.glitched = false;
 
     if (gauge >= 75) {
-      this.state.callout = 'FINISH HIM!';
-      this.state.mood = 'HYPE';
+      this.state.callout = "FINISH HIM!";
+      this.state.mood = "HYPE";
     } else if (gauge >= 45) {
       this.state.callout =
-        playerChar === 'INBARAJ' ? 'FASTER, INBA!' : 'FASTER, MAYA!';
-      this.state.mood = 'HYPE';
+        playerChar === "INBARAJ" ? "FASTER, INBA!" : "FASTER, MAYA!";
+      this.state.mood = "HYPE";
     } else {
       this.state.callout = "DON'T LET GO!";
-      this.state.mood = 'ALERT';
+      this.state.mood = "ALERT";
     }
 
     this.startTalkLoop();
@@ -166,7 +166,7 @@ export class CommsDirector {
     modifier: RunModifier,
     scrollSpeed: number,
     openLaneHint: LaneIndex,
-    requiredAction: 'LANE' | 'JUMP' | 'SLIDE',
+    requiredAction: "LANE" | "JUMP" | "SLIDE",
     prngNext: number,
   ): OverwatchPing | null {
     const u = Math.max(0, Math.min(1, prngNext));
@@ -189,11 +189,11 @@ export class CommsDirector {
     this.nextPingIntervalMs = windowMs.min + u * (windowMs.max - windowMs.min);
 
     const z = scrollSpeed * INTEL_LEAD_SEC_BY_TIER[tier] + 4;
-    const glitched = tier === 3 || modifier === 'COMMS_STATIC';
+    const glitched = tier === 3 || modifier === "COMMS_STATIC";
     const calloutText = formatPingCallout(openLaneHint, requiredAction);
 
     this.state.callout = calloutText;
-    this.state.mood = 'ALERT';
+    this.state.mood = "ALERT";
     this.state.glitched = glitched;
     this.startTalkLoop();
 
@@ -238,9 +238,9 @@ export class CommsDirector {
     }
 
     const actionSatisfied =
-      ping.requiredAction === 'LANE' ||
-      (ping.requiredAction === 'JUMP' && player.y > 0.25) ||
-      (ping.requiredAction === 'SLIDE' && player.slideTimerMs > 0);
+      ping.requiredAction === "LANE" ||
+      (ping.requiredAction === "JUMP" && player.y > 0.25) ||
+      (ping.requiredAction === "SLIDE" && player.slideTimerMs > 0);
 
     if (!actionSatisfied) {
       return {
@@ -255,13 +255,13 @@ export class CommsDirector {
     ping.resolved = true;
 
     const gapClosureM =
-      modifier === 'COMMS_STATIC' ? 10.0 : SYNC_CLOSURE_BY_TIER[tier];
+      modifier === "COMMS_STATIC" ? 10.0 : SYNC_CLOSURE_BY_TIER[tier];
     const staminaDelta = 1.0;
     const nextStreak = Math.min(5, syncStreak + 1);
     const points = 500 * nextStreak;
 
     this.state.callout = `SYNC x${nextStreak}! CLOSING IN!`;
-    this.state.mood = 'HYPE';
+    this.state.mood = "HYPE";
     this.state.staminaPulseMs = STAMINA_PULSE_DURATION_MS;
     this.startTalkLoop();
 
@@ -285,10 +285,7 @@ export class CommsDirector {
     }
 
     if (this.state.staminaPulseMs > 0) {
-      this.state.staminaPulseMs = Math.max(
-        0,
-        this.state.staminaPulseMs - dtMs,
-      );
+      this.state.staminaPulseMs = Math.max(0, this.state.staminaPulseMs - dtMs);
     }
 
     if (this.talkRemainingMs > 0) {

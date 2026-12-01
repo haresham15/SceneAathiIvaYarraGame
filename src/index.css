@@ -27,8 +27,8 @@
   --text-highlight: var(--color-yellow-acid);
 
   /* Fonts */
-  --font-display: 'Press Start 2P', 'Courier New', monospace;
-  --font-pixel-ui: 'Silkscreen', 'Press Start 2P', monospace;
+  --font-display: "Press Start 2P", "Courier New", monospace;
+  --font-pixel-ui: "Silkscreen", "Press Start 2P", monospace;
 }
 
 *,
@@ -84,7 +84,9 @@ textarea {
     inset 0 2px 0 rgba(255, 255, 255, 0.55),
     0 4px 0 var(--border-ink),
     0 0 0 2px var(--text-primary);
-  transition: transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition:
+    transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
   cursor: pointer;
 }
 

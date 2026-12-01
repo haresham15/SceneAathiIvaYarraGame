@@ -4,7 +4,7 @@ import type {
   MasteryBadgeId,
   MissionTemplateId,
   PlayerProfile,
-} from '../types/game';
+} from "../types/game";
 
 export interface RunMissionEvents {
   overwatchPingsMatched: number;
@@ -16,12 +16,12 @@ export interface RunMissionEvents {
 }
 
 const MISSION_CYCLE: readonly MissionTemplateId[] = [
-  'OVERWATCH_PINGS',
-  'FAST_FALL_SLIDES',
-  'OVERDRIVE_SMASHES',
-  'NO_DAMAGE_COINS',
-  'REACH_WAVE',
-  'FAST_CLASH',
+  "OVERWATCH_PINGS",
+  "FAST_FALL_SLIDES",
+  "OVERDRIVE_SMASHES",
+  "NO_DAMAGE_COINS",
+  "REACH_WAVE",
+  "FAST_CLASH",
 ];
 
 const MAX_PERMANENT_MULTIPLIER = 30;
@@ -37,7 +37,7 @@ function buildMissionFromTemplate(
 ): ActiveMission {
   const id = `m-${setIndex}-${slotIndex}`;
   switch (templateId) {
-    case 'OVERWATCH_PINGS': {
+    case "OVERWATCH_PINGS": {
       const target = 12 + setIndex * 2;
       return {
         id,
@@ -48,7 +48,7 @@ function buildMissionFromTemplate(
         completed: false,
       };
     }
-    case 'FAST_FALL_SLIDES': {
+    case "FAST_FALL_SLIDES": {
       const target = 10 + setIndex * 2;
       return {
         id,
@@ -59,7 +59,7 @@ function buildMissionFromTemplate(
         completed: false,
       };
     }
-    case 'OVERDRIVE_SMASHES': {
+    case "OVERDRIVE_SMASHES": {
       const target = 6 + setIndex * 2;
       return {
         id,
@@ -70,7 +70,7 @@ function buildMissionFromTemplate(
         completed: false,
       };
     }
-    case 'NO_DAMAGE_COINS': {
+    case "NO_DAMAGE_COINS": {
       const target = 15 + setIndex * 5;
       return {
         id,
@@ -81,7 +81,7 @@ function buildMissionFromTemplate(
         completed: false,
       };
     }
-    case 'REACH_WAVE': {
+    case "REACH_WAVE": {
       const target = Math.min(6, 2 + Math.floor(setIndex / 2));
       return {
         id,
@@ -92,7 +92,7 @@ function buildMissionFromTemplate(
         completed: false,
       };
     }
-    case 'FAST_CLASH': {
+    case "FAST_CLASH": {
       const thresholdSec = getFastClashThresholdSec(setIndex);
       return {
         id,
@@ -113,7 +113,8 @@ function buildMissionFromTemplate(
 export function dealMissionSet(setIndex: number): ActiveMission[] {
   const start = (setIndex * 3) % MISSION_CYCLE.length;
   return [0, 1, 2].map((slotIndex) => {
-    const templateId = MISSION_CYCLE[(start + slotIndex) % MISSION_CYCLE.length];
+    const templateId =
+      MISSION_CYCLE[(start + slotIndex) % MISSION_CYCLE.length];
     return buildMissionFromTemplate(templateId, setIndex, slotIndex);
   });
 }
@@ -133,22 +134,29 @@ function advanceMission(
 
   let nextProgress = mission.progress;
   switch (mission.templateId) {
-    case 'OVERWATCH_PINGS':
-      nextProgress = mission.progress + Math.max(0, events.overwatchPingsMatched);
+    case "OVERWATCH_PINGS":
+      nextProgress =
+        mission.progress + Math.max(0, events.overwatchPingsMatched);
       break;
-    case 'FAST_FALL_SLIDES':
+    case "FAST_FALL_SLIDES":
       nextProgress = mission.progress + Math.max(0, events.fastFallSlides);
       break;
-    case 'OVERDRIVE_SMASHES':
+    case "OVERDRIVE_SMASHES":
       nextProgress = mission.progress + Math.max(0, events.overdriveSmashes);
       break;
-    case 'NO_DAMAGE_COINS':
-      nextProgress = Math.max(mission.progress, Math.max(0, events.coinsThisRunNoDamage));
+    case "NO_DAMAGE_COINS":
+      nextProgress = Math.max(
+        mission.progress,
+        Math.max(0, events.coinsThisRunNoDamage),
+      );
       break;
-    case 'REACH_WAVE':
-      nextProgress = Math.max(mission.progress, Math.max(0, events.waveReached));
+    case "REACH_WAVE":
+      nextProgress = Math.max(
+        mission.progress,
+        Math.max(0, events.waveReached),
+      );
       break;
-    case 'FAST_CLASH': {
+    case "FAST_CLASH": {
       const thresholdSec = getFastClashThresholdSec(setIndex);
       if (
         events.fastClashWonSec !== null &&
@@ -177,7 +185,11 @@ function advanceMission(
 export function applyMissionProgress(
   profile: PlayerProfile,
   events: RunMissionEvents,
-): { profile: PlayerProfile; multiplierLeveledUp: boolean; newlyUnlocked: string[] } {
+): {
+  profile: PlayerProfile;
+  multiplierLeveledUp: boolean;
+  newlyUnlocked: string[];
+} {
   const updatedMissions = profile.activeMissions.map((mission) =>
     advanceMission(mission, events, profile.missionSetIndex),
   );
@@ -202,7 +214,9 @@ export function applyMissionProgress(
   );
   const multiplierLeveledUp = nextMultiplier > profile.permanentMultiplier;
   const nextSetIndex = profile.missionSetIndex + 1;
-  const newlyUnlocked = multiplierLeveledUp ? [`MULTIPLIER_${nextMultiplier}X`] : [];
+  const newlyUnlocked = multiplierLeveledUp
+    ? [`MULTIPLIER_${nextMultiplier}X`]
+    : [];
 
   return {
     profile: {
@@ -287,19 +301,22 @@ export function applyRunUnlocks(
   let mayaUnlocked = profile.unlocks.mayaUnlocked;
   if (params.waveCleared >= 1 && !mayaUnlocked) {
     mayaUnlocked = true;
-    newlyUnlocked.push('MAYA_UNLOCKED');
+    newlyUnlocked.push("MAYA_UNLOCKED");
   }
 
   let crtFilterUnlocked = profile.unlocks.crtFilterUnlocked;
   if (profile.runsAttempted >= 3 && !crtFilterUnlocked) {
     crtFilterUnlocked = true;
-    newlyUnlocked.push('CRT_FILTER_UNLOCKED');
+    newlyUnlocked.push("CRT_FILTER_UNLOCKED");
   }
 
   let beatVisualizerUnlocked = profile.unlocks.beatVisualizerUnlocked;
-  if ((params.grade === 'S' || params.grade === 'S+') && !beatVisualizerUnlocked) {
+  if (
+    (params.grade === "S" || params.grade === "S+") &&
+    !beatVisualizerUnlocked
+  ) {
     beatVisualizerUnlocked = true;
-    newlyUnlocked.push('BEAT_VISUALIZER_UNLOCKED');
+    newlyUnlocked.push("BEAT_VISUALIZER_UNLOCKED");
   }
 
   const dailyUpdate = computeNextDailyStreak(
@@ -317,16 +334,16 @@ export function applyRunUnlocks(
   };
 
   if (params.waveCleared >= 3) {
-    awardBadge('WAVE_3_VETERAN');
+    awardBadge("WAVE_3_VETERAN");
   }
   if (params.waveCleared >= 1 && !params.tookDamage) {
-    awardBadge('ZERO_HIT_GHOST');
+    awardBadge("ZERO_HIT_GHOST");
   }
   if (params.score >= 100000) {
-    awardBadge('HUNDRED_K_CLUB');
+    awardBadge("HUNDRED_K_CLUB");
   }
   if (dailyUpdate.dailyStreak >= 7) {
-    awardBadge('SEVEN_DAY_STREAK');
+    awardBadge("SEVEN_DAY_STREAK");
   }
 
   return {

@@ -3,10 +3,10 @@ import type {
   OrientationMode,
   PerspectiveConfig,
   PlayerState,
-} from '../types/game';
+} from "../types/game";
 
 export const LANDSCAPE_PERSPECTIVE: PerspectiveConfig = {
-  orientation: 'LANDSCAPE',
+  orientation: "LANDSCAPE",
   width: 480,
   height: 270,
   vpX: 240,
@@ -20,7 +20,7 @@ export const LANDSCAPE_PERSPECTIVE: PerspectiveConfig = {
 };
 
 export const PORTRAIT_PERSPECTIVE: PerspectiveConfig = {
-  orientation: 'PORTRAIT',
+  orientation: "PORTRAIT",
   width: 270,
   height: 480,
   vpX: 135,
@@ -33,8 +33,12 @@ export const PORTRAIT_PERSPECTIVE: PerspectiveConfig = {
   wallOffsetX: 3.7,
 };
 
-export function getPerspectiveConfig(orientation: OrientationMode): PerspectiveConfig {
-  return orientation === 'LANDSCAPE' ? LANDSCAPE_PERSPECTIVE : PORTRAIT_PERSPECTIVE;
+export function getPerspectiveConfig(
+  orientation: OrientationMode,
+): PerspectiveConfig {
+  return orientation === "LANDSCAPE"
+    ? LANDSCAPE_PERSPECTIVE
+    : PORTRAIT_PERSPECTIVE;
 }
 
 export interface ProjectedPoint {
@@ -66,53 +70,54 @@ export function computeEaswaranZ(distanceRemainingM: number): number {
   return Math.min(42, Math.max(3.5, distanceRemainingM * 0.28));
 }
 
-export type CollisionOutcome = 'NONE' | 'DIRECT_HIT' | 'GLANCING_GRAZE' | 'OVERDRIVE_SMASH';
+export type CollisionOutcome =
+  "NONE" | "DIRECT_HIT" | "GLANCING_GRAZE" | "OVERDRIVE_SMASH";
 
 export function evaluateObstacleCollision(
   player: PlayerState,
   obs: ObstacleEntity,
 ): CollisionOutcome {
   if (obs.z < 1.1 || obs.z > 3.1 || obs.smashed || obs.hitPlayer) {
-    return 'NONE';
+    return "NONE";
   }
 
   let heightOverlaps: boolean;
   switch (obs.height) {
-    case 'LOW':
+    case "LOW":
       heightOverlaps = player.y < 1.05;
       break;
-    case 'HIGH':
+    case "HIGH":
       heightOverlaps = player.slideTimerMs <= 0 && player.y < 2.0;
       break;
-    case 'FULL':
+    case "FULL":
       heightOverlaps = true;
       break;
   }
 
   if (!heightOverlaps) {
-    return 'NONE';
+    return "NONE";
   }
 
   const dx = Math.abs(player.laneVisualX - obs.worldX);
 
   if (dx < 0.72) {
     if (player.overdriveTimerMs > 0) {
-      return 'OVERDRIVE_SMASH';
+      return "OVERDRIVE_SMASH";
     }
     if (player.invulnTimerMs <= 0) {
-      return 'DIRECT_HIT';
+      return "DIRECT_HIT";
     }
-    return 'NONE';
+    return "NONE";
   }
 
   if (dx >= 0.72 && dx < 1.12 && player.laneSwitchTimerMs > 0) {
     if (player.overdriveTimerMs > 0) {
-      return 'OVERDRIVE_SMASH';
+      return "OVERDRIVE_SMASH";
     }
     if (player.invulnTimerMs <= 0) {
-      return 'GLANCING_GRAZE';
+      return "GLANCING_GRAZE";
     }
   }
 
-  return 'NONE';
+  return "NONE";
 }

@@ -1,6 +1,6 @@
-import type { CharacterId, LaneIndex, PlayerState } from '../types/game';
+import type { CharacterId, LaneIndex, PlayerState } from "../types/game";
 
-export type PhysicsAction = 'LEFT' | 'RIGHT' | 'JUMP' | 'SLIDE' | 'OVERDRIVE';
+export type PhysicsAction = "LEFT" | "RIGHT" | "JUMP" | "SLIDE" | "OVERDRIVE";
 
 const LANE_SWITCH_DURATION_MS = 110;
 const JUMP_APEX_MS = 240;
@@ -51,26 +51,26 @@ export class PhysicsController {
     lanes: readonly [number, number, number],
   ): boolean {
     switch (action) {
-      case 'LEFT':
-      case 'RIGHT':
-        return this.tryLaneSwitch(player, action === 'LEFT' ? -1 : 1, lanes);
+      case "LEFT":
+      case "RIGHT":
+        return this.tryLaneSwitch(player, action === "LEFT" ? -1 : 1, lanes);
 
-      case 'JUMP':
+      case "JUMP":
         if (this.tryJump(player)) {
-          if (player.bufferedAction === 'JUMP') {
+          if (player.bufferedAction === "JUMP") {
             player.bufferedAction = null;
             player.bufferTimerMs = 0;
           }
           return true;
         }
-        player.bufferedAction = 'JUMP';
+        player.bufferedAction = "JUMP";
         player.bufferTimerMs = ACTION_BUFFER_MS;
         return false;
 
-      case 'SLIDE':
+      case "SLIDE":
         if (this.isGrounded(player)) {
           player.slideTimerMs = SLIDE_DURATION_MS;
-          if (player.bufferedAction === 'SLIDE') {
+          if (player.bufferedAction === "SLIDE") {
             player.bufferedAction = null;
             player.bufferTimerMs = 0;
           }
@@ -78,19 +78,19 @@ export class PhysicsController {
         }
         // Airborne: initiate fast-fall slam and buffer slide to chain on touchdown
         player.isFastFalling = true;
-        player.bufferedAction = 'SLIDE';
+        player.bufferedAction = "SLIDE";
         player.bufferTimerMs = FAST_FALL_SLIDE_BUFFER_MS;
         return true;
 
-      case 'OVERDRIVE':
+      case "OVERDRIVE":
         if (this.tryOverdrive(player)) {
-          if (player.bufferedAction === 'OVERDRIVE') {
+          if (player.bufferedAction === "OVERDRIVE") {
             player.bufferedAction = null;
             player.bufferTimerMs = 0;
           }
           return true;
         }
-        player.bufferedAction = 'OVERDRIVE';
+        player.bufferedAction = "OVERDRIVE";
         player.bufferTimerMs = ACTION_BUFFER_MS;
         return false;
     }
@@ -136,7 +136,10 @@ export class PhysicsController {
             justLanded = true;
           }
         } else {
-          player.jumpTimerMs = Math.min(JUMP_TOTAL_MS, player.jumpTimerMs + dtMs);
+          player.jumpTimerMs = Math.min(
+            JUMP_TOTAL_MS,
+            player.jumpTimerMs + dtMs,
+          );
         }
       } else {
         player.jumpTimerMs += dtMs;
@@ -144,7 +147,9 @@ export class PhysicsController {
           const u = player.jumpTimerMs / JUMP_APEX_MS;
           player.y = JUMP_APEX_HEIGHT_M * (1 - (1 - u) * (1 - u));
         } else if (player.jumpTimerMs < JUMP_TOTAL_MS) {
-          const u = (player.jumpTimerMs - JUMP_APEX_MS) / (JUMP_TOTAL_MS - JUMP_APEX_MS);
+          const u =
+            (player.jumpTimerMs - JUMP_APEX_MS) /
+            (JUMP_TOTAL_MS - JUMP_APEX_MS);
           player.y = JUMP_APEX_HEIGHT_M * (1 - u * u);
         } else {
           player.jumpTimerMs = 0;
@@ -200,7 +205,10 @@ export class PhysicsController {
     delta: -1 | 1,
     lanes: readonly [number, number, number],
   ): boolean {
-    const nextLane = Math.max(-1, Math.min(1, player.lane + delta)) as LaneIndex;
+    const nextLane = Math.max(
+      -1,
+      Math.min(1, player.lane + delta),
+    ) as LaneIndex;
     if (nextLane === player.lane) {
       return false;
     }
@@ -223,7 +231,10 @@ export class PhysicsController {
   }
 
   private tryOverdrive(player: PlayerState): boolean {
-    if (player.stamina < OVERDRIVE_STAMINA_COST || player.overdriveTimerMs > 0) {
+    if (
+      player.stamina < OVERDRIVE_STAMINA_COST ||
+      player.overdriveTimerMs > 0
+    ) {
       return false;
     }
     player.overdriveTimerMs = OVERDRIVE_DURATION_MS;
@@ -242,22 +253,22 @@ export class PhysicsController {
 
     let executed = false;
     switch (buffered) {
-      case 'LEFT':
+      case "LEFT":
         executed = this.tryLaneSwitch(player, -1, lanes);
         break;
-      case 'RIGHT':
+      case "RIGHT":
         executed = this.tryLaneSwitch(player, 1, lanes);
         break;
-      case 'JUMP':
+      case "JUMP":
         executed = this.tryJump(player);
         break;
-      case 'SLIDE':
+      case "SLIDE":
         if (this.isGrounded(player)) {
           player.slideTimerMs = SLIDE_DURATION_MS;
           executed = true;
         }
         break;
-      case 'OVERDRIVE':
+      case "OVERDRIVE":
         executed = this.tryOverdrive(player);
         break;
     }

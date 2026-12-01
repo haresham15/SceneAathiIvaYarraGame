@@ -9,25 +9,25 @@ import type {
   PlayerProfile,
   RunModifier,
   RunSnapshot,
-} from '../types/game';
+} from "../types/game";
 
-const PROFILE_KEY = 'scene_pursuit_profile_v1';
-const SNAPSHOT_KEY = 'scene_pursuit_run_snapshot_v1';
+const PROFILE_KEY = "scene_pursuit_profile_v1";
+const SNAPSHOT_KEY = "scene_pursuit_run_snapshot_v1";
 
 const VALID_MODES: ReadonlySet<string> = new Set([
-  'TAKEDOWN_SPEEDRUN',
-  'ENDLESS_PURSUIT',
-  'DAILY_SCENE',
+  "TAKEDOWN_SPEEDRUN",
+  "ENDLESS_PURSUIT",
+  "DAILY_SCENE",
 ]);
-const VALID_CHARS: ReadonlySet<string> = new Set(['INBARAJ', 'MAYA']);
+const VALID_CHARS: ReadonlySet<string> = new Set(["INBARAJ", "MAYA"]);
 const VALID_MODIFIERS: ReadonlySet<string> = new Set([
-  'STANDARD',
-  'RUSH_HOUR',
-  'FESTIVAL_BAZAAR',
-  'COMMS_STATIC',
-  'NIGHT_NEON',
+  "STANDARD",
+  "RUSH_HOUR",
+  "FESTIVAL_BAZAAR",
+  "COMMS_STATIC",
+  "NIGHT_NEON",
 ]);
-const VALID_GRADES: ReadonlySet<string> = new Set(['S+', 'S', 'A', 'B', 'C']);
+const VALID_GRADES: ReadonlySet<string> = new Set(["S+", "S", "A", "B", "C"]);
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -53,7 +53,11 @@ const memoryFallback = new MemoryFallbackStorage();
 function resolveStorage(custom?: StorageLike): StorageLike {
   if (custom) return custom;
   try {
-    if (typeof globalThis !== 'undefined' && 'localStorage' in globalThis && globalThis.localStorage) {
+    if (
+      typeof globalThis !== "undefined" &&
+      "localStorage" in globalThis &&
+      globalThis.localStorage
+    ) {
       return globalThis.localStorage;
     }
   } catch {
@@ -63,12 +67,15 @@ function resolveStorage(custom?: StorageLike): StorageLike {
 }
 
 /** Returns UTC date string YYYY-MM-DD and deterministic integer seed YYYYMMDD */
-export function getDailySceneUtcInfo(now = new Date()): { dateStr: string; seed: number } {
+export function getDailySceneUtcInfo(now = new Date()): {
+  dateStr: string;
+  seed: number;
+} {
   const y = now.getUTCFullYear();
   const m = now.getUTCMonth() + 1;
   const d = now.getUTCDate();
-  const mm = String(m).padStart(2, '0');
-  const dd = String(d).padStart(2, '0');
+  const mm = String(m).padStart(2, "0");
+  const dd = String(d).padStart(2, "0");
   return {
     dateStr: `${y}-${mm}-${dd}`,
     seed: y * 10000 + m * 100 + d,
@@ -80,7 +87,7 @@ export function createInitialMissions(setIndex = 0): ActiveMission[] {
   return [
     {
       id: `m-${setIndex}-0`,
-      templateId: 'OVERWATCH_PINGS',
+      templateId: "OVERWATCH_PINGS",
       label: `Follow ${8 + scale * 4} Maya Overwatch Pings`,
       target: 8 + scale * 4,
       progress: 0,
@@ -88,7 +95,7 @@ export function createInitialMissions(setIndex = 0): ActiveMission[] {
     },
     {
       id: `m-${setIndex}-1`,
-      templateId: 'FAST_FALL_SLIDES',
+      templateId: "FAST_FALL_SLIDES",
       label: `Execute ${6 + scale * 4} Fast-Fall Slides`,
       target: 6 + scale * 4,
       progress: 0,
@@ -96,7 +103,7 @@ export function createInitialMissions(setIndex = 0): ActiveMission[] {
     },
     {
       id: `m-${setIndex}-2`,
-      templateId: 'OVERDRIVE_SMASHES',
+      templateId: "OVERDRIVE_SMASHES",
       label: `Smash ${4 + scale * 2} obstacles in Overdrive Dash`,
       target: 4 + scale * 2,
       progress: 0,
@@ -109,8 +116,8 @@ export function createDefaultProfile(now = new Date()): PlayerProfile {
   const { dateStr } = getDailySceneUtcInfo(now);
   return {
     schemaVersion: 1,
-    playerTag: 'PLAYER 01',
-    selectedCharacter: 'INBARAJ',
+    playerTag: "PLAYER 01",
+    selectedCharacter: "INBARAJ",
     permanentMultiplier: 1,
     missionSetIndex: 0,
     activeMissions: createInitialMissions(0),
@@ -141,34 +148,36 @@ export function createDefaultProfile(now = new Date()): PlayerProfile {
 }
 
 export function isValidRunSnapshot(raw: unknown): raw is RunSnapshot {
-  if (!raw || typeof raw !== 'object') return false;
+  if (!raw || typeof raw !== "object") return false;
   const s = raw as Record<string, unknown>;
   if (s.schemaVersion !== 1) return false;
-  if (typeof s.savedAtIso !== 'string') return false;
-  if (typeof s.mode !== 'string' || !VALID_MODES.has(s.mode)) return false;
-  if (typeof s.character !== 'string' || !VALID_CHARS.has(s.character)) return false;
-  if (typeof s.modifier !== 'string' || !VALID_MODIFIERS.has(s.modifier)) return false;
+  if (typeof s.savedAtIso !== "string") return false;
+  if (typeof s.mode !== "string" || !VALID_MODES.has(s.mode)) return false;
+  if (typeof s.character !== "string" || !VALID_CHARS.has(s.character))
+    return false;
+  if (typeof s.modifier !== "string" || !VALID_MODIFIERS.has(s.modifier))
+    return false;
 
   const numFields = [
-    'seed',
-    'prngState',
-    'wave',
-    'distanceRemainingM',
-    'totalDistanceM',
-    'chaseElapsedMs',
-    'hearts',
-    'stamina',
-    'coins',
-    'syncStreak',
-    'syncBonusTotal',
-    'overdriveSmashes',
-    'waveBonusTotal',
-    'score',
+    "seed",
+    "prngState",
+    "wave",
+    "distanceRemainingM",
+    "totalDistanceM",
+    "chaseElapsedMs",
+    "hearts",
+    "stamina",
+    "coins",
+    "syncStreak",
+    "syncBonusTotal",
+    "overdriveSmashes",
+    "waveBonusTotal",
+    "score",
   ] as const;
 
   for (const key of numFields) {
     const val = s[key];
-    if (typeof val !== 'number' || !Number.isFinite(val)) return false;
+    if (typeof val !== "number" || !Number.isFinite(val)) return false;
   }
 
   return (
@@ -202,24 +211,34 @@ export class PersistenceService {
         ...parsed,
         selectedCharacter: VALID_CHARS.has(String(parsed.selectedCharacter))
           ? (parsed.selectedCharacter as CharacterId)
-          : 'INBARAJ',
-        permanentMultiplier: Math.min(30, Math.max(1, Number(parsed.permanentMultiplier) || 1)),
+          : "INBARAJ",
+        permanentMultiplier: Math.min(
+          30,
+          Math.max(1, Number(parsed.permanentMultiplier) || 1),
+        ),
         missionSetIndex: Math.max(0, Number(parsed.missionSetIndex) || 0),
         activeMissions:
-          Array.isArray(parsed.activeMissions) && parsed.activeMissions.length === 3
+          Array.isArray(parsed.activeMissions) &&
+          parsed.activeMissions.length === 3
             ? parsed.activeMissions
             : fallback.activeMissions,
         unlocks: {
           mayaUnlocked: Boolean(parsed.unlocks?.mayaUnlocked),
           crtFilterUnlocked: Boolean(parsed.unlocks?.crtFilterUnlocked),
-          beatVisualizerUnlocked: Boolean(parsed.unlocks?.beatVisualizerUnlocked),
+          beatVisualizerUnlocked: Boolean(
+            parsed.unlocks?.beatVisualizerUnlocked,
+          ),
           badges: Array.isArray(parsed.unlocks?.badges)
             ? (parsed.unlocks.badges as MasteryBadgeId[])
             : [],
         },
         leaderboards: {
-          TAKEDOWN_TIME: sanitizeLeaderboard(parsed.leaderboards?.TAKEDOWN_TIME),
-          ENDLESS_SCORE: sanitizeLeaderboard(parsed.leaderboards?.ENDLESS_SCORE),
+          TAKEDOWN_TIME: sanitizeLeaderboard(
+            parsed.leaderboards?.TAKEDOWN_TIME,
+          ),
+          ENDLESS_SCORE: sanitizeLeaderboard(
+            parsed.leaderboards?.ENDLESS_SCORE,
+          ),
           DAILY_SCENE: sanitizeLeaderboard(parsed.leaderboards?.DAILY_SCENE),
         },
       };
@@ -230,8 +249,11 @@ export class PersistenceService {
         profile.dailyAttemptsToday = 0;
         profile.dailyFirstAttemptCrown = false;
       }
-      if (!profile.unlocks.mayaUnlocked && profile.selectedCharacter === 'MAYA') {
-        profile.selectedCharacter = 'INBARAJ';
+      if (
+        !profile.unlocks.mayaUnlocked &&
+        profile.selectedCharacter === "MAYA"
+      ) {
+        profile.selectedCharacter = "INBARAJ";
       }
       return profile;
     } catch {
@@ -282,7 +304,7 @@ export class PersistenceService {
   ): PlayerProfile {
     const existing = [...profile.leaderboards[tab], entry];
     existing.sort((a, b) => {
-      if (tab === 'TAKEDOWN_TIME') {
+      if (tab === "TAKEDOWN_TIME") {
         return a.timeSec - b.timeSec || b.score - a.score;
       }
       return b.score - a.score || a.timeSec - b.timeSec;
@@ -303,23 +325,23 @@ function sanitizeLeaderboard(raw: unknown): LeaderboardEntry[] {
   if (!Array.isArray(raw)) return [];
   const out: LeaderboardEntry[] = [];
   for (const item of raw) {
-    if (!item || typeof item !== 'object') continue;
+    if (!item || typeof item !== "object") continue;
     const e = item as Record<string, unknown>;
     if (
-      typeof e.id === 'string' &&
-      typeof e.playerTag === 'string' &&
-      typeof e.mode === 'string' &&
+      typeof e.id === "string" &&
+      typeof e.playerTag === "string" &&
+      typeof e.mode === "string" &&
       VALID_MODES.has(e.mode) &&
-      typeof e.score === 'number' &&
+      typeof e.score === "number" &&
       Number.isFinite(e.score) &&
-      typeof e.timeSec === 'number' &&
+      typeof e.timeSec === "number" &&
       Number.isFinite(e.timeSec) &&
-      typeof e.wave === 'number' &&
-      typeof e.character === 'string' &&
+      typeof e.wave === "number" &&
+      typeof e.character === "string" &&
       VALID_CHARS.has(e.character) &&
-      typeof e.grade === 'string' &&
+      typeof e.grade === "string" &&
       VALID_GRADES.has(e.grade) &&
-      typeof e.dateUtc === 'string'
+      typeof e.dateUtc === "string"
     ) {
       out.push({
         id: e.id,
@@ -339,5 +361,5 @@ function sanitizeLeaderboard(raw: unknown): LeaderboardEntry[] {
 }
 
 export function normalizeRunModifier(mod: string): RunModifier {
-  return VALID_MODIFIERS.has(mod) ? (mod as RunModifier) : 'STANDARD';
+  return VALID_MODIFIERS.has(mod) ? (mod as RunModifier) : "STANDARD";
 }

@@ -3,7 +3,7 @@ import type {
   CharacterId,
   GameMode,
   ScoreBreakdown,
-} from '../types/game';
+} from "../types/game";
 
 /**
  * Computes the Takedown Speedrun arcade grade from chase duration and
@@ -14,18 +14,18 @@ export function computeArcadeGrade(
   heartsRemaining: number,
 ): ArcadeGrade {
   if (chaseSeconds < 55.0 && heartsRemaining >= 5.0) {
-    return 'S+';
+    return "S+";
   }
   if (chaseSeconds < 70.0) {
-    return 'S';
+    return "S";
   }
   if (chaseSeconds < 85.0) {
-    return 'A';
+    return "A";
   }
   if (chaseSeconds < 105.0) {
-    return 'B';
+    return "B";
   }
-  return 'C';
+  return "C";
 }
 
 export interface TakedownBreakdownParams {

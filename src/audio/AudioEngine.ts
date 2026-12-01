@@ -1,15 +1,15 @@
-import type { ChaseTier } from '../types/game';
+import type { ChaseTier } from "../types/game";
 
 export type SfxKind =
-  | 'LANE_ZIP'
-  | 'COMMS_CHIRP'
-  | 'COIN_CHIME'
-  | 'PUNCH_CRUNCH'
-  | 'GLITCH_BURST'
-  | 'STUMBLE_BUZZ'
-  | 'LEVEL_UP'
-  | 'MISSION_COMPLETED'
-  | 'OVERDRIVE_IGNITE';
+  | "LANE_ZIP"
+  | "COMMS_CHIRP"
+  | "COIN_CHIME"
+  | "PUNCH_CRUNCH"
+  | "GLITCH_BURST"
+  | "STUMBLE_BUZZ"
+  | "LEVEL_UP"
+  | "MISSION_COMPLETED"
+  | "OVERDRIVE_IGNITE";
 
 export const CHASE_BPM_BY_TIER: Readonly<Record<ChaseTier, number>> = {
   1: 132,
@@ -47,22 +47,8 @@ const SITAR_MELODY_TIER_1: readonly (number | null)[] = [
 ];
 
 const SITAR_MELODY_TIER_2: readonly (number | null)[] = [
-  293.66,
-  369.99,
-  440.0,
-  587.33,
-  493.88,
-  440.0,
-  369.99,
-  329.63,
-  293.66,
-  440.0,
-  587.33,
-  659.25,
-  587.33,
-  493.88,
-  440.0,
-  369.99,
+  293.66, 369.99, 440.0, 587.33, 493.88, 440.0, 369.99, 329.63, 293.66, 440.0,
+  587.33, 659.25, 587.33, 493.88, 440.0, 369.99,
 ];
 
 const SITAR_MELODY_TIER_3: readonly (number | null)[] = [
@@ -124,25 +110,13 @@ const BASS_PATTERN_TIER_2: readonly (number | null)[] = [
 ];
 
 const BASS_PATTERN_TIER_3: readonly (number | null)[] = [
-  73.42,
-  146.83,
-  73.42,
-  146.83,
-  92.5,
-  146.83,
-  110.0,
-  164.81,
-  73.42,
-  146.83,
-  73.42,
-  146.83,
-  123.47,
-  138.59,
-  146.83,
-  110.0,
+  73.42, 146.83, 73.42, 146.83, 92.5, 146.83, 110.0, 164.81, 73.42, 146.83,
+  73.42, 146.83, 123.47, 138.59, 146.83, 110.0,
 ];
 
-type AudioContextConstructor = new (contextOptions?: AudioContextOptions) => AudioContext;
+type AudioContextConstructor = new (
+  contextOptions?: AudioContextOptions,
+) => AudioContext;
 
 interface ScheduledStoppable {
   stop(when?: number): void;
@@ -150,7 +124,7 @@ interface ScheduledStoppable {
 }
 
 function resolveAudioContextCtor(): AudioContextConstructor | null {
-  if (typeof globalThis === 'undefined') return null;
+  if (typeof globalThis === "undefined") return null;
   const globalObj = globalThis as typeof globalThis & {
     AudioContext?: AudioContextConstructor;
     webkitAudioContext?: AudioContextConstructor;
@@ -159,7 +133,10 @@ function resolveAudioContextCtor(): AudioContextConstructor | null {
 }
 
 function getNowMs(): number {
-  if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
+  if (
+    typeof performance !== "undefined" &&
+    typeof performance.now === "function"
+  ) {
     return performance.now();
   }
   return Date.now();
@@ -231,7 +208,7 @@ export class AudioEngine {
     }
 
     try {
-      const ctx = new Ctor({ latencyHint: 'interactive' });
+      const ctx = new Ctor({ latencyHint: "interactive" });
       const masterGain = ctx.createGain();
       const musicGain = ctx.createGain();
       const sfxGain = ctx.createGain();
@@ -284,7 +261,7 @@ export class AudioEngine {
     if (this.disposed || !this.audioCtx) {
       return;
     }
-    if (this.audioCtx.state === 'suspended') {
+    if (this.audioCtx.state === "suspended") {
       void this.audioCtx.resume().catch(() => {
         // Ignore browser autoplay rejection until subsequent user gesture
       });
@@ -300,7 +277,7 @@ export class AudioEngine {
     const now = this.audioCtx.currentTime;
     const target = silent ? 0 : MASTER_NOMINAL_GAIN;
     this.masterGain.gain.cancelScheduledValues(now);
-    if (this.audioCtx.state === 'running') {
+    if (this.audioCtx.state === "running") {
       this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now);
       this.masterGain.gain.linearRampToValueAtTime(target, now + 0.012);
     } else {
@@ -343,7 +320,8 @@ export class AudioEngine {
 
     const now = getNowMs();
     const elapsedMs = now - this.beatAnchorMs;
-    const currentBeats = this.beatPhaseBase + (elapsedMs / 60000) * this.currentBpm;
+    const currentBeats =
+      this.beatPhaseBase + (elapsedMs / 60000) * this.currentBpm;
     const wrapped = ((currentBeats % 1) + 1) % 1;
 
     this.beatPhaseBase = wrapped >= 1 ? 0 : wrapped;
@@ -416,15 +394,15 @@ export class AudioEngine {
     const subFilter = ctx.createBiquadFilter();
     const subGain = ctx.createGain();
 
-    subOsc.type = 'sine';
+    subOsc.type = "sine";
     subOsc.frequency.setValueAtTime(38, t0);
     subOsc.frequency.exponentialRampToValueAtTime(92, preDropCutoff);
 
-    subSaw.type = 'sawtooth';
+    subSaw.type = "sawtooth";
     subSaw.frequency.setValueAtTime(38, t0);
     subSaw.frequency.exponentialRampToValueAtTime(92, preDropCutoff);
 
-    subFilter.type = 'lowpass';
+    subFilter.type = "lowpass";
     subFilter.Q.setValueAtTime(4.5, t0);
     subFilter.frequency.setValueAtTime(95, t0);
     subFilter.frequency.exponentialRampToValueAtTime(1450, preDropCutoff);
@@ -450,7 +428,14 @@ export class AudioEngine {
       const progress = clamp((snareTime - t0) / AATHIRAM_DROP_DELAY_SEC, 0, 1);
       const snareAmp = 0.08 + progress * 0.34;
       const snareFreq = 1050 + progress * 1900;
-      this.scheduleSnareBuildHit(ctx, bus, snareTime, snareAmp, snareFreq, tracked);
+      this.scheduleSnareBuildHit(
+        ctx,
+        bus,
+        snareTime,
+        snareAmp,
+        snareFreq,
+        tracked,
+      );
 
       if (progress < 0.42) {
         snareTime += 0.2;
@@ -465,7 +450,7 @@ export class AudioEngine {
     const slamTime = t0 + 1.8;
     const slamOsc = ctx.createOscillator();
     const slamGain = ctx.createGain();
-    slamOsc.type = 'triangle';
+    slamOsc.type = "triangle";
     slamOsc.frequency.setValueAtTime(160, slamTime);
     slamOsc.frequency.exponentialRampToValueAtTime(42, slamTime + 0.26);
     slamGain.gain.setValueAtTime(0.001, slamTime);
@@ -487,19 +472,19 @@ export class AudioEngine {
     const dropFilter = ctx.createBiquadFilter();
     const dropBassGain = ctx.createGain();
 
-    dropBassA.type = 'sawtooth';
+    dropBassA.type = "sawtooth";
     dropBassA.frequency.setValueAtTime(124, dropTime);
     dropBassA.frequency.exponentialRampToValueAtTime(36.71, dropTime + 0.18); // D1
 
-    dropBassB.type = 'square';
+    dropBassB.type = "square";
     dropBassB.frequency.setValueAtTime(62, dropTime);
     dropBassB.frequency.exponentialRampToValueAtTime(36.71, dropTime + 0.16);
     dropBassB.detune.setValueAtTime(14, dropTime);
 
     shaper.curve = this.distortionCurve;
-    shaper.oversample = '2x';
+    shaper.oversample = "2x";
 
-    dropFilter.type = 'lowpass';
+    dropFilter.type = "lowpass";
     dropFilter.Q.setValueAtTime(3.2, dropTime);
     dropFilter.frequency.setValueAtTime(2200, dropTime);
     dropFilter.frequency.exponentialRampToValueAtTime(240, dropEnd);
@@ -531,18 +516,21 @@ export class AudioEngine {
     this.scheduleDholakSlap(ctx, bus, dropTime + 0.74, 0.55, tracked);
 
     this.aathiramNodes = tracked;
-    this.aathiramClearTimer = setTimeout(() => {
-      this.aathiramNodes = [];
-      if (this.aathiramBusGain === bus) {
-        try {
-          bus.disconnect();
-        } catch {
-          // Ignore teardown errors
+    this.aathiramClearTimer = setTimeout(
+      () => {
+        this.aathiramNodes = [];
+        if (this.aathiramBusGain === bus) {
+          try {
+            bus.disconnect();
+          } catch {
+            // Ignore teardown errors
+          }
+          this.aathiramBusGain = null;
         }
-        this.aathiramBusGain = null;
-      }
-      this.aathiramClearTimer = null;
-    }, Math.ceil((AATHIRAM_DROP_DELAY_SEC + 1.4) * 1000));
+        this.aathiramClearTimer = null;
+      },
+      Math.ceil((AATHIRAM_DROP_DELAY_SEC + 1.4) * 1000),
+    );
   }
 
   stopAllLoops(): void {
@@ -569,31 +557,31 @@ export class AudioEngine {
     }
 
     switch (kind) {
-      case 'LANE_ZIP':
+      case "LANE_ZIP":
         this.playLaneZip(ctx, this.sfxGain, now, scaled);
         break;
-      case 'COMMS_CHIRP':
+      case "COMMS_CHIRP":
         this.playCommsChirp(ctx, this.sfxGain, now, scaled);
         break;
-      case 'COIN_CHIME':
+      case "COIN_CHIME":
         this.playCoinChime(ctx, this.sfxGain, now, scaled);
         break;
-      case 'PUNCH_CRUNCH':
+      case "PUNCH_CRUNCH":
         this.playPunchCrunch(ctx, this.sfxGain, now, scaled);
         break;
-      case 'GLITCH_BURST':
+      case "GLITCH_BURST":
         this.playGlitchBurst(ctx, this.sfxGain, now, scaled);
         break;
-      case 'STUMBLE_BUZZ':
+      case "STUMBLE_BUZZ":
         this.playStumbleBuzz(ctx, this.sfxGain, now, scaled);
         break;
-      case 'LEVEL_UP':
+      case "LEVEL_UP":
         this.playLevelUpFanfare(ctx, this.sfxGain, now, scaled);
         break;
-      case 'MISSION_COMPLETED':
+      case "MISSION_COMPLETED":
         this.playMissionCompletedFanfare(ctx, this.sfxGain, now, scaled);
         break;
-      case 'OVERDRIVE_IGNITE':
+      case "OVERDRIVE_IGNITE":
         this.playOverdriveIgnite(ctx, this.sfxGain, now, scaled);
         break;
     }
@@ -624,7 +612,7 @@ export class AudioEngine {
       // Ignore disconnect errors on shutdown
     }
 
-    if (this.audioCtx && this.audioCtx.state !== 'closed') {
+    if (this.audioCtx && this.audioCtx.state !== "closed") {
       void this.audioCtx.close().catch(() => {
         // Ignore close errors
       });
@@ -673,7 +661,13 @@ export class AudioEngine {
     const sixteenthSec = 15 / bpm;
 
     while (this.nextNoteTime < ctx.currentTime + SCHEDULE_AHEAD_SEC) {
-      this.scheduleChaseStep(ctx, this.chaseBusGain, this.stepIndex, this.nextNoteTime, sixteenthSec);
+      this.scheduleChaseStep(
+        ctx,
+        this.chaseBusGain,
+        this.stepIndex,
+        this.nextNoteTime,
+        sixteenthSec,
+      );
       this.nextNoteTime += sixteenthSec;
       this.stepIndex = (this.stepIndex + 1) % 16;
     }
@@ -690,10 +684,21 @@ export class AudioEngine {
 
     // 1. 16-bit synth bass
     const bassPattern =
-      tier === 1 ? BASS_PATTERN_TIER_1 : tier === 2 ? BASS_PATTERN_TIER_2 : BASS_PATTERN_TIER_3;
+      tier === 1
+        ? BASS_PATTERN_TIER_1
+        : tier === 2
+          ? BASS_PATTERN_TIER_2
+          : BASS_PATTERN_TIER_3;
     const bassFreq = bassPattern[step];
     if (bassFreq !== null) {
-      this.scheduleSynthBassNote(ctx, bus, bassFreq, time, stepSec * 1.45, tier === 3 ? 0.34 : 0.28);
+      this.scheduleSynthBassNote(
+        ctx,
+        bus,
+        bassFreq,
+        time,
+        stepSec * 1.45,
+        tier === 3 ? 0.34 : 0.28,
+      );
     }
 
     // 2. Dholak / kick percussion
@@ -708,9 +713,17 @@ export class AudioEngine {
     }
 
     const isDholakSlap =
-      step === 4 || step === 12 || (tier >= 2 && (step === 2 || step === 14)) || (tier === 3 && step === 11);
+      step === 4 ||
+      step === 12 ||
+      (tier >= 2 && (step === 2 || step === 14)) ||
+      (tier === 3 && step === 11);
     if (isDholakSlap) {
-      this.scheduleDholakSlap(ctx, bus, time, step === 4 || step === 12 ? 0.36 : 0.22);
+      this.scheduleDholakSlap(
+        ctx,
+        bus,
+        time,
+        step === 4 || step === 12 ? 0.36 : 0.22,
+      );
     }
 
     const isShaker = step % 2 === 1 && (tier >= 2 || step % 4 === 1);
@@ -720,11 +733,23 @@ export class AudioEngine {
 
     // 3. South Indian pentatonic sitar-pluck pattern
     const melody =
-      tier === 1 ? SITAR_MELODY_TIER_1 : tier === 2 ? SITAR_MELODY_TIER_2 : SITAR_MELODY_TIER_3;
+      tier === 1
+        ? SITAR_MELODY_TIER_1
+        : tier === 2
+          ? SITAR_MELODY_TIER_2
+          : SITAR_MELODY_TIER_3;
     const sitarFreq = melody[step];
     if (sitarFreq !== null) {
       const gamaka = step === 0 || step === 6 || step === 10 || step === 14;
-      this.scheduleSitarPluck(ctx, bus, sitarFreq, time, stepSec * 1.85, gamaka, tier === 3 ? 0.24 : 0.2);
+      this.scheduleSitarPluck(
+        ctx,
+        bus,
+        sitarFreq,
+        time,
+        stepSec * 1.85,
+        gamaka,
+        tier === 3 ? 0.24 : 0.2,
+      );
     }
   }
 
@@ -740,10 +765,10 @@ export class AudioEngine {
     const filter = ctx.createBiquadFilter();
     const gain = ctx.createGain();
 
-    osc.type = 'sawtooth';
+    osc.type = "sawtooth";
     osc.frequency.setValueAtTime(freq, time);
 
-    filter.type = 'lowpass';
+    filter.type = "lowpass";
     filter.Q.setValueAtTime(3.0, time);
     filter.frequency.setValueAtTime(920, time);
     filter.frequency.exponentialRampToValueAtTime(220, time + durationSec);
@@ -774,24 +799,30 @@ export class AudioEngine {
     const filter = ctx.createBiquadFilter();
     const gain = ctx.createGain();
 
-    mainOsc.type = 'sawtooth';
-    sympatheticOsc.type = 'triangle';
+    mainOsc.type = "sawtooth";
+    sympatheticOsc.type = "triangle";
 
     if (withGamaka) {
       // Subtle Carnatic meend / gamaka slide into the target swara
       mainOsc.frequency.setValueAtTime(freq * 0.94, time);
       mainOsc.frequency.exponentialRampToValueAtTime(freq, time + 0.045);
       sympatheticOsc.frequency.setValueAtTime(freq * 2 * 0.96, time);
-      sympatheticOsc.frequency.exponentialRampToValueAtTime(freq * 2, time + 0.045);
+      sympatheticOsc.frequency.exponentialRampToValueAtTime(
+        freq * 2,
+        time + 0.045,
+      );
     } else {
       mainOsc.frequency.setValueAtTime(freq, time);
       sympatheticOsc.frequency.setValueAtTime(freq * 2, time);
     }
 
-    filter.type = 'bandpass';
+    filter.type = "bandpass";
     filter.Q.setValueAtTime(2.6, time);
     filter.frequency.setValueAtTime(Math.min(4800, freq * 5.2), time);
-    filter.frequency.exponentialRampToValueAtTime(Math.max(480, freq * 1.4), time + durationSec);
+    filter.frequency.exponentialRampToValueAtTime(
+      Math.max(480, freq * 1.4),
+      time + durationSec,
+    );
 
     gain.gain.setValueAtTime(0.001, time);
     gain.gain.linearRampToValueAtTime(gainLevel, time + 0.006);
@@ -817,7 +848,7 @@ export class AudioEngine {
   ): void {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = 'sine';
+    osc.type = "sine";
     osc.frequency.setValueAtTime(160, time);
     osc.frequency.exponentialRampToValueAtTime(44, time + 0.095);
 
@@ -842,7 +873,7 @@ export class AudioEngine {
     // Resonant dayan drum skin tone
     const bodyOsc = ctx.createOscillator();
     const bodyGain = ctx.createGain();
-    bodyOsc.type = 'triangle';
+    bodyOsc.type = "triangle";
     bodyOsc.frequency.setValueAtTime(410, time);
     bodyOsc.frequency.exponentialRampToValueAtTime(245, time + 0.055);
     bodyGain.gain.setValueAtTime(gainLevel * 0.7, time);
@@ -858,7 +889,7 @@ export class AudioEngine {
       const noise = ctx.createBufferSource();
       noise.buffer = this.noiseBuffer;
       const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
+      filter.type = "bandpass";
       filter.frequency.setValueAtTime(1950, time);
       filter.Q.setValueAtTime(3.2, time);
       const nGain = ctx.createGain();
@@ -883,7 +914,7 @@ export class AudioEngine {
     const noise = ctx.createBufferSource();
     noise.buffer = this.noiseBuffer;
     const filter = ctx.createBiquadFilter();
-    filter.type = 'highpass';
+    filter.type = "highpass";
     filter.frequency.setValueAtTime(6400, time);
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(gainLevel, time);
@@ -907,7 +938,7 @@ export class AudioEngine {
       const noise = ctx.createBufferSource();
       noise.buffer = this.noiseBuffer;
       const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
+      filter.type = "bandpass";
       filter.frequency.setValueAtTime(cutoffHz, time);
       filter.Q.setValueAtTime(1.8, time);
       const nGain = ctx.createGain();
@@ -923,7 +954,7 @@ export class AudioEngine {
 
     const tone = ctx.createOscillator();
     const tGain = ctx.createGain();
-    tone.type = 'triangle';
+    tone.type = "triangle";
     tone.frequency.setValueAtTime(195, time);
     tone.frequency.exponentialRampToValueAtTime(115, time + 0.045);
     tGain.gain.setValueAtTime(gainLevel * 0.5, time);
@@ -946,7 +977,7 @@ export class AudioEngine {
     const noise = ctx.createBufferSource();
     noise.buffer = this.noiseBuffer;
     const filter = ctx.createBiquadFilter();
-    filter.type = 'highpass';
+    filter.type = "highpass";
     filter.frequency.setValueAtTime(1900, time);
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(gainLevel, time);
@@ -968,7 +999,7 @@ export class AudioEngine {
   ): void {
     const freqs = [146.83, 220.0, 293.66]; // D3 + A3 + D4 power chord
     const filter = ctx.createBiquadFilter();
-    filter.type = 'lowpass';
+    filter.type = "lowpass";
     filter.frequency.setValueAtTime(3400, time);
     filter.frequency.exponentialRampToValueAtTime(520, time + 0.9);
 
@@ -982,7 +1013,7 @@ export class AudioEngine {
 
     for (const freq of freqs) {
       const osc = ctx.createOscillator();
-      osc.type = 'sawtooth';
+      osc.type = "sawtooth";
       osc.frequency.setValueAtTime(freq, time);
       osc.connect(filter);
       osc.start(time);
@@ -1021,7 +1052,11 @@ export class AudioEngine {
     }
   }
 
-  private tryAcquireSfxSlot(kind: SfxKind, nowSec: number, durationSec: number): boolean {
+  private tryAcquireSfxSlot(
+    kind: SfxKind,
+    nowSec: number,
+    durationSec: number,
+  ): boolean {
     const list = this.activeSfxEndTimes.get(kind) ?? [];
     const active = list.filter((endTime) => endTime > nowSec);
     if (active.length >= MAX_CONCURRENT_SFX_PER_KIND) {
@@ -1035,31 +1070,36 @@ export class AudioEngine {
 
   private getSfxDurationSec(kind: SfxKind): number {
     switch (kind) {
-      case 'LANE_ZIP':
+      case "LANE_ZIP":
         return 0.095;
-      case 'COMMS_CHIRP':
+      case "COMMS_CHIRP":
         return 0.14;
-      case 'COIN_CHIME':
+      case "COIN_CHIME":
         return 0.19;
-      case 'PUNCH_CRUNCH':
+      case "PUNCH_CRUNCH":
         return 0.11;
-      case 'GLITCH_BURST':
+      case "GLITCH_BURST":
         return 0.15;
-      case 'STUMBLE_BUZZ':
+      case "STUMBLE_BUZZ":
         return 0.25;
-      case 'LEVEL_UP':
+      case "LEVEL_UP":
         return 0.42;
-      case 'MISSION_COMPLETED':
+      case "MISSION_COMPLETED":
         return 0.58;
-      case 'OVERDRIVE_IGNITE':
+      case "OVERDRIVE_IGNITE":
         return 0.4;
     }
   }
 
-  private playLaneZip(ctx: AudioContext, dest: AudioNode, now: number, intensity: number): void {
+  private playLaneZip(
+    ctx: AudioContext,
+    dest: AudioNode,
+    now: number,
+    intensity: number,
+  ): void {
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = 'triangle';
+    osc.type = "triangle";
     osc.frequency.setValueAtTime(320, now);
     osc.frequency.exponentialRampToValueAtTime(880, now + 0.085);
 
@@ -1076,7 +1116,7 @@ export class AudioEngine {
       const noise = ctx.createBufferSource();
       noise.buffer = this.noiseBuffer;
       const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
+      filter.type = "bandpass";
       filter.frequency.setValueAtTime(1400, now);
       filter.frequency.exponentialRampToValueAtTime(3400, now + 0.08);
       const nGain = ctx.createGain();
@@ -1090,13 +1130,18 @@ export class AudioEngine {
     }
   }
 
-  private playCommsChirp(ctx: AudioContext, dest: AudioNode, now: number, intensity: number): void {
+  private playCommsChirp(
+    ctx: AudioContext,
+    dest: AudioNode,
+    now: number,
+    intensity: number,
+  ): void {
     // Brief radio squelch burst
     if (this.noiseBuffer) {
       const squelch = ctx.createBufferSource();
       squelch.buffer = this.noiseBuffer;
       const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
+      filter.type = "bandpass";
       filter.frequency.setValueAtTime(2400, now);
       filter.Q.setValueAtTime(3.0, now);
       const sGain = ctx.createGain();
@@ -1112,7 +1157,7 @@ export class AudioEngine {
     // Maya dual-tone radio chirp
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = 'sine';
+    osc.type = "sine";
     osc.frequency.setValueAtTime(1320, now + 0.025);
     osc.frequency.setValueAtTime(1760, now + 0.07);
 
@@ -1126,14 +1171,19 @@ export class AudioEngine {
     osc.stop(now + 0.14);
   }
 
-  private playCoinChime(ctx: AudioContext, dest: AudioNode, now: number, intensity: number): void {
+  private playCoinChime(
+    ctx: AudioContext,
+    dest: AudioNode,
+    now: number,
+    intensity: number,
+  ): void {
     const notes = [987.77, 1318.51]; // B5 -> E6 arcade chime
     notes.forEach((freq, idx) => {
       const start = now + idx * 0.055;
       const dur = idx === 0 ? 0.065 : 0.13;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'square';
+      osc.type = "square";
       osc.frequency.setValueAtTime(freq, start);
 
       gain.gain.setValueAtTime(0.001, start);
@@ -1147,11 +1197,16 @@ export class AudioEngine {
     });
   }
 
-  private playPunchCrunch(ctx: AudioContext, dest: AudioNode, now: number, intensity: number): void {
+  private playPunchCrunch(
+    ctx: AudioContext,
+    dest: AudioNode,
+    now: number,
+    intensity: number,
+  ): void {
     // Sub impact thud
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = 'triangle';
+    osc.type = "triangle";
     osc.frequency.setValueAtTime(155, now);
     osc.frequency.exponentialRampToValueAtTime(42, now + 0.09);
 
@@ -1169,7 +1224,7 @@ export class AudioEngine {
       const noise = ctx.createBufferSource();
       noise.buffer = this.noiseBuffer;
       const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
+      filter.type = "bandpass";
       filter.frequency.setValueAtTime(980, now);
       filter.Q.setValueAtTime(1.4, now);
       const shaper = ctx.createWaveShaper();
@@ -1187,7 +1242,12 @@ export class AudioEngine {
     }
   }
 
-  private playGlitchBurst(ctx: AudioContext, dest: AudioNode, now: number, intensity: number): void {
+  private playGlitchBurst(
+    ctx: AudioContext,
+    dest: AudioNode,
+    now: number,
+    intensity: number,
+  ): void {
     // Stuttered cyan white-noise bursts
     if (this.noiseBuffer) {
       const slices = [0, 0.055, 0.1];
@@ -1196,7 +1256,7 @@ export class AudioEngine {
         const noise = ctx.createBufferSource();
         noise.buffer = this.noiseBuffer!;
         const filter = ctx.createBiquadFilter();
-        filter.type = 'highpass';
+        filter.type = "highpass";
         filter.frequency.setValueAtTime(1800 + idx * 950, start);
         const gain = ctx.createGain();
         gain.gain.setValueAtTime(0.28 * intensity, start);
@@ -1212,7 +1272,7 @@ export class AudioEngine {
     // Brief digital square drop
     const osc = ctx.createOscillator();
     const oscGain = ctx.createGain();
-    osc.type = 'square';
+    osc.type = "square";
     osc.frequency.setValueAtTime(240, now);
     osc.frequency.setValueAtTime(96, now + 0.055);
     oscGain.gain.setValueAtTime(0.14 * intensity, now);
@@ -1223,13 +1283,18 @@ export class AudioEngine {
     osc.stop(now + 0.14);
   }
 
-  private playStumbleBuzz(ctx: AudioContext, dest: AudioNode, now: number, intensity: number): void {
+  private playStumbleBuzz(
+    ctx: AudioContext,
+    dest: AudioNode,
+    now: number,
+    intensity: number,
+  ): void {
     const oscA = ctx.createOscillator();
     const oscB = ctx.createOscillator();
     const gain = ctx.createGain();
 
-    oscA.type = 'sawtooth';
-    oscB.type = 'square';
+    oscA.type = "sawtooth";
+    oscB.type = "square";
     oscA.frequency.setValueAtTime(118, now);
     oscA.frequency.linearRampToValueAtTime(74, now + 0.23);
     oscB.frequency.setValueAtTime(124, now);
@@ -1249,14 +1314,19 @@ export class AudioEngine {
     oscB.stop(now + 0.25);
   }
 
-  private playLevelUpFanfare(ctx: AudioContext, dest: AudioNode, now: number, intensity: number): void {
+  private playLevelUpFanfare(
+    ctx: AudioContext,
+    dest: AudioNode,
+    now: number,
+    intensity: number,
+  ): void {
     const notes = [587.33, 739.99, 880.0, 1174.66]; // D5 -> F#5 -> A5 -> D6
     notes.forEach((freq, idx) => {
       const start = now + idx * 0.07;
       const dur = idx === notes.length - 1 ? 0.2 : 0.065;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'square';
+      osc.type = "square";
       osc.frequency.setValueAtTime(freq, start);
       gain.gain.setValueAtTime(0.001, start);
       gain.gain.linearRampToValueAtTime(0.18 * intensity, start + 0.008);
@@ -1280,7 +1350,7 @@ export class AudioEngine {
       const dur = idx === notes.length - 1 ? 0.24 : 0.075;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'square';
+      osc.type = "square";
       osc.frequency.setValueAtTime(freq, start);
       gain.gain.setValueAtTime(0.001, start);
       gain.gain.linearRampToValueAtTime(0.2 * intensity, start + 0.008);
@@ -1294,7 +1364,7 @@ export class AudioEngine {
     // Warm root support
     const bass = ctx.createOscillator();
     const bGain = ctx.createGain();
-    bass.type = 'triangle';
+    bass.type = "triangle";
     bass.frequency.setValueAtTime(293.66, now);
     bGain.gain.setValueAtTime(0.001, now);
     bGain.gain.linearRampToValueAtTime(0.22 * intensity, now + 0.02);
@@ -1305,11 +1375,16 @@ export class AudioEngine {
     bass.stop(now + 0.58);
   }
 
-  private playOverdriveIgnite(ctx: AudioContext, dest: AudioNode, now: number, intensity: number): void {
+  private playOverdriveIgnite(
+    ctx: AudioContext,
+    dest: AudioNode,
+    now: number,
+    intensity: number,
+  ): void {
     // Rising overdrive engine roar
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-    osc.type = 'sawtooth';
+    osc.type = "sawtooth";
     osc.frequency.setValueAtTime(110, now);
     osc.frequency.exponentialRampToValueAtTime(660, now + 0.34);
 
@@ -1326,7 +1401,7 @@ export class AudioEngine {
       const noise = ctx.createBufferSource();
       noise.buffer = this.noiseBuffer;
       const filter = ctx.createBiquadFilter();
-      filter.type = 'bandpass';
+      filter.type = "bandpass";
       filter.frequency.setValueAtTime(600, now);
       filter.frequency.exponentialRampToValueAtTime(3600, now + 0.32);
       const nGain = ctx.createGain();

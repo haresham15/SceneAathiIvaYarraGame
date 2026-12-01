@@ -1,67 +1,67 @@
-import { PALETTE, createBenDayPattern } from './Palette';
+import { PALETTE, createBenDayPattern } from "./Palette";
 
 export type ShopfrontKind =
-  | 'SHUTTERED_TERRACOTTA'
-  | 'TEXTILE_SHOP'
-  | 'ELECTRONICS_REPAIR'
-  | 'SWEET_SHOP'
-  | 'TEA_STALL'
-  | 'PROVISION_STORE'
-  | 'HARDWARE_STORE';
+  | "SHUTTERED_TERRACOTTA"
+  | "TEXTILE_SHOP"
+  | "ELECTRONICS_REPAIR"
+  | "SWEET_SHOP"
+  | "TEA_STALL"
+  | "PROVISION_STORE"
+  | "HARDWARE_STORE";
 
 export const STOREFRONT_WIDTH = 120;
 export const STOREFRONT_HEIGHT = 110;
 
 const SHOPFRONT_KINDS: readonly ShopfrontKind[] = [
-  'SHUTTERED_TERRACOTTA',
-  'TEXTILE_SHOP',
-  'ELECTRONICS_REPAIR',
-  'SWEET_SHOP',
-  'TEA_STALL',
-  'PROVISION_STORE',
-  'HARDWARE_STORE',
+  "SHUTTERED_TERRACOTTA",
+  "TEXTILE_SHOP",
+  "ELECTRONICS_REPAIR",
+  "SWEET_SHOP",
+  "TEA_STALL",
+  "PROVISION_STORE",
+  "HARDWARE_STORE",
 ];
 
 const PIXEL_FONT: Readonly<Record<string, readonly string[]>> = {
-  A: ['.#.', '#.#', '###', '#.#', '#.#'],
-  B: ['##.', '#.#', '##.', '#.#', '##.'],
-  C: ['.###', '#...', '#...', '#...', '.###'],
-  D: ['##.', '#.#', '#.#', '#.#', '##.'],
-  E: ['###', '#..', '##.', '#..', '###'],
-  F: ['###', '#..', '##.', '#..', '#..'],
-  G: ['.###', '#...', '#.##', '#..#', '.###'],
-  H: ['#.#', '#.#', '###', '#.#', '#.#'],
-  I: ['###', '.#.', '.#.', '.#.', '###'],
-  J: ['..#', '..#', '..#', '#.#', '.#.'],
-  K: ['#.#', '#.#', '##.', '#.#', '#.#'],
-  L: ['#..', '#..', '#..', '#..', '###'],
-  M: ['#...#', '##.##', '#.#.#', '#...#', '#...#'],
-  N: ['#.#', '###', '###', '###', '#.#'],
-  O: ['.#.', '#.#', '#.#', '#.#', '.#.'],
-  P: ['##.', '#.#', '##.', '#..', '#..'],
-  Q: ['.#.', '#.#', '#.#', '.##', '..#'],
-  R: ['##.', '#.#', '##.', '#.#', '#.#'],
-  S: ['.###', '#...', '.##.', '...#', '###.'],
-  T: ['###', '.#.', '.#.', '.#.', '.#.'],
-  U: ['#.#', '#.#', '#.#', '#.#', '###'],
-  V: ['#.#', '#.#', '#.#', '.#.', '.#.'],
-  W: ['#...#', '#...#', '#.#.#', '##.##', '#...#'],
-  X: ['#.#', '#.#', '.#.', '#.#', '#.#'],
-  Y: ['#.#', '#.#', '.#.', '.#.', '.#.'],
-  Z: ['###', '..#', '.#.', '#..', '###'],
-  ' ': ['..', '..', '..', '..', '..'],
+  A: [".#.", "#.#", "###", "#.#", "#.#"],
+  B: ["##.", "#.#", "##.", "#.#", "##."],
+  C: [".###", "#...", "#...", "#...", ".###"],
+  D: ["##.", "#.#", "#.#", "#.#", "##."],
+  E: ["###", "#..", "##.", "#..", "###"],
+  F: ["###", "#..", "##.", "#..", "#.."],
+  G: [".###", "#...", "#.##", "#..#", ".###"],
+  H: ["#.#", "#.#", "###", "#.#", "#.#"],
+  I: ["###", ".#.", ".#.", ".#.", "###"],
+  J: ["..#", "..#", "..#", "#.#", ".#."],
+  K: ["#.#", "#.#", "##.", "#.#", "#.#"],
+  L: ["#..", "#..", "#..", "#..", "###"],
+  M: ["#...#", "##.##", "#.#.#", "#...#", "#...#"],
+  N: ["#.#", "###", "###", "###", "#.#"],
+  O: [".#.", "#.#", "#.#", "#.#", ".#."],
+  P: ["##.", "#.#", "##.", "#..", "#.."],
+  Q: [".#.", "#.#", "#.#", ".##", "..#"],
+  R: ["##.", "#.#", "##.", "#.#", "#.#"],
+  S: [".###", "#...", ".##.", "...#", "###."],
+  T: ["###", ".#.", ".#.", ".#.", ".#."],
+  U: ["#.#", "#.#", "#.#", "#.#", "###"],
+  V: ["#.#", "#.#", "#.#", ".#.", ".#."],
+  W: ["#...#", "#...#", "#.#.#", "##.##", "#...#"],
+  X: ["#.#", "#.#", ".#.", "#.#", "#.#"],
+  Y: ["#.#", "#.#", ".#.", ".#.", ".#."],
+  Z: ["###", "..#", ".#.", "#..", "###"],
+  " ": ["..", "..", "..", "..", ".."],
 };
 
 function createStorefrontCanvas(): {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
 } {
-  const canvas = document.createElement('canvas');
+  const canvas = document.createElement("canvas");
   canvas.width = STOREFRONT_WIDTH;
   canvas.height = STOREFRONT_HEIGHT;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext("2d");
   if (!ctx) {
-    throw new Error('Failed to obtain 2D context for StorefrontPainter');
+    throw new Error("Failed to obtain 2D context for StorefrontPainter");
   }
   ctx.imageSmoothingEnabled = false;
   return { canvas, ctx };
@@ -106,7 +106,7 @@ function fillBenDayOverlay(
 ): void {
   const tile = createBenDayPattern(fgColor, null, cellSize, dotRadius);
   if (!tile) return;
-  const pattern = ctx.createPattern(tile, 'repeat');
+  const pattern = ctx.createPattern(tile, "repeat");
   if (!pattern) return;
   ctx.save();
   ctx.fillStyle = pattern;
@@ -118,7 +118,7 @@ function measurePixelText(text: string, scale = 1): number {
   const upper = text.toUpperCase();
   let width = 0;
   for (let i = 0; i < upper.length; i++) {
-    const glyph = PIXEL_FONT[upper[i]] ?? PIXEL_FONT[' '];
+    const glyph = PIXEL_FONT[upper[i]] ?? PIXEL_FONT[" "];
     width += glyph[0].length * scale;
     if (i < upper.length - 1) {
       width += scale;
@@ -141,12 +141,12 @@ function drawPixelText(
   const startY = Math.floor(y);
 
   for (let i = 0; i < upper.length; i++) {
-    const glyph = PIXEL_FONT[upper[i]] ?? PIXEL_FONT[' '];
+    const glyph = PIXEL_FONT[upper[i]] ?? PIXEL_FONT[" "];
     const glyphW = glyph[0].length;
     for (let row = 0; row < glyph.length; row++) {
       const line = glyph[row];
       for (let col = 0; col < glyphW; col++) {
-        if (line[col] === '#') {
+        if (line[col] === "#") {
           if (shadowColor) {
             px(
               ctx,
@@ -182,7 +182,15 @@ function drawCenteredPixelText(
   shadowColor?: string,
 ): void {
   const w = measurePixelText(text, scale);
-  drawPixelText(ctx, text, Math.floor(centerX - w / 2), y, color, scale, shadowColor);
+  drawPixelText(
+    ctx,
+    text,
+    Math.floor(centerX - w / 2),
+    y,
+    color,
+    scale,
+    shadowColor,
+  );
 }
 
 function drawBrickCourses(
@@ -338,7 +346,16 @@ function paintShutteredTerracotta(ctx: CanvasRenderingContext2D): void {
     PALETTE.BAZAAR_TERRACOTTA_DARK,
     PALETTE.BAZAAR_MARIGOLD,
   );
-  fillBenDayOverlay(ctx, 2, 8, STOREFRONT_WIDTH - 4, 29, PALETTE.INK_BLACK, 8, 1);
+  fillBenDayOverlay(
+    ctx,
+    2,
+    8,
+    STOREFRONT_WIDTH - 4,
+    29,
+    PALETTE.INK_BLACK,
+    8,
+    1,
+  );
 
   // Upper wooden balcony & shuttered window (y = 11..37)
   // Recessed upper window behind balcony
@@ -363,7 +380,14 @@ function paintShutteredTerracotta(ctx: CanvasRenderingContext2D): void {
   // Lintel beam above shutter
   outlineRect(ctx, 10, 38, 100, 10, PALETTE.BAZAAR_TERRACOTTA_DARK);
   px(ctx, 12, 40, 96, 6, PALETTE.BAZAAR_CREAM);
-  drawCenteredPixelText(ctx, 'CLOSED', 60, 41, PALETTE.BAZAAR_TERRACOTTA_DARK, 1);
+  drawCenteredPixelText(
+    ctx,
+    "CLOSED",
+    60,
+    41,
+    PALETTE.BAZAAR_TERRACOTTA_DARK,
+    1,
+  );
 
   // Recessed corrugated metal rolling shutter (x=13..107, y=49..102)
   outlineRect(ctx, 12, 48, 96, 54, PALETTE.INK_BLACK);
@@ -398,16 +422,48 @@ function paintTextileShop(ctx: CanvasRenderingContext2D): void {
   );
 
   // Two upper-story windows with decorative arches
-  drawWoodenGridWindow(ctx, 16, 12, 26, 20, PALETTE.ASPHALT_STRIPE, PALETTE.BAZAAR_TERRACOTTA_DARK);
-  drawWoodenGridWindow(ctx, 78, 12, 26, 20, PALETTE.ASPHALT_STRIPE, PALETTE.BAZAAR_TERRACOTTA_DARK);
+  drawWoodenGridWindow(
+    ctx,
+    16,
+    12,
+    26,
+    20,
+    PALETTE.ASPHALT_STRIPE,
+    PALETTE.BAZAAR_TERRACOTTA_DARK,
+  );
+  drawWoodenGridWindow(
+    ctx,
+    78,
+    12,
+    26,
+    20,
+    PALETTE.ASPHALT_STRIPE,
+    PALETTE.BAZAAR_TERRACOTTA_DARK,
+  );
   // Center decorative medallion
   outlineRect(ctx, 54, 14, 12, 12, PALETTE.BAZAAR_TEAL);
   px(ctx, 57, 17, 6, 6, PALETTE.GOLD_COIN);
 
   // Pink/magenta & cyan signboard reading "TEXTILE SHOP"
-  drawSignboardFrame(ctx, 6, 35, 108, 16, PALETTE.HOT_MAGENTA, PALETTE.ELECTRIC_CYAN);
+  drawSignboardFrame(
+    ctx,
+    6,
+    35,
+    108,
+    16,
+    PALETTE.HOT_MAGENTA,
+    PALETTE.ELECTRIC_CYAN,
+  );
   px(ctx, 8, 37, 104, 1, PALETTE.PURE_WHITE);
-  drawCenteredPixelText(ctx, 'TEXTILE SHOP', 60, 38, PALETTE.PURE_WHITE, 2, PALETTE.INK_BLACK);
+  drawCenteredPixelText(
+    ctx,
+    "TEXTILE SHOP",
+    60,
+    38,
+    PALETTE.PURE_WHITE,
+    2,
+    PALETTE.INK_BLACK,
+  );
 
   // Storefront bay interior (warm lit boutique)
   outlineRect(ctx, 10, 52, 100, 50, PALETTE.DARK_PURPLE);
@@ -420,11 +476,36 @@ function paintTextileShop(ctx: CanvasRenderingContext2D): void {
   px(ctx, 12, 60, 96, 2, PALETTE.SILVER_LIGHT);
 
   // Colorful hanging sarees (magenta, yellow, cyan, teal)
-  const sareeSpecs: ReadonlyArray<{ x: number; main: string; dark: string; zari: string }> = [
-    { x: 16, main: PALETTE.HOT_MAGENTA, dark: PALETTE.ARCADE_PINK_SHADOW, zari: PALETTE.GOLD_COIN },
-    { x: 38, main: PALETTE.ACID_YELLOW, dark: PALETTE.GOLD_SHADOW, zari: PALETTE.HERO_CRIMSON },
-    { x: 60, main: PALETTE.ELECTRIC_CYAN, dark: PALETTE.ELECTRIC_CYAN_DIM, zari: PALETTE.GOLD_COIN },
-    { x: 82, main: PALETTE.BAZAAR_TEAL, dark: PALETTE.BAZAAR_BLUE_BRICK_DARK, zari: PALETTE.ACID_YELLOW },
+  const sareeSpecs: ReadonlyArray<{
+    x: number;
+    main: string;
+    dark: string;
+    zari: string;
+  }> = [
+    {
+      x: 16,
+      main: PALETTE.HOT_MAGENTA,
+      dark: PALETTE.ARCADE_PINK_SHADOW,
+      zari: PALETTE.GOLD_COIN,
+    },
+    {
+      x: 38,
+      main: PALETTE.ACID_YELLOW,
+      dark: PALETTE.GOLD_SHADOW,
+      zari: PALETTE.HERO_CRIMSON,
+    },
+    {
+      x: 60,
+      main: PALETTE.ELECTRIC_CYAN,
+      dark: PALETTE.ELECTRIC_CYAN_DIM,
+      zari: PALETTE.GOLD_COIN,
+    },
+    {
+      x: 82,
+      main: PALETTE.BAZAAR_TEAL,
+      dark: PALETTE.BAZAAR_BLUE_BRICK_DARK,
+      zari: PALETTE.ACID_YELLOW,
+    },
   ];
 
   for (const saree of sareeSpecs) {
@@ -490,16 +571,47 @@ function paintElectronicsRepair(ctx: CanvasRenderingContext2D): void {
   );
 
   // Wooden-grid upper windows
-  drawWoodenGridWindow(ctx, 16, 11, 28, 21, PALETTE.NAVY_TEE, PALETTE.SKIN_SHADOW);
-  drawWoodenGridWindow(ctx, 76, 11, 28, 21, PALETTE.NAVY_TEE, PALETTE.SKIN_SHADOW);
+  drawWoodenGridWindow(
+    ctx,
+    16,
+    11,
+    28,
+    21,
+    PALETTE.NAVY_TEE,
+    PALETTE.SKIN_SHADOW,
+  );
+  drawWoodenGridWindow(
+    ctx,
+    76,
+    11,
+    28,
+    21,
+    PALETTE.NAVY_TEE,
+    PALETTE.SKIN_SHADOW,
+  );
   // Exterior AC/antenna detail between windows
   outlineRect(ctx, 52, 16, 16, 12, PALETTE.SILVER_LIGHT);
   px(ctx, 55, 19, 10, 6, PALETTE.SILVER_DARK);
 
   // Crisp white/cyan signboard "ELECTRONICS REPAIR"
-  drawSignboardFrame(ctx, 5, 35, 110, 15, PALETTE.PURE_WHITE, PALETTE.ELECTRIC_CYAN);
+  drawSignboardFrame(
+    ctx,
+    5,
+    35,
+    110,
+    15,
+    PALETTE.PURE_WHITE,
+    PALETTE.ELECTRIC_CYAN,
+  );
   px(ctx, 7, 37, 106, 2, PALETTE.ELECTRIC_CYAN_DIM);
-  drawCenteredPixelText(ctx, 'ELECTRONICS REPAIR', 60, 41, PALETTE.INK_BLACK, 1);
+  drawCenteredPixelText(
+    ctx,
+    "ELECTRONICS REPAIR",
+    60,
+    41,
+    PALETTE.INK_BLACK,
+    1,
+  );
 
   // Workshop bay interior
   outlineRect(ctx, 10, 51, 100, 51, PALETTE.ASPHALT_DARK);
@@ -639,8 +751,24 @@ function paintSweetShop(ctx: CanvasRenderingContext2D): void {
   );
 
   // Upper cornice & decorative sweet-shop signboard
-  drawSignboardFrame(ctx, 18, 12, 84, 15, PALETTE.BAZAAR_MARIGOLD_BRIGHT, PALETTE.HERO_CRIMSON);
-  drawCenteredPixelText(ctx, 'SWEETS', 60, 15, PALETTE.PURE_WHITE, 2, PALETTE.HERO_CRIMSON_DARK);
+  drawSignboardFrame(
+    ctx,
+    18,
+    12,
+    84,
+    15,
+    PALETTE.BAZAAR_MARIGOLD_BRIGHT,
+    PALETTE.HERO_CRIMSON,
+  );
+  drawCenteredPixelText(
+    ctx,
+    "SWEETS",
+    60,
+    15,
+    PALETTE.PURE_WHITE,
+    2,
+    PALETTE.HERO_CRIMSON_DARK,
+  );
 
   // Warm lit interior behind awning
   outlineRect(ctx, 10, 48, 100, 54, PALETTE.EMOJI_ORANGE_DARK);
@@ -700,8 +828,16 @@ function paintTeaStall(ctx: CanvasRenderingContext2D): void {
   );
 
   // Upper wall signage
-  drawSignboardFrame(ctx, 42, 14, 68, 15, PALETTE.BAZAAR_TERRACOTTA_DARK, PALETTE.GOLD_COIN);
-  drawCenteredPixelText(ctx, 'TEA STALL', 76, 19, PALETTE.ACID_YELLOW, 1);
+  drawSignboardFrame(
+    ctx,
+    42,
+    14,
+    68,
+    15,
+    PALETTE.BAZAAR_TERRACOTTA_DARK,
+    PALETTE.GOLD_COIN,
+  );
+  drawCenteredPixelText(ctx, "TEA STALL", 76, 19, PALETTE.ACID_YELLOW, 1);
 
   // Corrugated tin lean-to canopy on stall
   outlineRect(ctx, 28, 34, 86, 10, PALETTE.SILVER_DARK);
@@ -758,7 +894,9 @@ function paintTeaStall(ctx: CanvasRenderingContext2D): void {
   px(ctx, 11, 48, 3, 54, PALETTE.KHAKI_SHADOW);
   px(ctx, 17, 44, 5, 10, PALETTE.SKIN_SHADOW);
   // Layered leafy pixel canopy
-  const canopyBlobs: ReadonlyArray<readonly [number, number, number, number, string]> = [
+  const canopyBlobs: ReadonlyArray<
+    readonly [number, number, number, number, string]
+  > = [
     [1, 6, 36, 26, PALETTE.BAZAAR_TEAL],
     [4, 2, 32, 22, PALETTE.BAZAAR_LEAF_GREEN],
     [16, 12, 28, 22, PALETTE.BAZAAR_LEAF_GREEN],
@@ -782,11 +920,35 @@ function paintProvisionStore(ctx: CanvasRenderingContext2D): void {
   );
 
   // Upper louvered vent window
-  drawWoodenGridWindow(ctx, 42, 12, 36, 18, PALETTE.BAZAAR_TEAL, PALETTE.BAZAAR_TERRACOTTA_DARK);
+  drawWoodenGridWindow(
+    ctx,
+    42,
+    12,
+    36,
+    18,
+    PALETTE.BAZAAR_TEAL,
+    PALETTE.BAZAAR_TERRACOTTA_DARK,
+  );
 
   // Teal signboard & fascia (#2A9D8F)
-  drawSignboardFrame(ctx, 8, 34, 104, 15, PALETTE.BAZAAR_TEAL, PALETTE.PURE_WHITE);
-  drawCenteredPixelText(ctx, 'PROVISION STORE', 60, 39, PALETTE.PURE_WHITE, 1, PALETTE.INK_BLACK);
+  drawSignboardFrame(
+    ctx,
+    8,
+    34,
+    104,
+    15,
+    PALETTE.BAZAAR_TEAL,
+    PALETTE.PURE_WHITE,
+  );
+  drawCenteredPixelText(
+    ctx,
+    "PROVISION STORE",
+    60,
+    39,
+    PALETTE.PURE_WHITE,
+    1,
+    PALETTE.INK_BLACK,
+  );
 
   // Shop bay with teal door & trim (#2A9D8F)
   outlineRect(ctx, 10, 50, 100, 52, PALETTE.BAZAAR_TEAL);
@@ -815,7 +977,14 @@ function paintProvisionStore(ctx: CanvasRenderingContext2D): void {
   for (let s = 0; s < stripColors.length; s++) {
     const sx = 42 + s * 10;
     for (let sy = 52; sy < 78; sy += 6) {
-      outlineRect(ctx, sx, sy, 6, 5, stripColors[(s + Math.floor(sy / 6)) % stripColors.length]);
+      outlineRect(
+        ctx,
+        sx,
+        sy,
+        6,
+        5,
+        stripColors[(s + Math.floor(sy / 6)) % stripColors.length],
+      );
     }
   }
 
@@ -852,14 +1021,30 @@ function paintHardwareStore(ctx: CanvasRenderingContext2D): void {
     PALETTE.SILVER_DARK,
   );
   // Industrial weathered upper concrete & grille window
-  drawWoodenGridWindow(ctx, 20, 12, 80, 18, PALETTE.ASPHALT_DARK, PALETTE.SILVER_DARK);
+  drawWoodenGridWindow(
+    ctx,
+    20,
+    12,
+    80,
+    18,
+    PALETTE.ASPHALT_DARK,
+    PALETTE.SILVER_DARK,
+  );
 
   // Signboard reading "HARDWARE STORE" (designed so mirrorX mirrors to "EROTS ERAWDRAH")
-  drawSignboardFrame(ctx, 6, 34, 108, 16, PALETTE.ACID_YELLOW, PALETTE.HERO_CRIMSON);
+  drawSignboardFrame(
+    ctx,
+    6,
+    34,
+    108,
+    16,
+    PALETTE.ACID_YELLOW,
+    PALETTE.HERO_CRIMSON,
+  );
   // Left wrench badge & right nut badge
   px(ctx, 10, 39, 4, 6, PALETTE.INK_BLACK);
   px(ctx, 106, 40, 4, 4, PALETTE.INK_BLACK);
-  drawCenteredPixelText(ctx, 'HARDWARE STORE', 60, 39, PALETTE.INK_BLACK, 1);
+  drawCenteredPixelText(ctx, "HARDWARE STORE", 60, 39, PALETTE.INK_BLACK, 1);
 
   // Dark workshop bay interior
   outlineRect(ctx, 10, 51, 100, 51, PALETTE.INK_BLACK);
@@ -901,7 +1086,9 @@ function paintHardwareStore(ctx: CanvasRenderingContext2D): void {
   drawBurlapSack(ctx, 91, 89, 14, 15);
 }
 
-const PAINTERS: Readonly<Record<ShopfrontKind, (ctx: CanvasRenderingContext2D) => void>> = {
+const PAINTERS: Readonly<
+  Record<ShopfrontKind, (ctx: CanvasRenderingContext2D) => void>
+> = {
   SHUTTERED_TERRACOTTA: paintShutteredTerracotta,
   TEXTILE_SHOP: paintTextileShop,
   ELECTRONICS_REPAIR: paintElectronicsRepair,

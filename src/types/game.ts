@@ -1,33 +1,29 @@
 // Canonical immutable TypeScript contracts for SCENE: Pursuit of Easwaran
 
 export type GamePhase =
-  | 'BOOT_LOADING'
-  | 'BOOT_TITLE'
-  | 'SPLASH_PLAYER01'
-  | 'CHAR_LOCKER'
-  | 'PASSWORD_MODAL'
-  | 'SPLASH_MAYA_UNLOCKED'
-  | 'MODE_SELECT'
-  | 'CHASE_3D'
-  | 'AATHIRAM_CLIMAX'
-  | 'CLASH_2D'
-  | 'PAUSED'
-  | 'RESUME_COUNTDOWN'
-  | 'BOSS_STEALTH'
-  | 'WAVE_CHECKPOINT'
-  | 'MISSION_COMPLETED'
-  | 'GAME_OVER';
+  | "BOOT_LOADING"
+  | "BOOT_TITLE"
+  | "SPLASH_PLAYER01"
+  | "CHAR_LOCKER"
+  | "PASSWORD_MODAL"
+  | "SPLASH_MAYA_UNLOCKED"
+  | "MODE_SELECT"
+  | "CHASE_3D"
+  | "AATHIRAM_CLIMAX"
+  | "CLASH_2D"
+  | "PAUSED"
+  | "RESUME_COUNTDOWN"
+  | "BOSS_STEALTH"
+  | "WAVE_CHECKPOINT"
+  | "MISSION_COMPLETED"
+  | "GAME_OVER";
 
-export type CharacterId = 'INBARAJ' | 'MAYA';
-export type GameMode = 'TAKEDOWN_SPEEDRUN' | 'ENDLESS_PURSUIT' | 'DAILY_SCENE';
+export type CharacterId = "INBARAJ" | "MAYA";
+export type GameMode = "TAKEDOWN_SPEEDRUN" | "ENDLESS_PURSUIT" | "DAILY_SCENE";
 export type LaneIndex = -1 | 0 | 1;
-export type ObstacleHeight = 'LOW' | 'HIGH' | 'FULL';
+export type ObstacleHeight = "LOW" | "HIGH" | "FULL";
 export type RunModifier =
-  | 'STANDARD'
-  | 'RUSH_HOUR'
-  | 'FESTIVAL_BAZAAR'
-  | 'COMMS_STATIC'
-  | 'NIGHT_NEON';
+  "STANDARD" | "RUSH_HOUR" | "FESTIVAL_BAZAAR" | "COMMS_STATIC" | "NIGHT_NEON";
 
 export interface PlayerState {
   character: CharacterId;
@@ -42,7 +38,7 @@ export interface PlayerState {
   stamina: number; // 0.0..5.0 segments
   overdriveTimerMs: number; // 0..3000ms
   invulnTimerMs: number; // 0..1200ms post-stumble i-frames
-  bufferedAction: 'LEFT' | 'RIGHT' | 'JUMP' | 'SLIDE' | 'OVERDRIVE' | null;
+  bufferedAction: "LEFT" | "RIGHT" | "JUMP" | "SLIDE" | "OVERDRIVE" | null;
   bufferTimerMs: number; // 0..120ms
   coyoteTimerMs: number; // 0..80ms
 }
@@ -50,7 +46,7 @@ export interface PlayerState {
 export interface OverwatchPing {
   id: number;
   targetLane: LaneIndex;
-  requiredAction: 'LANE' | 'JUMP' | 'SLIDE';
+  requiredAction: "LANE" | "JUMP" | "SLIDE";
   z: number; // World Z approaching player
   calloutText: string; // e.g., "AUTO CENTER — CUT RIGHT!"
   resolved: boolean;
@@ -92,7 +88,7 @@ export interface RunSnapshot {
 
 // Extended deterministic engine, art, audio & progression contracts
 
-export type OrientationMode = 'LANDSCAPE' | 'PORTRAIT';
+export type OrientationMode = "LANDSCAPE" | "PORTRAIT";
 export type ChaseTier = 1 | 2 | 3;
 
 export interface PerspectiveConfig {
@@ -110,34 +106,34 @@ export interface PerspectiveConfig {
 }
 
 export type InputAction =
-  | 'LEFT'
-  | 'RIGHT'
-  | 'JUMP'
-  | 'SLIDE'
-  | 'OVERDRIVE'
-  | 'CLASH_TAP'
-  | 'PAUSE'
-  | 'BOSS_KEY'
-  | 'TOGGLE_SILENT';
+  | "LEFT"
+  | "RIGHT"
+  | "JUMP"
+  | "SLIDE"
+  | "OVERDRIVE"
+  | "CLASH_TAP"
+  | "PAUSE"
+  | "BOSS_KEY"
+  | "TOGGLE_SILENT";
 
-export type DpadDirection = 'LEFT' | 'RIGHT' | 'UP' | 'DOWN' | null;
+export type DpadDirection = "LEFT" | "RIGHT" | "UP" | "DOWN" | null;
 
 export type ShopfrontKind =
-  | 'SHUTTERED_TERRACOTTA'
-  | 'TEXTILE_SHOP'
-  | 'ELECTRONICS_REPAIR'
-  | 'SWEET_SHOP'
-  | 'TEA_STALL'
-  | 'PROVISION_STORE'
-  | 'HARDWARE_STORE';
+  | "SHUTTERED_TERRACOTTA"
+  | "TEXTILE_SHOP"
+  | "ELECTRONICS_REPAIR"
+  | "SWEET_SHOP"
+  | "TEA_STALL"
+  | "PROVISION_STORE"
+  | "HARDWARE_STORE";
 
 export type ObstacleKind =
-  | 'PARKED_AUTO'
-  | 'MOVING_AUTO'
-  | 'SPICE_SACKS'
-  | 'PEDESTRIAN'
-  | 'ANGRY_EMOJI_PAIR'
-  | 'CAMEO_BLOCKER';
+  | "PARKED_AUTO"
+  | "MOVING_AUTO"
+  | "SPICE_SACKS"
+  | "PEDESTRIAN"
+  | "ANGRY_EMOJI_PAIR"
+  | "CAMEO_BLOCKER";
 
 export interface ObstacleEntity {
   id: number;
@@ -169,8 +165,16 @@ export interface ShopfrontSlot {
 
 export interface ObstacleRow {
   zOffsetM: number;
-  cells: readonly [ObstacleHeight | null, ObstacleHeight | null, ObstacleHeight | null];
-  kinds: readonly [ObstacleKind | null, ObstacleKind | null, ObstacleKind | null];
+  cells: readonly [
+    ObstacleHeight | null,
+    ObstacleHeight | null,
+    ObstacleHeight | null,
+  ];
+  kinds: readonly [
+    ObstacleKind | null,
+    ObstacleKind | null,
+    ObstacleKind | null,
+  ];
   coinLanes: readonly LaneIndex[];
   coinArcHeight: number;
   isDense: boolean;
@@ -185,7 +189,7 @@ export interface BazaarChunk {
   shopfronts: ShopfrontSlot[];
 }
 
-export type CommsMood = 'NEUTRAL' | 'ALERT' | 'HYPE';
+export type CommsMood = "NEUTRAL" | "ALERT" | "HYPE";
 
 export interface CommsState {
   speaker: CharacterId; // Maya when playing Inbaraj; Inbaraj when playing Maya
@@ -199,10 +203,7 @@ export interface CommsState {
 }
 
 export type AathiramSubPhase =
-  | 'TRAFFIC_LOCK'
-  | 'CAR_ROOF_VAULT'
-  | 'I_FEEL_IT'
-  | 'I_SEE_YOU_DROP';
+  "TRAFFIC_LOCK" | "CAR_ROOF_VAULT" | "I_FEEL_IT" | "I_SEE_YOU_DROP";
 
 export interface AathiramState {
   elapsedMs: number;
@@ -215,7 +216,7 @@ export interface AathiramState {
   chromaticSliceMs: number; // 60ms RGB slice at 1740..1800ms
 }
 
-export type ArcadeGrade = 'S+' | 'S' | 'A' | 'B' | 'C';
+export type ArcadeGrade = "S+" | "S" | "A" | "B" | "C";
 
 export interface ScoreBreakdown {
   mode: GameMode;
@@ -239,12 +240,12 @@ export interface ScoreBreakdown {
 }
 
 export type MissionTemplateId =
-  | 'OVERWATCH_PINGS'
-  | 'NO_DAMAGE_COINS'
-  | 'REACH_WAVE'
-  | 'FAST_CLASH'
-  | 'FAST_FALL_SLIDES'
-  | 'OVERDRIVE_SMASHES';
+  | "OVERWATCH_PINGS"
+  | "NO_DAMAGE_COINS"
+  | "REACH_WAVE"
+  | "FAST_CLASH"
+  | "FAST_FALL_SLIDES"
+  | "OVERDRIVE_SMASHES";
 
 export interface ActiveMission {
   id: string;
@@ -256,10 +257,7 @@ export interface ActiveMission {
 }
 
 export type MasteryBadgeId =
-  | 'WAVE_3_VETERAN'
-  | 'ZERO_HIT_GHOST'
-  | 'HUNDRED_K_CLUB'
-  | 'SEVEN_DAY_STREAK';
+  "WAVE_3_VETERAN" | "ZERO_HIT_GHOST" | "HUNDRED_K_CLUB" | "SEVEN_DAY_STREAK";
 
 export interface UnlockFlags {
   mayaUnlocked: boolean;
@@ -268,7 +266,7 @@ export interface UnlockFlags {
   badges: MasteryBadgeId[];
 }
 
-export type LeaderboardTab = 'TAKEDOWN_TIME' | 'ENDLESS_SCORE' | 'DAILY_SCENE';
+export type LeaderboardTab = "TAKEDOWN_TIME" | "ENDLESS_SCORE" | "DAILY_SCENE";
 
 export interface LeaderboardEntry {
   id: string;

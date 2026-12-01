@@ -1,4 +1,4 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 import type {
   BootProgress,
   CharacterId,
@@ -7,12 +7,12 @@ import type {
   HudSnapshot,
   PlayerProfile,
   RunSnapshot,
-} from '../types/game';
-import { createDefaultProfile } from '../storage/Persistence';
+} from "../types/game";
+import { createDefaultProfile } from "../storage/Persistence";
 
 export const INITIAL_BOOT_PROGRESS: BootProgress = {
   percent: 0,
-  stageLabel: 'LOADING PIXEL FONTS...',
+  stageLabel: "LOADING PIXEL FONTS...",
   fontsReady: false,
   spritesReady: false,
   comicsReady: false,
@@ -21,13 +21,13 @@ export const INITIAL_BOOT_PROGRESS: BootProgress = {
 };
 
 export const INITIAL_HUD_SNAPSHOT: HudSnapshot = {
-  phase: 'BOOT_LOADING',
+  phase: "BOOT_LOADING",
   previousActivePhase: null,
-  mode: 'TAKEDOWN_SPEEDRUN',
-  character: 'INBARAJ',
+  mode: "TAKEDOWN_SPEEDRUN",
+  character: "INBARAJ",
   wave: 1,
   tier: 1,
-  modifier: 'STANDARD',
+  modifier: "STANDARD",
   hearts: 6.0,
   stamina: 0.0,
   overdriveActive: false,
@@ -43,9 +43,9 @@ export const INITIAL_HUD_SNAPSHOT: HudSnapshot = {
   clashHits: 0,
   dpadFlash: null,
   comms: {
-    speaker: 'MAYA',
-    callout: 'LOCK ON TARGET!',
-    mood: 'NEUTRAL',
+    speaker: "MAYA",
+    callout: "LOCK ON TARGET!",
+    mood: "NEUTRAL",
     talkFrame: 0,
     dpadFlash: null,
     dpadFlashMs: 0,
@@ -69,7 +69,8 @@ interface GameUiStore {
   savedSnapshot: RunSnapshot | null;
   turntableAngle: number;
   passwordError: string | null;
-  activeMenuDrawer: 'NONE' | 'MISSIONS' | 'OPTIONS' | 'LEADERBOARD' | 'CONTROLS';
+  activeMenuDrawer:
+    "NONE" | "MISSIONS" | "OPTIONS" | "LEADERBOARD" | "CONTROLS";
   setBoot: (boot: BootProgress) => void;
   setHud: (hud: HudSnapshot) => void;
   setPhase: (phase: GamePhase) => void;
@@ -78,7 +79,7 @@ interface GameUiStore {
   setTurntableAngle: (angle: number) => void;
   setPasswordError: (err: string | null) => void;
   setActiveMenuDrawer: (
-    drawer: 'NONE' | 'MISSIONS' | 'OPTIONS' | 'LEADERBOARD' | 'CONTROLS',
+    drawer: "NONE" | "MISSIONS" | "OPTIONS" | "LEADERBOARD" | "CONTROLS",
   ) => void;
   selectCharacter: (character: CharacterId) => void;
   selectMode: (mode: GameMode) => void;
@@ -91,7 +92,7 @@ export const useGameStore = create<GameUiStore>()((set) => ({
   savedSnapshot: null,
   turntableAngle: 0,
   passwordError: null,
-  activeMenuDrawer: 'NONE',
+  activeMenuDrawer: "NONE",
   setBoot: (boot) => set({ boot }),
   setHud: (hud) => set({ hud }),
   setPhase: (phase) =>
