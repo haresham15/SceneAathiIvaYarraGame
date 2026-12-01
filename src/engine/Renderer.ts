@@ -282,17 +282,17 @@ export class GameRenderer {
     ctx.fillStyle = this.cachedSkyGrad;
     ctx.fillRect(0, 0, w, cfg.horizonY + 2);
 
-    // 2. Glowing Magenta Halftone Horizon Lights + Distant Blocky Skyline (Ref 06)
+    // 2. Glowing Magenta Halftone Horizon Lights + Two-Tier City Skyline
     if (atlas.comics.benDayMagenta) {
       ctx.save();
-      ctx.globalAlpha = isNightNeon ? 0.52 : 0.35;
+      ctx.globalAlpha = isNightNeon ? 0.52 : 0.38;
       ctx.fillStyle = atlas.comics.benDayMagenta;
-      ctx.fillRect(0, Math.max(0, cfg.horizonY - 56), w, 56);
+      ctx.fillRect(0, Math.max(0, cfg.horizonY - 58), w, 58);
       ctx.restore();
     }
 
     // Glowing radial horizon halo behind vanishing point (cached per viewport)
-    const haloRadius = Math.round(w * 0.24);
+    const haloRadius = Math.round(w * 0.28);
     const haloKey = `${cfg.vpX}x${cfg.horizonY}:${haloRadius}`;
     if (!this.cachedHaloGrad || this.cachedHaloKey !== haloKey) {
       const haloGrad = ctx.createRadialGradient(
@@ -303,8 +303,8 @@ export class GameRenderer {
         cfg.horizonY - 8,
         haloRadius,
       );
-      haloGrad.addColorStop(0, "rgba(255, 46, 126, 0.85)");
-      haloGrad.addColorStop(0.55, "rgba(255, 0, 170, 0.35)");
+      haloGrad.addColorStop(0, "rgba(255, 46, 126, 0.88)");
+      haloGrad.addColorStop(0.55, "rgba(255, 0, 170, 0.38)");
       haloGrad.addColorStop(1, "rgba(42, 8, 69, 0)");
       this.cachedHaloGrad = haloGrad;
       this.cachedHaloKey = haloKey;
@@ -312,19 +312,202 @@ export class GameRenderer {
     ctx.fillStyle = this.cachedHaloGrad;
     ctx.fillRect(cfg.vpX - haloRadius, 0, haloRadius * 2, cfg.horizonY + 8);
 
-    // Blocky dark purple skyline silhouettes
-    ctx.fillStyle = PALETTE.DARK_PURPLE;
-    for (let i = -5; i <= 5; i++) {
+    // Distant skyscraper layer with lit pixel windows and antennas
+    const towerCount = Math.ceil(w / 32) + 4;
+    for (let i = -towerCount; i <= towerCount; i++) {
       if (i === 0) continue;
-      const bx = Math.round(cfg.vpX + i * (w * 0.085));
-      const bw = Math.round(w * 0.07);
-      const bh = 18 + ((Math.abs(i) * 19) % 34);
-      ctx.fillRect(bx - Math.floor(bw / 2), cfg.horizonY - bh, bw, bh);
+      const hash = Math.abs(i * 37 + 13);
+      const bx = Math.round(cfg.vpX + i * 24 - 11);
+      const bw = 20 + (hash % 12);
+      const bh = 18 + (hash % 36);
+      const by = cfg.horizonY - bh;
+
+      ctx.fillStyle = "#1D0733";
+      ctx.fillRect(bx, by, bw, bh + 2);
+
+      // Rooftop antenna or water tank
+      if (hash % 3 === 0) {
+        ctx.fillStyle = "#331257";
+        ctx.fillRect(bx + 4, by - 4, Math.max(5, Math.floor(bw * 0.4)), 4);
+        ctx.fillStyle = PALETTE.HOT_MAGENTA;
+        ctx.fillRect(bx + Math.floor(bw * 0.5), by - 8, 1, 8);
+      }
+
+      // Warm & cyan lit apartment windows
+      const cols = Math.max(1, Math.floor((bw - 4) / 5));
+      const rows = Math.max(1, Math.floor((bh - 4) / 6));
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          if ((hash + r * 7 + c * 11) % 5 > 1) continue;
+          ctx.fillStyle =
+            (r + c + hash) % 3 === 0
+              ? PALETTE.ELECTRIC_CYAN_DIM
+              : PALETTE.BAZAAR_MARIGOLD;
+          ctx.fillRect(bx + 3 + c * 5, by + 3 + r * 6, 2, 3);
+        }
+      }
     }
 
-    // 3. Isometric Elevated Top-Down Asphalt, Raised Sidewalks & Paving Grid
-    ctx.fillStyle = PALETTE.ASPHALT_DARK;
+    // Mid-horizon lower bazaar blocks + glowing rooftop neon strips
+    const midCount = Math.ceil(w / 28) + 3;
+    for (let i = -midCount; i <= midCount; i++) {
+      if (i === 0) continue;
+      const hash = Math.abs(i * 29 + 5);
+      const bx = Math.round(cfg.vpX + i * 22 - 10);
+      const bw = 18 + (hash % 10);
+      const bh = 8 + (hash % 14);
+      const by = cfg.horizonY - bh;
+      ctx.fillStyle = PALETTE.DARK_PURPLE;
+      ctx.fillRect(bx, by, bw, bh + 2);
+      if (hash % 2 === 0) {
+        ctx.fillStyle =
+          hash % 4 === 0 ? PALETTE.ELECTRIC_CYAN : PALETTE.ARCADE_PINK;
+        ctx.fillRect(bx + 1, by, bw - 2, 1);
+      }
+    }
+
+    // 3. Edge-to-Edge Outer City Ground & Raised Sidewalk Terraces (No Empty Void)
+    ctx.fillStyle = "#1F0B36";
     ctx.fillRect(0, cfg.horizonY, w, h - cfg.horizonY);
+
+    const outerCityExtent = 26.0;
+    const outerSideFarLx = projectPoint(
+      -outerCityExtent,
+      0.22,
+      120,
+      cfg,
+      this.scratchProj,
+    ).screenX;
+    const sideFarLy = projectPoint(
+      -cfg.wallOffsetX,
+      0.22,
+      120,
+      cfg,
+      this.scratchProj,
+    ).screenY;
+    const sideNearLy = projectPoint(
+      -cfg.wallOffsetX,
+      0.22,
+      -1.2,
+      cfg,
+      this.scratchProj,
+    ).screenY;
+    const outerSideNearLx = projectPoint(
+      -outerCityExtent,
+      0.22,
+      -1.2,
+      cfg,
+      this.scratchProj,
+    ).screenX;
+    const sideFarLx = projectPoint(
+      -cfg.wallOffsetX,
+      0.22,
+      120,
+      cfg,
+      this.scratchProj,
+    ).screenX;
+    const sideNearLx = projectPoint(
+      -cfg.wallOffsetX,
+      0.22,
+      -1.2,
+      cfg,
+      this.scratchProjB,
+    ).screenX;
+
+    // Continuous outer left urban courtyard / back-street surface to screen edge
+    ctx.fillStyle = "#2A1142";
+    ctx.beginPath();
+    ctx.moveTo(outerSideFarLx, sideFarLy);
+    ctx.lineTo(sideFarLx, sideFarLy);
+    ctx.lineTo(sideNearLx, sideNearLy);
+    ctx.lineTo(outerSideNearLx, sideNearLy);
+    ctx.closePath();
+    ctx.fill();
+
+    // Continuous outer right urban courtyard / back-street surface to screen edge
+    const sideFarRx = projectPoint(
+      cfg.wallOffsetX,
+      0.22,
+      120,
+      cfg,
+      this.scratchProj,
+    ).screenX;
+    const sideNearRx = projectPoint(
+      cfg.wallOffsetX,
+      0.22,
+      -1.2,
+      cfg,
+      this.scratchProjB,
+    ).screenX;
+    const outerSideFarRx = projectPoint(
+      outerCityExtent,
+      0.22,
+      120,
+      cfg,
+      this.scratchProj,
+    ).screenX;
+    const outerSideNearRx = projectPoint(
+      outerCityExtent,
+      0.22,
+      -1.2,
+      cfg,
+      this.scratchProjB,
+    ).screenX;
+
+    ctx.fillStyle = "#240D3B";
+    ctx.beginPath();
+    ctx.moveTo(sideFarRx, sideFarLy);
+    ctx.lineTo(outerSideFarRx, sideFarLy);
+    ctx.lineTo(outerSideNearRx, sideNearLy);
+    ctx.lineTo(sideNearRx, sideNearLy);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cross-alley paver lines extending through outer terraces so ground feels cohesive
+    const alleyPhase = world.scrollDistanceM % 12;
+    ctx.strokeStyle = "#3A1A5E";
+    ctx.lineWidth = 1;
+    for (let s = 0; s < 10; s++) {
+      const sz = 1 + s * 12 - alleyPhase;
+      if (sz < 0.4 || sz > 95) continue;
+      const pAL = projectPoint(
+        -outerCityExtent,
+        0.22,
+        sz,
+        cfg,
+        this.scratchProj,
+      );
+      const pAR = projectPoint(
+        -cfg.wallOffsetX,
+        0.22,
+        sz,
+        cfg,
+        this.scratchProjB,
+      );
+      ctx.beginPath();
+      ctx.moveTo(pAL.screenX, pAL.screenY);
+      ctx.lineTo(pAR.screenX, pAR.screenY);
+      ctx.stroke();
+
+      const pBL = projectPoint(
+        cfg.wallOffsetX,
+        0.22,
+        sz,
+        cfg,
+        this.scratchProj,
+      );
+      const pBR = projectPoint(
+        outerCityExtent,
+        0.22,
+        sz,
+        cfg,
+        this.scratchProjB,
+      );
+      ctx.beginPath();
+      ctx.moveTo(pBL.screenX, pBL.screenY);
+      ctx.lineTo(pBR.screenX, pBR.screenY);
+      ctx.stroke();
+    }
 
     const farLx = projectPoint(
       -cfg.roadHalfWidth,
@@ -358,14 +541,6 @@ export class GameRenderer {
     ).screenX;
 
     // Raised bazaar sidewalks (left terracotta dusk, right deep neon plum)
-    const sideFarLx = projectPoint(
-      -cfg.wallOffsetX,
-      0.22,
-      120,
-      cfg,
-      this.scratchProj,
-    ).screenX;
-    const sideFarLy = this.scratchProj.screenY;
     const sideCurbFarLx = projectPoint(
       -cfg.roadHalfWidth,
       0.22,
@@ -373,14 +548,6 @@ export class GameRenderer {
       cfg,
       this.scratchProjB,
     ).screenX;
-    const sideNearLx = projectPoint(
-      -cfg.wallOffsetX,
-      0.22,
-      -1.2,
-      cfg,
-      this.scratchProj,
-    ).screenX;
-    const sideNearLy = this.scratchProj.screenY;
     const sideCurbNearLx = projectPoint(
       -cfg.roadHalfWidth,
       0.22,
@@ -389,7 +556,7 @@ export class GameRenderer {
       this.scratchProjB,
     ).screenX;
 
-    ctx.fillStyle = "#3A164A";
+    ctx.fillStyle = "#481C58";
     ctx.beginPath();
     ctx.moveTo(sideFarLx, sideFarLy);
     ctx.lineTo(sideCurbFarLx, sideFarLy);
@@ -408,26 +575,12 @@ export class GameRenderer {
     ctx.closePath();
     ctx.fill();
 
-    const sideFarRx = projectPoint(
-      cfg.wallOffsetX,
-      0.22,
-      120,
-      cfg,
-      this.scratchProj,
-    ).screenX;
     const sideCurbFarRx = projectPoint(
       cfg.roadHalfWidth,
       0.22,
       120,
       cfg,
       this.scratchProjB,
-    ).screenX;
-    const sideNearRx = projectPoint(
-      cfg.wallOffsetX,
-      0.22,
-      -1.2,
-      cfg,
-      this.scratchProj,
     ).screenX;
     const sideCurbNearRx = projectPoint(
       cfg.roadHalfWidth,
@@ -437,7 +590,7 @@ export class GameRenderer {
       this.scratchProjB,
     ).screenX;
 
-    ctx.fillStyle = "#301242";
+    ctx.fillStyle = "#3D1857";
     ctx.beginPath();
     ctx.moveTo(sideCurbFarRx, sideFarLy);
     ctx.lineTo(sideFarRx, sideFarLy);
@@ -457,7 +610,7 @@ export class GameRenderer {
     ctx.fill();
 
     // Road trapezoid
-    ctx.fillStyle = "#24103F";
+    ctx.fillStyle = "#200D3B";
     ctx.beginPath();
     ctx.moveTo(farLx, farLy);
     ctx.lineTo(farRx, farLy);
@@ -466,8 +619,65 @@ export class GameRenderer {
     ctx.closePath();
     ctx.fill();
 
-    // Transverse isometric street paver seams (reinforces top-down angle & speed)
-    ctx.strokeStyle = "#33165C";
+    // Distinct 3-lane track channels for immediate spatial navigation
+    const dividerL = (cfg.lanes[0] + cfg.lanes[1]) * 0.5;
+    const dividerR = (cfg.lanes[1] + cfg.lanes[2]) * 0.5;
+    const channelBounds: readonly [number, number, string][] = [
+      [-cfg.roadHalfWidth + 0.16, dividerL - 0.08, "#29144B"],
+      [dividerL + 0.08, dividerR - 0.08, "#2E1754"],
+      [dividerR + 0.08, cfg.roadHalfWidth - 0.16, "#29144B"],
+    ];
+    for (let ch = 0; ch < channelBounds.length; ch++) {
+      const [cL, cR, cCol] = channelBounds[ch];
+      const pFL = projectPoint(cL, 0, 115, cfg, this.scratchProj);
+      const pFR = projectPoint(cR, 0, 115, cfg, this.scratchProjB);
+      const pNR = projectPoint(cR, 0, -1.0, cfg, this.scratchProjC);
+      const pNL = projectPoint(cL, 0, -1.0, cfg, this.scratchProjD);
+      ctx.fillStyle = cCol;
+      ctx.beginPath();
+      ctx.moveTo(pFL.screenX, pFL.screenY);
+      ctx.lineTo(pFR.screenX, pFR.screenY);
+      ctx.lineTo(pNR.screenX, pNR.screenY);
+      ctx.lineTo(pNL.screenX, pNL.screenY);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Active Player Lane Guide Rail directly ahead of hero
+    const activeLaneX = cfg.lanes[world.player.lane + 1];
+    const railL = activeLaneX - 1.06;
+    const railR = activeLaneX + 1.06;
+    const rFL = projectPoint(railL, 0.01, 22, cfg, this.scratchProj);
+    const rFR = projectPoint(railR, 0.01, 22, cfg, this.scratchProjB);
+    const rNR = projectPoint(railR, 0.01, 0.6, cfg, this.scratchProjC);
+    const rNL = projectPoint(railL, 0.01, 0.6, cfg, this.scratchProjD);
+    ctx.save();
+    ctx.fillStyle =
+      world.player.overdriveTimerMs > 0
+        ? "rgba(255, 238, 0, 0.14)"
+        : "rgba(0, 240, 255, 0.11)";
+    ctx.beginPath();
+    ctx.moveTo(rFL.screenX, rFL.screenY);
+    ctx.lineTo(rFR.screenX, rFR.screenY);
+    ctx.lineTo(rNR.screenX, rNR.screenY);
+    ctx.lineTo(rNL.screenX, rNL.screenY);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle =
+      world.player.overdriveTimerMs > 0
+        ? "rgba(255, 238, 0, 0.42)"
+        : "rgba(0, 240, 255, 0.36)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(rFL.screenX, rFL.screenY);
+    ctx.lineTo(rNL.screenX, rNL.screenY);
+    ctx.moveTo(rFR.screenX, rFR.screenY);
+    ctx.lineTo(rNR.screenX, rNR.screenY);
+    ctx.stroke();
+    ctx.restore();
+
+    // Transverse isometric street paver seams + directional lane chevrons
+    ctx.strokeStyle = "#3A1C6A";
     ctx.lineWidth = 1;
     const seamPhase = world.scrollDistanceM % 6;
     for (let s = 0; s < 16; s++) {
@@ -493,7 +703,7 @@ export class GameRenderer {
       ctx.stroke();
     }
 
-    // Glowing cyan road curbs & perspective lane stripes
+    // Glowing cyan road curbs & high-contrast perspective lane stripes
     ctx.strokeStyle = PALETTE.ELECTRIC_CYAN;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -503,14 +713,12 @@ export class GameRenderer {
     ctx.lineTo(sideCurbNearRx, sideNearLy);
     ctx.stroke();
 
-    const dividerL = (cfg.lanes[0] + cfg.lanes[1]) * 0.5;
-    const dividerR = (cfg.lanes[1] + cfg.lanes[2]) * 0.5;
-    ctx.strokeStyle = PALETTE.ASPHALT_STRIPE;
+    ctx.strokeStyle = "#8C54F5";
     ctx.lineWidth = 1.5;
     const dashPhase = world.scrollDistanceM % 8;
     for (let d = 0; d < 15; d++) {
       const z0 = 2 + d * 8 - dashPhase;
-      const z1 = z0 + 4;
+      const z1 = z0 + 4.2;
       if (z1 < 0.4 || z0 > 115) continue;
       const zStart = Math.max(0.4, z0);
       const p0L = projectPoint(dividerL, 0, zStart, cfg, this.scratchProj);
@@ -530,6 +738,89 @@ export class GameRenderer {
       ctx.moveTo(p0Rx, p0Ry);
       ctx.lineTo(p1R.screenX, p1R.screenY);
       ctx.stroke();
+    }
+
+    // Warm sidewalk light spill pools strictly projected onto raised sidewalks
+    for (let i = 0; i < world.shopfronts.length; i++) {
+      const slot = world.shopfronts[i];
+      if (slot.z < -12 || slot.z > 65) continue;
+      const zL0 = Math.max(0.4, slot.z + 2.5);
+      const zL1 = slot.z + 15.5;
+      if (zL1 <= zL0) continue;
+
+      const sLWN = projectPoint(
+        -cfg.wallOffsetX + 0.08,
+        0.23,
+        zL0,
+        cfg,
+        this.scratchProj,
+      );
+      const sLCN = projectPoint(
+        -cfg.roadHalfWidth + 0.12,
+        0.23,
+        zL0,
+        cfg,
+        this.scratchProjB,
+      );
+      const sLCF = projectPoint(
+        -cfg.roadHalfWidth + 0.12,
+        0.23,
+        zL1,
+        cfg,
+        this.scratchProjC,
+      );
+      const sLWF = projectPoint(
+        -cfg.wallOffsetX + 0.08,
+        0.23,
+        zL1,
+        cfg,
+        this.scratchProjD,
+      );
+      ctx.fillStyle = "rgba(255, 196, 86, 0.14)";
+      ctx.beginPath();
+      ctx.moveTo(sLWN.screenX, sLWN.screenY);
+      ctx.lineTo(sLCN.screenX, sLCN.screenY);
+      ctx.lineTo(sLCF.screenX, sLCF.screenY);
+      ctx.lineTo(sLWF.screenX, sLWF.screenY);
+      ctx.closePath();
+      ctx.fill();
+
+      const sRCN = projectPoint(
+        cfg.roadHalfWidth - 0.12,
+        0.23,
+        zL0,
+        cfg,
+        this.scratchProj,
+      );
+      const sRWN = projectPoint(
+        cfg.wallOffsetX - 0.08,
+        0.23,
+        zL0,
+        cfg,
+        this.scratchProjB,
+      );
+      const sRWF = projectPoint(
+        cfg.wallOffsetX - 0.08,
+        0.23,
+        zL1,
+        cfg,
+        this.scratchProjC,
+      );
+      const sRCF = projectPoint(
+        cfg.roadHalfWidth - 0.12,
+        0.23,
+        zL1,
+        cfg,
+        this.scratchProjD,
+      );
+      ctx.fillStyle = "rgba(0, 240, 255, 0.12)";
+      ctx.beginPath();
+      ctx.moveTo(sRCN.screenX, sRCN.screenY);
+      ctx.lineTo(sRWN.screenX, sRWN.screenY);
+      ctx.lineTo(sRWF.screenX, sRWF.screenY);
+      ctx.lineTo(sRCF.screenX, sRCF.screenY);
+      ctx.closePath();
+      ctx.fill();
     }
 
     // 4. Maya Holographic Cyan Lane Pings lying flat on isometric ground plane
@@ -592,7 +883,7 @@ export class GameRenderer {
 
     for (let i = 0; i < world.shopfronts.length; i++) {
       const s = world.shopfronts[i];
-      if (s.z >= -14 && s.z <= 120) {
+      if (s.z >= -19.2 && s.z <= 120) {
         const sortZ = Math.max(0.4, s.z);
         pushItem(sortZ, "SHOP_L", i);
         pushItem(sortZ, "SHOP_R", i);
@@ -726,7 +1017,7 @@ export class GameRenderer {
           const dw = Math.max(8, Math.round((sprite.width * p.scale) / 68));
           const dh = Math.max(12, Math.round((sprite.height * p.scale) / 68));
           ctx.save();
-          ctx.globalAlpha = 0.42;
+          ctx.globalAlpha = 0.45;
           ctx.fillStyle = PALETTE.INK_BLACK;
           ctx.beginPath();
           ctx.ellipse(
@@ -747,6 +1038,23 @@ export class GameRenderer {
             dw,
             dh,
           );
+
+          // Bouncing high-contrast target chevron above Easwaran downrange
+          const lockBob = Math.sin(world.animTimeMs * 0.01) * 2;
+          const lockX = Math.round(p.screenX);
+          const lockY = Math.round(p.screenY - dh - 8 + lockBob);
+          ctx.save();
+          ctx.fillStyle = PALETTE.ACID_YELLOW;
+          ctx.strokeStyle = PALETTE.INK_BLACK;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(lockX, lockY + 6);
+          ctx.lineTo(lockX - 4, lockY);
+          ctx.lineTo(lockX + 4, lockY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
           break;
         }
         case "PLAYER": {
@@ -756,10 +1064,60 @@ export class GameRenderer {
       }
     }
 
-    // 6. Diagonal Cyan Vanishing-Point Speed Beams (Ref 06, doubled in Overdrive)
+    // 5b. High Overhead Bazaar Festoon Wires & Hanging Lanterns (above lanes)
+    const wirePhase = world.scrollDistanceM % 28;
+    for (let i = 0; i < 4; i++) {
+      const wz = 4 + i * 28 - wirePhase;
+      if (wz < 2 || wz > 88) continue;
+      const wL = projectPoint(
+        -cfg.wallOffsetX,
+        4.15,
+        wz,
+        cfg,
+        this.scratchProj,
+      );
+      const wM = projectPoint(0, 3.65, wz, cfg, this.scratchProjB);
+      const wR = projectPoint(
+        cfg.wallOffsetX,
+        4.15,
+        wz,
+        cfg,
+        this.scratchProjC,
+      );
+      ctx.save();
+      ctx.globalAlpha = wz > 45 ? 0.45 : 0.72;
+      ctx.strokeStyle = PALETTE.INK_BLACK;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(wL.screenX, wL.screenY);
+      ctx.quadraticCurveTo(wM.screenX, wM.screenY + 3, wR.screenX, wR.screenY);
+      ctx.stroke();
+      for (let b = 1; b <= 5; b++) {
+        const t = b / 6;
+        const bx = wL.screenX + (wR.screenX - wL.screenX) * t;
+        const sag = 4 * t * (1 - t);
+        const by =
+          wL.screenY +
+          (wR.screenY - wL.screenY) * t +
+          sag * (wM.screenY - wL.screenY + 2);
+        ctx.fillStyle =
+          (b + i) % 3 === 0
+            ? PALETTE.ELECTRIC_CYAN
+            : (b + i) % 3 === 1
+              ? PALETTE.ACID_YELLOW
+              : PALETTE.HOT_MAGENTA;
+        ctx.fillRect(Math.round(bx) - 1, Math.round(by), 2, 2);
+      }
+      ctx.restore();
+    }
+
+    // 6. Peripheral Diagonal Cyan Vanishing-Point Speed Beams (framing edges, clear center lanes)
     if (!world.reducedMotion) {
       const overdrive = world.player.overdriveTimerMs > 0;
-      const beamCount = overdrive ? MAX_BEAMS : 12;
+      const beamCount = overdrive ? MAX_BEAMS : 10;
+      const edgeStartR = overdrive
+        ? Math.round(w * 0.28)
+        : Math.round(w * 0.36);
       ctx.save();
       ctx.strokeStyle = overdrive ? PALETTE.ACID_YELLOW : PALETTE.ELECTRIC_CYAN;
       ctx.lineWidth = overdrive ? 2 : 1.5;
@@ -768,9 +1126,15 @@ export class GameRenderer {
         const cos = Math.cos(angle);
         const sin = Math.sin(angle);
         const innerR =
-          38 + ((i * 17 + Math.floor(world.animTimeMs * 0.18)) % 95);
-        const outerR = Math.max(w, h) * 0.85;
-        ctx.globalAlpha = i % 3 === 0 ? 0.68 : 0.34;
+          edgeStartR + ((i * 19 + Math.floor(world.animTimeMs * 0.16)) % 72);
+        const outerR = Math.max(w, h) * 0.92;
+        ctx.globalAlpha = overdrive
+          ? i % 2 === 0
+            ? 0.62
+            : 0.34
+          : i % 3 === 0
+            ? 0.38
+            : 0.18;
         ctx.beginPath();
         ctx.moveTo(
           Math.round(cfg.vpX + cos * innerR),
@@ -797,67 +1161,163 @@ export class GameRenderer {
       obs.height === "HIGH"
         ? 1.35 + Math.sin(animTimeMs * 0.008 + obs.bobPhase) * 0.14
         : 0;
-    const p = projectPoint(obs.worldX, bobY, obs.z, cfg, this.scratchProj);
+    const bodyProj = projectPoint(
+      obs.worldX,
+      bobY,
+      obs.z,
+      cfg,
+      this.scratchProj,
+    );
+    const px = bodyProj.screenX;
+    const py = bodyProj.screenY;
+    const pScale = bodyProj.scale;
 
     let sprite: HTMLCanvasElement;
     let denom = 42;
+    let customSize: [number, number] | null = null;
     switch (obs.kind) {
       case "ANGRY_EMOJI_PAIR": {
         const f = Math.floor((animTimeMs / 110 + obs.id) % 4);
         sprite = atlas.collectibles.angryEmojiBob[f];
-        denom = 76;
+        denom = 72;
         break;
       }
       case "PARKED_AUTO":
       case "MOVING_AUTO":
         sprite = atlas.collectibles.autoRickshaw;
-        denom = 38;
+        denom = 36;
         break;
       case "SPICE_SACKS":
         sprite = atlas.collectibles.spiceSacks;
-        denom = 42;
+        denom = 39;
         break;
       case "PEDESTRIAN":
         sprite =
           atlas.collectibles.pedestrianFrames[
             Math.floor((animTimeMs / 180) % 2)
           ];
-        denom = 80;
+        denom = 74;
         break;
       case "CAMEO_BLOCKER": {
         const tierBCameo = atlas.tierBImages.loungingMaya;
         if (tierBCameo && tierBCameo.complete && tierBCameo.naturalWidth > 0) {
-          const dwC = Math.max(8, Math.round((200 * p.scale) / 115));
-          const dhC = Math.max(6, Math.round((110 * p.scale) / 115));
-          ctx.drawImage(
-            tierBCameo,
-            Math.round(p.screenX - dwC / 2),
-            Math.round(p.screenY - dhC),
-            dwC,
-            dhC,
-          );
-          return;
+          customSize = [200, 110];
+          denom = 108;
+          sprite = atlas.comics.loungingMayaCameo;
+        } else {
+          sprite = atlas.comics.loungingMayaCameo;
+          denom = 108;
         }
-        sprite = atlas.comics.loungingMayaCameo;
-        denom = 115;
         break;
       }
     }
 
-    const dw = Math.max(6, Math.round((sprite.width * p.scale) / denom));
-    const dh = Math.max(6, Math.round((sprite.height * p.scale) / denom));
+    const farBoost =
+      obs.z > 10 ? 1 + Math.min(0.45, (obs.z - 10) * 0.012) : 1.0;
+    const baseW = customSize ? customSize[0] : sprite.width;
+    const baseH = customSize ? customSize[1] : sprite.height;
+    const dw = Math.max(8, Math.round(((baseW * pScale) / denom) * farBoost));
+    const dh = Math.max(8, Math.round(((baseH * pScale) / denom) * farBoost));
 
-    // Ground shadow for all obstacles to anchor height in isometric view
+    // 1. Color-Coded Floor Hazard Telegraph Bracket on Isometric Ground Plane
+    const isMoving = obs.kind === "MOVING_AUTO";
+    const isHigh = obs.height === "HIGH";
+    const dangerPulse = 0.65 + 0.35 * Math.sin(animTimeMs * 0.014 + obs.id);
+    const padBack = isMoving ? 0.95 : 0.85;
+    const padFront = isMoving ? 3.2 : 0.85;
+    const hzNear = Math.max(0.45, obs.z - padFront);
+    const hzFar = obs.z + padBack;
+    const hxL = obs.worldX - 0.98;
+    const hxR = obs.worldX + 0.98;
+
+    const fl = projectPoint(hxL, 0.02, hzFar, cfg, this.scratchProj);
+    const flx = fl.screenX;
+    const fly = fl.screenY;
+    const fr = projectPoint(hxR, 0.02, hzFar, cfg, this.scratchProjB);
+    const frx = fr.screenX;
+    const fry = fr.screenY;
+    const nr = projectPoint(hxR, 0.02, hzNear, cfg, this.scratchProjC);
+    const nrx = nr.screenX;
+    const nry = nr.screenY;
+    const nl = projectPoint(hxL, 0.02, hzNear, cfg, this.scratchProjD);
+    const nlx = nl.screenX;
+    const nly = nl.screenY;
+
+    ctx.save();
+    ctx.fillStyle = isMoving
+      ? `rgba(230, 32, 32, ${(0.28 * dangerPulse).toFixed(2)})`
+      : isHigh
+        ? `rgba(255, 0, 170, ${(0.22 * dangerPulse).toFixed(2)})`
+        : `rgba(255, 140, 36, ${(0.2 * dangerPulse).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.moveTo(flx, fly);
+    ctx.lineTo(frx, fry);
+    ctx.lineTo(nrx, nry);
+    ctx.lineTo(nlx, nly);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = isMoving
+      ? PALETTE.HERO_CRIMSON
+      : isHigh
+        ? PALETTE.HOT_MAGENTA
+        : PALETTE.ACID_YELLOW;
+    ctx.lineWidth = obs.z < 24 ? 1.5 : 1;
+    ctx.stroke();
+
+    // Twin golden headlight beams shooting downrange for oncoming Moving Auto-Rickshaw
+    if (isMoving && obs.z > 2.0) {
+      const beamNear = Math.max(0.5, obs.z - 4.2);
+      const bLN = projectPoint(
+        obs.worldX - 0.72,
+        0.03,
+        beamNear,
+        cfg,
+        this.scratchProj,
+      );
+      const bRN = projectPoint(
+        obs.worldX + 0.72,
+        0.03,
+        beamNear,
+        cfg,
+        this.scratchProjB,
+      );
+      const bRF = projectPoint(
+        obs.worldX + 0.32,
+        0.25,
+        obs.z - 0.2,
+        cfg,
+        this.scratchProjC,
+      );
+      const bLF = projectPoint(
+        obs.worldX - 0.32,
+        0.25,
+        obs.z - 0.2,
+        cfg,
+        this.scratchProjD,
+      );
+      ctx.fillStyle = "rgba(255, 238, 0, 0.24)";
+      ctx.beginPath();
+      ctx.moveTo(bLF.screenX, bLF.screenY);
+      ctx.lineTo(bRF.screenX, bRF.screenY);
+      ctx.lineTo(bRN.screenX, bRN.screenY);
+      ctx.lineTo(bLN.screenX, bLN.screenY);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 2. Ground Shadow & High-Contrast Hazard Sprite
     const groundP = projectPoint(obs.worldX, 0, obs.z, cfg, this.scratchProjB);
     ctx.save();
-    ctx.globalAlpha = obs.height === "HIGH" ? 0.42 : 0.48;
+    ctx.globalAlpha = isHigh ? 0.45 : 0.52;
     ctx.fillStyle = PALETTE.INK_BLACK;
     ctx.beginPath();
     ctx.ellipse(
       Math.round(groundP.screenX),
       Math.round(groundP.screenY),
-      Math.max(4, Math.round(dw * 0.44)),
-      Math.max(2, Math.round(dw * 0.15)),
+      Math.max(4, Math.round(dw * 0.46)),
+      Math.max(2, Math.round(dw * 0.16)),
       0,
       0,
       Math.PI * 2,
@@ -865,13 +1325,70 @@ export class GameRenderer {
     ctx.fill();
     ctx.restore();
 
-    ctx.drawImage(
-      sprite,
-      Math.round(p.screenX - dw / 2),
-      Math.round(p.screenY - dh),
-      dw,
-      dh,
-    );
+    const drawX = Math.round(px - dw / 2);
+    const drawY = Math.round(py - dh);
+
+    // Subtle colored warning rim for medium-far obstacles so silhouettes pop off dark asphalt
+    if (obs.z < 52) {
+      ctx.save();
+      ctx.strokeStyle = isMoving
+        ? "rgba(255, 238, 0, 0.5)"
+        : isHigh
+          ? "rgba(255, 0, 170, 0.45)"
+          : "rgba(255, 238, 0, 0.32)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(drawX - 1, drawY - 1, dw + 2, dh + 2);
+      ctx.restore();
+    }
+
+    if (
+      obs.kind === "CAMEO_BLOCKER" &&
+      atlas.tierBImages.loungingMaya &&
+      atlas.tierBImages.loungingMaya.complete &&
+      atlas.tierBImages.loungingMaya.naturalWidth > 0
+    ) {
+      ctx.drawImage(atlas.tierBImages.loungingMaya, drawX, drawY, dw, dh);
+    } else {
+      ctx.drawImage(sprite, drawX, drawY, dw, dh);
+    }
+
+    // 3. Peripheral Action Cue Chevron (Jump ^ / Slide v / Dodge !) in reaction window
+    if (obs.z > 2.4 && obs.z < 28) {
+      const cueX = Math.round(px);
+      const cueY = isHigh
+        ? Math.round(py + 6)
+        : Math.round(drawY - 7 + Math.sin(animTimeMs * 0.015) * 1.5);
+      ctx.save();
+      ctx.fillStyle = isMoving
+        ? PALETTE.HERO_CRIMSON
+        : isHigh
+          ? PALETTE.HOT_MAGENTA
+          : PALETTE.ACID_YELLOW;
+      ctx.strokeStyle = PALETTE.INK_BLACK;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      if (isHigh) {
+        // Downward arrow -> SLIDE UNDER
+        ctx.moveTo(cueX, cueY + 5);
+        ctx.lineTo(cueX - 4, cueY - 1);
+        ctx.lineTo(cueX + 4, cueY - 1);
+      } else if (isMoving) {
+        // Warning diamond -> DODGE LANE
+        ctx.moveTo(cueX, cueY - 5);
+        ctx.lineTo(cueX + 5, cueY);
+        ctx.lineTo(cueX, cueY + 5);
+        ctx.lineTo(cueX - 5, cueY);
+      } else {
+        // Upward chevron -> JUMP OVER
+        ctx.moveTo(cueX, cueY - 5);
+        ctx.lineTo(cueX + 4, cueY + 1);
+        ctx.lineTo(cueX - 4, cueY + 1);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   private drawIsometricStorefront(
@@ -883,7 +1400,7 @@ export class GameRenderer {
     isLeft: boolean,
     mirrorX: boolean,
   ): void {
-    const shopDepthZ = 17.5;
+    const shopDepthZ = 19.6;
     const zNear = Math.max(0.45, slotZ);
     const zFar = slotZ + shopDepthZ;
     if (zFar <= 0.5) return;
@@ -891,7 +1408,110 @@ export class GameRenderer {
     const wallX = isLeft ? -cfg.wallOffsetX : cfg.wallOffsetX;
     const outerX = isLeft ? wallX - 3.4 : wallX + 3.4;
     const baseY = 0.22;
-    const roofY = 3.05;
+    const roofY = 2.75;
+
+    // 0. Second-Tier Flanking Urban Apartment / Commercial Block (fills outside view to edges)
+    const inner2X = isLeft ? wallX - 3.6 : wallX + 3.6;
+    const outer2X = isLeft ? wallX - 20.0 : wallX + 20.0;
+    const roofY2 =
+      kind === "SWEET_SHOP" || kind === "TEXTILE_SHOP" ? 4.75 : 4.25;
+
+    const bgROutN = projectPoint(outer2X, roofY2, zNear, cfg, this.scratchProj);
+    const bgROutNx = bgROutN.screenX;
+    const bgROutNy = bgROutN.screenY;
+    const bgRInN = projectPoint(inner2X, roofY2, zNear, cfg, this.scratchProjB);
+    const bgRInNx = bgRInN.screenX;
+    const bgRInNy = bgRInN.screenY;
+    const bgRInF = projectPoint(inner2X, roofY2, zFar, cfg, this.scratchProjC);
+    const bgRInFx = bgRInF.screenX;
+    const bgRInFy = bgRInF.screenY;
+    const bgROutF = projectPoint(outer2X, roofY2, zFar, cfg, this.scratchProjD);
+    const bgROutFx = bgROutF.screenX;
+    const bgROutFy = bgROutF.screenY;
+
+    // Back-block rooftop plane
+    ctx.fillStyle = isLeft ? "#361248" : "#271047";
+    ctx.beginPath();
+    ctx.moveTo(bgROutNx, bgROutNy);
+    ctx.lineTo(bgRInNx, bgRInNy);
+    ctx.lineTo(bgRInFx, bgRInFy);
+    ctx.lineTo(bgROutFx, bgROutFy);
+    ctx.closePath();
+    ctx.fill();
+
+    // Back-block front upper face (visible above/outside foreground shop up to screen edge)
+    const bgFOutB = projectPoint(outer2X, baseY, zNear, cfg, this.scratchProj);
+    const bgFInB = projectPoint(inner2X, baseY, zNear, cfg, this.scratchProjB);
+    ctx.fillStyle = isLeft ? "#441A4F" : "#2D164F";
+    ctx.beginPath();
+    ctx.moveTo(bgROutNx, bgROutNy);
+    ctx.lineTo(bgRInNx, bgRInNy);
+    ctx.lineTo(bgFInB.screenX, bgFInB.screenY);
+    ctx.lineTo(bgFOutB.screenX, bgFOutB.screenY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Street-facing upper story facade of back-tier block (visible above foreground roofY)
+    const bgSInBN = projectPoint(inner2X, baseY, zNear, cfg, this.scratchProj);
+    const bgSInBF = projectPoint(inner2X, baseY, zFar, cfg, this.scratchProjB);
+    ctx.fillStyle = isLeft ? "#552059" : "#371D61";
+    ctx.beginPath();
+    ctx.moveTo(bgRInNx, bgRInNy);
+    ctx.lineTo(bgRInFx, bgRInFy);
+    ctx.lineTo(bgSInBF.screenX, bgSInBF.screenY);
+    ctx.lineTo(bgSInBN.screenX, bgSInBN.screenY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Illuminated upper-story windows on both back-tier faces
+    if (zNear < 55) {
+      const winColor = isLeft ? PALETTE.BAZAAR_MARIGOLD : PALETTE.ELECTRIC_CYAN;
+      ctx.fillStyle = winColor;
+      for (let wz = 0; wz < 3; wz++) {
+        const zWin = zNear + 3.2 + wz * 4.8;
+        if (zWin >= zFar - 1) continue;
+        const pWL = projectPoint(inner2X, 3.65, zWin, cfg, this.scratchProj);
+        const pWR = projectPoint(
+          inner2X,
+          4.45,
+          zWin + 2.2,
+          cfg,
+          this.scratchProjB,
+        );
+        const rx = Math.min(pWL.screenX, pWR.screenX);
+        const ry = Math.min(pWL.screenY, pWR.screenY);
+        const rw = Math.max(2, Math.abs(pWR.screenX - pWL.screenX));
+        const rh = Math.max(2, Math.abs(pWR.screenY - pWL.screenY));
+        ctx.fillRect(rx, ry, rw, rh);
+      }
+      // Front-facing outer block windows extending toward left/right edges
+      const frontWinStart = isLeft ? -1 : 1;
+      for (let fx = 0; fx < 3; fx++) {
+        const wx0 = inner2X + frontWinStart * (1.8 + fx * 3.8);
+        const wx1 = wx0 + frontWinStart * 1.4;
+        const pF0 = projectPoint(wx0, 4.25, zNear, cfg, this.scratchProj);
+        const pF1 = projectPoint(wx1, 3.35, zNear, cfg, this.scratchProjB);
+        const fw = Math.max(3, Math.abs(pF1.screenX - pF0.screenX));
+        const fh = Math.max(2, Math.abs(pF1.screenY - pF0.screenY));
+        ctx.fillStyle =
+          (fx + Math.floor(slotZ)) % 2 === 0 ? winColor : "#6E358A";
+        ctx.fillRect(
+          Math.min(pF0.screenX, pF1.screenX),
+          Math.min(pF0.screenY, pF1.screenY),
+          fw,
+          fh,
+        );
+      }
+    }
+
+    // Back-block neon parapet rim
+    ctx.strokeStyle = isLeft ? PALETTE.ARCADE_PINK : PALETTE.ELECTRIC_CYAN_DIM;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(bgROutNx, bgROutNy);
+    ctx.lineTo(bgRInNx, bgRInNy);
+    ctx.lineTo(bgRInFx, bgRInFy);
+    ctx.stroke();
 
     // 1. Isometric Rooftop Deck (elevated top-down plane)
     const rOuterNear = projectPoint(
@@ -943,23 +1563,27 @@ export class GameRenderer {
     ctx.lineTo(rCx, rCy);
     ctx.stroke();
 
-    // 2. Front End-Wall facing the camera at zNear with brick course & parapet shadow
+    // 2. Architectural Corner End-Wall facing the camera at zNear
     const fOuterBot = projectPoint(outerX, baseY, zNear, cfg, this.scratchProj);
+    const fOuterBotX = fOuterBot.screenX;
+    const fOuterBotY = fOuterBot.screenY;
     const fInnerBot = projectPoint(wallX, baseY, zNear, cfg, this.scratchProjB);
+    const fInnerBotX = fInnerBot.screenX;
+    const fInnerBotY = fInnerBot.screenY;
     ctx.fillStyle = isLeft ? PALETTE.BAZAAR_TERRACOTTA_DARK : "#24163D";
     ctx.beginPath();
     ctx.moveTo(rAx, rAy);
     ctx.lineTo(rBx, rBy);
-    ctx.lineTo(fInnerBot.screenX, fInnerBot.screenY);
-    ctx.lineTo(fOuterBot.screenX, fOuterBot.screenY);
+    ctx.lineTo(fInnerBotX, fInnerBotY);
+    ctx.lineTo(fOuterBotX, fOuterBotY);
     ctx.closePath();
     ctx.fill();
 
-    // Decorative masonry stripes & dark outline on Front End-Wall
     ctx.strokeStyle = PALETTE.INK_BLACK;
     ctx.lineWidth = 1;
     ctx.stroke();
-    ctx.fillStyle = isLeft ? "#6E2E1D" : "#37215C";
+
+    // Recessed cornice bands & framed corner window with mullions on Front End-Wall
     for (let row = 1; row <= 3; row++) {
       const yBand = baseY + ((roofY - baseY) * row) / 4;
       const pL = projectPoint(outerX, yBand, zNear, cfg, this.scratchProj);
@@ -971,9 +1595,39 @@ export class GameRenderer {
       ctx.stroke();
     }
 
-    // 3. Street-Facing Horizontal 2D Facade (perspective slices along wallX)
+    if (zNear < 46) {
+      const midOut = outerX + (wallX - outerX) * 0.25;
+      const midIn = outerX + (wallX - outerX) * 0.72;
+      const wTopL = projectPoint(midOut, 2.2, zNear, cfg, this.scratchProj);
+      const wBotR = projectPoint(midIn, 1.35, zNear, cfg, this.scratchProjB);
+      const wx = Math.min(wTopL.screenX, wBotR.screenX);
+      const wy = Math.min(wTopL.screenY, wBotR.screenY);
+      const ww = Math.max(3, Math.abs(wBotR.screenX - wTopL.screenX));
+      const wh = Math.max(3, Math.abs(wBotR.screenY - wTopL.screenY));
+      ctx.fillStyle = isLeft ? "#F4C418" : PALETTE.ELECTRIC_CYAN;
+      ctx.fillRect(wx, wy, ww, wh);
+      ctx.strokeStyle = PALETTE.INK_BLACK;
+      ctx.strokeRect(wx, wy, ww, wh);
+      if (ww >= 8 && wh >= 6) {
+        ctx.fillStyle = PALETTE.INK_BLACK;
+        ctx.fillRect(Math.round(wx + ww * 0.5), wy, 1, wh);
+        ctx.fillRect(wx, Math.round(wy + wh * 0.5), ww, 1);
+      }
+
+      // Vertical glowing corner trim strip strictly down the street corner edge
+      ctx.strokeStyle = isLeft
+        ? PALETTE.BAZAAR_MARIGOLD_BRIGHT
+        : PALETTE.ELECTRIC_CYAN;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(rBx, rBy);
+      ctx.lineTo(fInnerBotX, fInnerBotY);
+      ctx.stroke();
+    }
+
+    // 3. Street-Facing Horizontal 2D Facade (higher-resolution perspective slices along wallX)
     const uStart = (zNear - slotZ) / shopDepthZ;
-    const SLICES = zNear < 14 ? 8 : zNear < 40 ? 4 : 2;
+    const SLICES = zNear < 18 ? 10 : zNear < 44 ? 6 : 3;
     for (let s = 0; s < SLICES; s++) {
       const fA = s / SLICES;
       const fB = (s + 1) / SLICES;

@@ -275,6 +275,12 @@ describe("PerspectiveMath — Glancing Graze vs Direct Hit", () => {
       expect(leftCurb.screenX).toBeGreaterThan(0);
       expect(rightCurb.screenX).toBeLessThan(cfg.width);
       expect(nearCenter.screenY).toBeLessThan(cfg.height);
+
+      // Edge-to-edge outer city terrace extent covers beyond both left & right borders
+      const outerCityL = projectPoint(-24.0, 0.22, 4.0, cfg, { ...out });
+      const outerCityR = projectPoint(24.0, 0.22, 4.0, cfg, { ...out });
+      expect(outerCityL.screenX).toBeLessThanOrEqual(0);
+      expect(outerCityR.screenX).toBeGreaterThanOrEqual(cfg.width);
     }
   });
 });

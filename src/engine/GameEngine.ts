@@ -210,11 +210,13 @@ export class GameEngine {
     this.orientation = orientation;
     if (this.canvasCtx) {
       this.canvasCtx.imageSmoothingEnabled = false;
+      this.renderFrame();
     }
   }
 
   public setOrientation(orientation: OrientationMode): void {
     this.orientation = orientation;
+    this.renderFrame();
   }
 
   public setReducedMotion(reduced: boolean): void {
@@ -1201,7 +1203,7 @@ export class GameEngine {
   private prunePassedEntities(): void {
     compactInPlace(this.obstacles, (o) => o.z > -4 && !o.smashed);
     compactInPlace(this.coinEntities, (c) => c.z > -4 && !c.collected);
-    compactInPlace(this.shopfronts, (s) => s.z > -18);
+    compactInPlace(this.shopfronts, (s) => s.z > -20);
     compactInPlace(this.activePings, (p) => p.z > -4 && !p.resolved);
   }
 
