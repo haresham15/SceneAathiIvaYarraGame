@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameAssetAtlas } from "../art/AtlasBaker";
 import { PALETTE } from "../art/Palette";
+import { CharacterNameplateLogo, LevelUpBadge } from "../art/SceneLogos";
 import { getDailySceneUtcInfo } from "../storage/Persistence";
 import { useGameStore } from "../state/useGameStore";
 import type { CharacterId, GameMode } from "../types/game";
@@ -151,14 +152,14 @@ export function CharacterLocker({
         }}
       />
 
-      {/* Inverted Striped Acid-Yellow Triangle Backdrop (Ref 03) */}
+      {/* Inverted Striped Acid-Yellow Trapezoid Wing Backdrop (Ref 03) */}
       <div
         aria-hidden="true"
         style={{
           position: "absolute",
-          inset: "14% 6% 10%",
-          background: `repeating-linear-gradient(180deg, ${PALETTE.ACID_YELLOW} 0 18px, rgba(255, 238, 0, 0.82) 18px 22px, transparent 22px 24px)`,
-          clipPath: "polygon(0% 0%, 100% 0%, 50% 100%)",
+          inset: "13% 2% 16%",
+          background: `repeating-linear-gradient(180deg, ${PALETTE.ACID_YELLOW} 0 18px, rgba(255, 238, 0, 0.85) 18px 22px, transparent 22px 25px)`,
+          clipPath: "polygon(0% 0%, 100% 0%, 58% 100%, 42% 100%)",
           pointerEvents: "none",
         }}
       />
@@ -275,17 +276,16 @@ export function CharacterLocker({
               onUserGesture();
               onOpenDrawer("MISSIONS");
             }}
-            className="arcade-btn-3d"
+            aria-label={`Level Up Multiplier ${profile.permanentMultiplier}X — Open Missions`}
             style={{
-              backgroundColor: PALETTE.ACID_YELLOW,
-              color: PALETTE.INK_BLACK,
-              padding: "6px 10px",
+              background: "transparent",
+              border: "none",
+              cursor: "pointer",
+              padding: "2px 4px",
               minHeight: "44px",
-              fontSize: "9px",
-              lineHeight: 1.2,
             }}
           >
-            LEVEL UP {profile.permanentMultiplier}X
+            <LevelUpBadge multiplier={profile.permanentMultiplier} />
           </button>
         </div>
       </header>
@@ -393,19 +393,8 @@ export function CharacterLocker({
             </div>
           )}
 
-          <div
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: "clamp(12px, 1.8vw, 18px)",
-              color: "#6E1B2A",
-              letterSpacing: "0.28em",
-            }}
-          >
-            THE ONE
-          </div>
-
-          {/* 3D Purple-to-White Beveled Nameplate + <- -> Switchers */}
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+          {/* 3D Purple-to-White Beveled Nameplate + <- -> Switchers (Ref 03) */}
+          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
             <button
               type="button"
               onClick={() => handleCycleCharacter(-1)}
@@ -422,20 +411,7 @@ export function CharacterLocker({
               &lt;-
             </button>
 
-            <h2
-              style={{
-                margin: 0,
-                fontFamily: "var(--font-display)",
-                fontSize: "clamp(22px, 4.4vw, 46px)",
-                letterSpacing: "0.06em",
-                background: `linear-gradient(180deg, ${PALETTE.SYNTH_PURPLE} 0%, ${PALETTE.PURE_WHITE} 72%)`,
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                filter: `drop-shadow(0 4px 0 ${PALETTE.INK_BLACK})`,
-              }}
-            >
-              {previewChar}
-            </h2>
+            <CharacterNameplateLogo name={previewChar} />
 
             <button
               type="button"
@@ -478,7 +454,8 @@ export function CharacterLocker({
             style={{
               position: "relative",
               cursor: "grab",
-              padding: "8px 20px",
+              marginTop: "-26px",
+              padding: "0 20px 8px",
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
@@ -495,7 +472,7 @@ export function CharacterLocker({
               >
                 <PixelSpriteCanvas
                   source={turntableFrame}
-                  scale={3.4}
+                  scale={2.3}
                   alt={`${previewChar} 360 Turntable Sprite`}
                 />
               </div>

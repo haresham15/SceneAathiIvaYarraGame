@@ -68,13 +68,13 @@ const MAX_DEPTH_ITEMS = 128;
 const MAX_BEAMS = 24;
 
 const ARENA_FACADE_ORDER: readonly ShopfrontKind[] = [
-  "SHUTTERED_TERRACOTTA",
-  "TEXTILE_SHOP",
   "ELECTRONICS_REPAIR",
   "SWEET_SHOP",
+  "TEXTILE_SHOP",
+  "HARDWARE_STORE",
   "TEA_STALL",
   "PROVISION_STORE",
-  "HARDWARE_STORE",
+  "SHUTTERED_TERRACOTTA",
 ];
 
 export class GameRenderer {
@@ -681,8 +681,8 @@ export class GameRenderer {
           );
           const frameIdx = Math.floor((world.animTimeMs / 95 + item.index) % 6);
           const sprite = atlas.collectibles.bitcoinFrames[frameIdx];
-          const dw = Math.max(4, Math.round((sprite.width * p.scale) / 68));
-          const dh = Math.max(4, Math.round((sprite.height * p.scale) / 68));
+          const dw = Math.max(4, Math.round((sprite.width * p.scale) / 136));
+          const dh = Math.max(4, Math.round((sprite.height * p.scale) / 136));
           // Ground contact shadow on road plane
           ctx.save();
           ctx.globalAlpha = 0.36;
@@ -723,8 +723,8 @@ export class GameRenderer {
             Math.floor(world.animTimeMs / 260) % 4 === 0
               ? atlas.easwaran.tauntToss[Math.floor(world.animTimeMs / 130) % 2]
               : atlas.easwaran.rearRun[frameIdx];
-          const dw = Math.max(8, Math.round((sprite.width * p.scale) / 34));
-          const dh = Math.max(12, Math.round((sprite.height * p.scale) / 34));
+          const dw = Math.max(8, Math.round((sprite.width * p.scale) / 68));
+          const dh = Math.max(12, Math.round((sprite.height * p.scale) / 68));
           ctx.save();
           ctx.globalAlpha = 0.42;
           ctx.fillStyle = PALETTE.INK_BLACK;
@@ -805,7 +805,7 @@ export class GameRenderer {
       case "ANGRY_EMOJI_PAIR": {
         const f = Math.floor((animTimeMs / 110 + obs.id) % 4);
         sprite = atlas.collectibles.angryEmojiBob[f];
-        denom = 38;
+        denom = 76;
         break;
       }
       case "PARKED_AUTO":
@@ -822,12 +822,26 @@ export class GameRenderer {
           atlas.collectibles.pedestrianFrames[
             Math.floor((animTimeMs / 180) % 2)
           ];
-        denom = 40;
+        denom = 80;
         break;
-      case "CAMEO_BLOCKER":
+      case "CAMEO_BLOCKER": {
+        const tierBCameo = atlas.tierBImages.loungingMaya;
+        if (tierBCameo && tierBCameo.complete && tierBCameo.naturalWidth > 0) {
+          const dwC = Math.max(8, Math.round((200 * p.scale) / 115));
+          const dhC = Math.max(6, Math.round((110 * p.scale) / 115));
+          ctx.drawImage(
+            tierBCameo,
+            Math.round(p.screenX - dwC / 2),
+            Math.round(p.screenY - dhC),
+            dwC,
+            dhC,
+          );
+          return;
+        }
         sprite = atlas.comics.loungingMayaCameo;
         denom = 115;
         break;
+      }
     }
 
     const dw = Math.max(6, Math.round((sprite.width * p.scale) / denom));
@@ -1072,8 +1086,8 @@ export class GameRenderer {
       this.scratchProj,
     );
 
-    const dw = Math.round((sprite.width * bodyP.scale) / 33);
-    const dh = Math.round((sprite.height * bodyP.scale) / 33);
+    const dw = Math.round((sprite.width * bodyP.scale) / 66);
+    const dh = Math.round((sprite.height * bodyP.scale) / 66);
 
     // Ground shadow beneath jump
     ctx.save();
@@ -1169,7 +1183,12 @@ export class GameRenderer {
       const arcY = Math.round(carY - 64 - Math.sin(t * Math.PI) * 55);
       ctx.drawImage(hero, Math.round(w * 0.5 - 24), arcY, 48, 72);
     } else if (seq.subPhase === "I_FEEL_IT") {
-      ctx.drawImage(atlas.comics.carRoofInba, 0, 0, w, h);
+      const tierBCar = atlas.tierBImages.carRoofInba;
+      const carImg: CanvasImageSource =
+        tierBCar && tierBCar.complete && tierBCar.naturalWidth > 0
+          ? tierBCar
+          : atlas.comics.carRoofInba;
+      ctx.drawImage(carImg, 0, 0, w, h);
       // Dark purple halftone vignette tightening
       ctx.save();
       ctx.globalAlpha = 0.35 + seq.beatRingProgress * 0.25;
@@ -1203,7 +1222,12 @@ export class GameRenderer {
       }
     } else {
       // I_SEE_YOU_DROP (3.35s - 3.45s)
-      ctx.drawImage(atlas.comics.iSeeYouGesture, 0, 0, w, h);
+      const tierBGesture = atlas.tierBImages.iSeeYouGesture;
+      const gestureImg: CanvasImageSource =
+        tierBGesture && tierBGesture.complete && tierBGesture.naturalWidth > 0
+          ? tierBGesture
+          : atlas.comics.iSeeYouGesture;
+      ctx.drawImage(gestureImg, 0, 0, w, h);
     }
   }
 
@@ -1232,12 +1256,12 @@ export class GameRenderer {
     ctx.fillStyle = PALETTE.SYNTH_PURPLE;
     ctx.fillRect(0, 0, w, h);
 
-    // 2. Ordered 2D Bazaar Storefronts (Ref 05)
-    const tileW = Math.round(w * 0.34);
-    const tileH = Math.round(h * 0.72);
-    const groundY = Math.round(h * 0.84);
+    // 2. Ordered 2D Bazaar Storefronts matching Ref 06 (ELECTRONICS REPAIR + SWEET SHOP Marigolds)
+    const tileW = Math.round(w * 0.44);
+    const tileH = Math.round(h * 0.78);
+    const groundY = Math.round(h * 0.86);
     const scrollX =
-      (world.animTimeMs * 0.04) % (tileW * ARENA_FACADE_ORDER.length);
+      (world.animTimeMs * 0.032) % (tileW * ARENA_FACADE_ORDER.length);
 
     for (let i = 0; i < ARENA_FACADE_ORDER.length + 3; i++) {
       const kind = ARENA_FACADE_ORDER[i % ARENA_FACADE_ORDER.length];
@@ -1246,25 +1270,54 @@ export class GameRenderer {
       ctx.drawImage(atlas.storefronts[kind], fx, groundY - tileH, tileW, tileH);
     }
 
-    // Road asphalt strip
+    // Road asphalt strip + dusk magenta horizon divider
     ctx.fillStyle = PALETTE.ASPHALT_DARK;
     ctx.fillRect(0, groundY, w, h - groundY);
     ctx.fillStyle = PALETTE.HOT_MAGENTA;
     ctx.fillRect(0, groundY, w, 2);
 
-    // 3. In-world Parallax Kinetic Pixel Lyrics (Ref 05: cyan AHAHAH & yellow AATHI IVA behind fighters)
+    // Street bystanders watching along right sidewalk edge (Ref 06)
+    const pedA = atlas.collectibles.pedestrianFrames[0];
+    const pedB = atlas.collectibles.pedestrianFrames[1];
+    ctx.drawImage(pedA, w - 58, groundY - 46, 26, 46);
+    ctx.drawImage(pedB, w - 30, groundY - 48, 28, 48);
+
+    // 3. In-world Parallax Kinetic Pixel Lyrics (Ref 06: bold cyan AHAHAH & yellow AATHI IVA)
     ctx.save();
-    ctx.font = 'bold 20px "Press Start 2P", monospace';
-    const lyricShift = Math.round((world.animTimeMs * 0.09) % (w + 180));
+    ctx.font = 'bold 26px "Press Start 2P", monospace';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = PALETTE.INK_BLACK;
+    const lyricShift = Math.round((world.animTimeMs * 0.085) % (w + 220));
+    const ahahX = w - lyricShift;
+    const ahahY = Math.round(h * 0.39);
+    ctx.strokeText("AHAHAH", ahahX, ahahY);
     ctx.fillStyle = PALETTE.ELECTRIC_CYAN;
-    ctx.fillText("AHAHAH", w - lyricShift, Math.round(h * 0.42));
+    ctx.fillText("AHAHAH", ahahX, ahahY);
+
+    const aathiX = Math.round((lyricShift * 0.85) % (w + 220)) - 170;
+    const aathiY = Math.round(h * 0.67);
+    ctx.strokeText("AATHI IVA", aathiX, aathiY);
     ctx.fillStyle = PALETTE.ACID_YELLOW;
-    ctx.fillText(
-      "AATHI IVA",
-      Math.round((lyricShift * 0.85) % (w + 160)) - 120,
-      Math.round(h * 0.68),
-    );
+    ctx.fillText("AATHI IVA", aathiX, aathiY);
     ctx.restore();
+
+    // Accent Bitcoin & Angry Emoji visual rhythm cues from Ref 06
+    const btcFrame = Math.floor((world.animTimeMs / 95) % 6);
+    const emojiFrame = Math.floor((world.animTimeMs / 110) % 4);
+    ctx.drawImage(
+      atlas.collectibles.bitcoinFrames[btcFrame],
+      Math.round(w * 0.5 - 16),
+      Math.round(h * 0.34),
+      32,
+      32,
+    );
+    ctx.drawImage(
+      atlas.collectibles.angryEmojiBob[emojiFrame],
+      Math.round(w * 0.68),
+      groundY - 46,
+      44,
+      38,
+    );
 
     // 4. Horizontal Pink/White Speed-Blur Streaks (Ref 05)
     if (!world.reducedMotion) {

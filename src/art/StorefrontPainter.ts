@@ -800,8 +800,27 @@ function paintSweetShop(ctx: CanvasRenderingContext2D): void {
   // Crimson scalloped awning (#E62020)
   drawScallopedAwning(ctx, 4, 32, 112, 14);
 
-  // Drooping orange/pink marigold flower garlands (torans)
+  // Drooping orange/pink marigold flower garlands (double-draped torans + side pillars matching Ref 06)
   drawMarigoldToran(ctx, 12, 108, 46);
+  drawMarigoldToran(ctx, 16, 104, 51);
+  for (let gy = 48; gy <= 84; gy += 4) {
+    px(
+      ctx,
+      13,
+      gy,
+      3,
+      3,
+      gy % 8 === 0 ? PALETTE.BAZAAR_MARIGOLD_BRIGHT : PALETTE.ACID_YELLOW,
+    );
+    px(
+      ctx,
+      104,
+      gy,
+      3,
+      3,
+      gy % 8 === 0 ? PALETTE.BAZAAR_MARIGOLD_BRIGHT : PALETTE.ACID_YELLOW,
+    );
+  }
 
   // Sidewalk spice & berry baskets in front
   const baskets: ReadonlyArray<{ x: number; fill: string }> = [

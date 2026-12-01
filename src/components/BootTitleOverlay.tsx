@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { GameAssetAtlas } from "../art/AtlasBaker";
 import { PALETTE } from "../art/Palette";
+import { SceneHeroLogo, SceneWatermarkBackdrop } from "../art/SceneLogos";
 import { useGameStore } from "../state/useGameStore";
 import { PixelSpriteCanvas } from "./PixelSpriteImg";
 
@@ -47,10 +48,18 @@ export function BootTitleOverlay({
     if (!ctx) return;
     ctx.imageSmoothingEnabled = false;
 
-    const source =
+    const proceduralSource =
       hud.phase === "SPLASH_PLAYER01"
         ? atlas.comics.suriyaSplash
         : atlas.comics.mayaUnlockedSplash;
+    const tierBImg =
+      hud.phase === "SPLASH_PLAYER01"
+        ? atlas.tierBImages.suriyaSplash
+        : atlas.tierBImages.mayaUnlockedSplash;
+    const source: CanvasImageSource =
+      tierBImg && tierBImg.complete && tierBImg.naturalWidth > 0
+        ? tierBImg
+        : proceduralSource;
 
     const startTs = performance.now();
     let rafId = 0;
@@ -194,37 +203,19 @@ export function BootTitleOverlay({
         overflow: "hidden",
       }}
     >
-      {/* Dot-Matrix Ben-Day Overlay + Faded Watermark SCENE Layer */}
+      {/* Pixelated Magenta Checkerboard + Beveled Wallpaper SCENE Watermark (Ref 01) */}
       <div
         aria-hidden="true"
         style={{
           position: "absolute",
           inset: 0,
-          backgroundImage: `radial-gradient(${PALETTE.DEEP_PURPLE} 2.2px, transparent 2.2px)`,
-          backgroundSize: "10px 10px",
-          opacity: 0.72,
+          backgroundImage: `linear-gradient(45deg, rgba(13,10,20,0.28) 25%, transparent 25%), linear-gradient(-45deg, rgba(13,10,20,0.28) 25%, transparent 25%), radial-gradient(${PALETTE.DEEP_PURPLE} 2.6px, transparent 2.6px)`,
+          backgroundSize: "14px 14px, 14px 14px, 10px 10px",
+          opacity: 0.78,
           pointerEvents: "none",
         }}
       />
-      <div
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          inset: 0,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          fontFamily: "var(--font-display)",
-          fontSize: "clamp(78px, 18vw, 180px)",
-          letterSpacing: "0.06em",
-          color: PALETTE.DEEP_PURPLE,
-          opacity: 0.35,
-          transform: "rotate(-10deg) skewX(-12deg)",
-          pointerEvents: "none",
-        }}
-      >
-        SCENE
-      </div>
+      <SceneWatermarkBackdrop />
       {/* Center Vertical Vignette Column (Ref 01) */}
       <div
         aria-hidden="true"
@@ -249,6 +240,9 @@ export function BootTitleOverlay({
           maxWidth: "1080px",
           height: "100%",
           maxHeight: "620px",
+          boxSizing: "border-box",
+          minWidth: 0,
+          overflow: "hidden",
           border: `3px solid ${PALETTE.ELECTRIC_CYAN}`,
           borderRadius: "18px",
           boxShadow: `inset 0 0 0 2px ${PALETTE.INK_BLACK}, 0 0 24px rgba(0, 240, 255, 0.28)`,
@@ -302,12 +296,13 @@ export function BootTitleOverlay({
               style={{
                 fontFamily: "var(--font-display)",
                 fontSize: "clamp(8px, 1.1vw, 11px)",
-                letterSpacing: "0.16em",
+                letterSpacing: "0.22em",
+                textAlign: "center",
                 color: PALETTE.ELECTRIC_CYAN,
                 textShadow: `2px 2px 0 ${PALETTE.INK_BLACK}`,
               }}
             >
-              {boot.complete ? "LOADING 100%" : `${boot.stageLabel}`}
+              {boot.complete ? "LOADING" : boot.stageLabel}
             </span>
           </div>
 
@@ -386,16 +381,10 @@ export function BootTitleOverlay({
         </header>
 
         {/* Center Stage: Slanted 3D SCENE Title + Left Trophy + Right 3 Cyan Hearts + 3D Pink Arcade Buttons */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "1fr auto 1fr",
-            alignItems: "center",
-            gap: "8px",
-          }}
-        >
+        <div className="title-stage-grid">
           {/* Mid-Left Floating 3D Golden Trophy (Ref 01) */}
           <div
+            className="title-trophy-slot"
             style={{
               display: "flex",
               justifyContent: "center",
@@ -421,7 +410,7 @@ export function BootTitleOverlay({
               >
                 <PixelSpriteCanvas
                   source={atlas.collectibles.trophyCup}
-                  scale={2.2}
+                  scale={1.1}
                   alt="Golden Trophy Cup"
                 />
               </button>
@@ -430,6 +419,7 @@ export function BootTitleOverlay({
 
           {/* Center Logo + Chunky 3D Magenta-Pink Button Cluster */}
           <div
+            className="title-center-slot"
             style={{
               display: "flex",
               flexDirection: "column",
@@ -437,62 +427,18 @@ export function BootTitleOverlay({
               gap: "clamp(12px, 2.6vh, 22px)",
             }}
           >
-            {/* Slanted 3D Brush-Stroke Golden SCENE Logo (Ref 01) */}
+            {/* Exact Brushed 3D Sun-Gold/Teal/Crimson SCENE Hero Logo (Ref 01) */}
             <div
               style={{
-                position: "relative",
-                transform: "rotate(-7deg) skewX(-10deg)",
-                userSelect: "none",
-                textAlign: "center",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
               }}
             >
-              <span
-                aria-hidden="true"
-                style={{
-                  position: "absolute",
-                  left: "6px",
-                  top: "12px",
-                  fontFamily: "var(--font-display)",
-                  fontSize: "clamp(34px, 7.2vw, 76px)",
-                  letterSpacing: "0.04em",
-                  color: PALETTE.HERO_CRIMSON_DARK,
-                  WebkitTextStroke: `5px ${PALETTE.PURE_WHITE}`,
-                  paintOrder: "stroke fill",
-                }}
-              >
-                SCENE
-              </span>
-              <span
-                aria-hidden="true"
-                style={{
-                  position: "absolute",
-                  left: "3px",
-                  top: "6px",
-                  fontFamily: "var(--font-display)",
-                  fontSize: "clamp(34px, 7.2vw, 76px)",
-                  letterSpacing: "0.04em",
-                  color: PALETTE.ELECTRIC_CYAN_DIM,
-                }}
-              >
-                SCENE
-              </span>
-              <h1
-                style={{
-                  position: "relative",
-                  margin: 0,
-                  fontFamily: "var(--font-display)",
-                  fontSize: "clamp(34px, 7.2vw, 76px)",
-                  lineHeight: 1.05,
-                  letterSpacing: "0.04em",
-                  color: PALETTE.ACID_YELLOW,
-                  textShadow: `0 2px 0 ${PALETTE.GOLD_COIN}, -2px -2px 0 ${PALETTE.PURE_WHITE}`,
-                }}
-              >
-                SCENE
-              </h1>
+              <SceneHeroLogo />
               <div
                 style={{
-                  marginTop: "6px",
+                  marginTop: "2px",
                   fontFamily: "var(--font-pixel-ui)",
                   fontSize: "clamp(9px, 1.15vw, 13px)",
                   color: PALETTE.PURE_WHITE,
@@ -504,13 +450,13 @@ export function BootTitleOverlay({
               </div>
             </div>
 
-            {/* 3D Magenta-Pink Arcade Buttons: START / PLAY / ON / (⏻) / OFF */}
+            {/* 3D Magenta-Pink Keycaps: START / PLAY / ON / (⏻) / OFF */}
             <div
               style={{
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
-                gap: "12px",
+                gap: "14px",
                 opacity: ready ? 1 : 0.45,
                 pointerEvents: ready ? "auto" : "none",
               }}
@@ -518,7 +464,7 @@ export function BootTitleOverlay({
               <div
                 style={{
                   display: "flex",
-                  gap: "12px",
+                  gap: "14px",
                   flexWrap: "wrap",
                   justifyContent: "center",
                 }}
@@ -530,13 +476,13 @@ export function BootTitleOverlay({
                     onUserGesture();
                     onStartPlay();
                   }}
-                  className="arcade-btn-3d"
+                  className="arcade-btn-keycap"
                   style={{
                     backgroundColor: PALETTE.ARCADE_PINK_BTN,
                     color: PALETTE.PURE_WHITE,
-                    padding: "12px 18px",
-                    minWidth: "112px",
-                    minHeight: "46px",
+                    padding: "12px 20px",
+                    minWidth: "114px",
+                    minHeight: "48px",
                     fontSize: "clamp(12px, 1.5vw, 15px)",
                   }}
                 >
@@ -549,13 +495,13 @@ export function BootTitleOverlay({
                     onUserGesture();
                     onStartPlay();
                   }}
-                  className="arcade-btn-3d"
+                  className="arcade-btn-keycap"
                   style={{
                     backgroundColor: PALETTE.ARCADE_PINK_BTN,
                     color: PALETTE.PURE_WHITE,
-                    padding: "12px 18px",
-                    minWidth: "112px",
-                    minHeight: "46px",
+                    padding: "12px 20px",
+                    minWidth: "114px",
+                    minHeight: "48px",
                     fontSize: "clamp(12px, 1.5vw, 15px)",
                   }}
                 >
@@ -564,7 +510,7 @@ export function BootTitleOverlay({
               </div>
 
               <div
-                style={{ display: "flex", alignItems: "center", gap: "10px" }}
+                style={{ display: "flex", alignItems: "center", gap: "12px" }}
               >
                 <button
                   type="button"
@@ -574,14 +520,14 @@ export function BootTitleOverlay({
                     if (hud.silentMode) onToggleSilent();
                   }}
                   aria-pressed={!hud.silentMode}
-                  className="arcade-btn-3d"
+                  className="arcade-btn-keycap"
                   style={{
                     backgroundColor: !hud.silentMode
                       ? PALETTE.ARCADE_PINK_BTN
                       : PALETTE.ARCADE_PINK_SHADOW,
                     color: PALETTE.PURE_WHITE,
                     padding: "10px 14px",
-                    minWidth: "68px",
+                    minWidth: "70px",
                     minHeight: "44px",
                     fontSize: "12px",
                     borderColor: !hud.silentMode
@@ -599,12 +545,12 @@ export function BootTitleOverlay({
                     onStartPlay();
                   }}
                   aria-label="Power On and Launch"
-                  className="arcade-btn-3d"
+                  className="arcade-btn-keycap"
                   style={{
                     backgroundColor: PALETTE.ARCADE_PINK_BTN,
                     color: PALETTE.PURE_WHITE,
-                    width: "54px",
-                    height: "54px",
+                    width: "56px",
+                    height: "56px",
                     borderRadius: "50%",
                     display: "inline-flex",
                     alignItems: "center",
@@ -635,14 +581,14 @@ export function BootTitleOverlay({
                     if (!hud.silentMode) onToggleSilent();
                   }}
                   aria-pressed={hud.silentMode}
-                  className="arcade-btn-3d"
+                  className="arcade-btn-keycap"
                   style={{
                     backgroundColor: hud.silentMode
                       ? PALETTE.ARCADE_PINK_BTN
                       : PALETTE.ARCADE_PINK_SHADOW,
                     color: PALETTE.PURE_WHITE,
                     padding: "10px 14px",
-                    minWidth: "68px",
+                    minWidth: "70px",
                     minHeight: "44px",
                     fontSize: "12px",
                     borderColor: hud.silentMode
@@ -696,6 +642,7 @@ export function BootTitleOverlay({
 
           {/* Mid-Right 3 Cyan Hearts (Ref 01) */}
           <div
+            className="title-hearts-slot"
             style={{
               display: "flex",
               justifyContent: "center",

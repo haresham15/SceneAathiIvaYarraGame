@@ -81,10 +81,10 @@ interface CharacterPalette {
 const CHAR_PALETTES: Record<CharacterId, CharacterPalette> = {
   INBARAJ: {
     id: "INBARAJ",
-    hair: "#1A1426",
-    hairHighlight: "#32264A",
-    hairTie: "#1A1426",
-    beard: "#191324",
+    hair: "#2E1C14",
+    hairHighlight: "#5E3C2B",
+    hairTie: "#2E1C14",
+    beard: "#261812",
     skin: PALETTE.SKIN_MID,
     skinLight: PALETTE.SKIN_LIGHT,
     skinShadow: PALETTE.SKIN_SHADOW,
@@ -94,8 +94,8 @@ const CHAR_PALETTES: Record<CharacterId, CharacterPalette> = {
     bottom: PALETTE.KHAKI_SHORTS,
     bottomShadow: PALETTE.KHAKI_SHADOW,
     bottomStripe: null,
-    shoe: PALETTE.NAVY_TEE,
-    shoeShade: "#1B3152",
+    shoe: "#3B2820",
+    shoeShade: "#241712",
     shoeSole: PALETTE.ELECTRIC_CYAN_DIM,
     isSpeckledTee: true,
     isCargoShorts: true,
@@ -105,10 +105,10 @@ const CHAR_PALETTES: Record<CharacterId, CharacterPalette> = {
   },
   MAYA: {
     id: "MAYA",
-    hair: "#1A1324",
-    hairHighlight: "#36284A",
+    hair: "#3B2318",
+    hairHighlight: "#69412D",
     hairTie: PALETTE.HERO_CRIMSON,
-    beard: "#1A1324",
+    beard: "#3B2318",
     skin: PALETTE.SKIN_LIGHT,
     skinLight: "#FAD1B4",
     skinShadow: PALETTE.SKIN_MID,
@@ -325,11 +325,133 @@ function addContourOutline(
 }
 
 function addRimGlowOutline(source: HTMLCanvasElement): HTMLCanvasElement {
-  return addContourOutline(source, PALETTE.ELECTRIC_CYAN, 1, "4");
+  return addContourOutline(source, PALETTE.ELECTRIC_CYAN, 2, "4");
 }
 
 function addStickerOutline(source: HTMLCanvasElement): HTMLCanvasElement {
   return addContourOutline(source, PALETTE.PURE_WHITE, 2, "round");
+}
+
+/**
+ * AdvanceMAME EPX / Scale2x lossless 2x pixel scaler: doubles sprite grid
+ * (32x48 -> 64x96) while smoothing diagonal curves cleanly with zero blur.
+ */
+function scale2xEpx(source: HTMLCanvasElement): HTMLCanvasElement {
+  const sw = source.width;
+  const sh = source.height;
+  const srcCtx = source.getContext("2d");
+  if (!srcCtx) return source;
+  const srcBuf = srcCtx.getImageData(0, 0, sw, sh).data;
+
+  const { canvas: dstCanvas, ctx: dstCtx } = createPixelCanvas(sw * 2, sh * 2);
+  const outImg = dstCtx.createImageData(sw * 2, sh * 2);
+  const dst = outImg.data;
+
+  const idxOf = (x: number, y: number): number => {
+    const cx = Math.max(0, Math.min(sw - 1, x));
+    const cy = Math.max(0, Math.min(sh - 1, y));
+    return (cy * sw + cx) * 4;
+  };
+  const same = (i: number, j: number): boolean =>
+    srcBuf[i] === srcBuf[j] &&
+    srcBuf[i + 1] === srcBuf[j + 1] &&
+    srcBuf[i + 2] === srcBuf[j + 2] &&
+    srcBuf[i + 3] === srcBuf[j + 3];
+  const writePx = (dx: number, dy: number, sIdx: number): void => {
+    const dIdx = (dy * sw * 2 + dx) * 4;
+    dst[dIdx] = srcBuf[sIdx];
+    dst[dIdx + 1] = srcBuf[sIdx + 1];
+    dst[dIdx + 2] = srcBuf[sIdx + 2];
+    dst[dIdx + 3] = srcBuf[sIdx + 3];
+  };
+
+  for (let y = 0; y < sh; y++) {
+    for (let x = 0; x < sw; x++) {
+      const P = idxOf(x, y);
+      const A = idxOf(x, y - 1);
+      const B = idxOf(x + 1, y);
+      const C = idxOf(x - 1, y);
+      const D = idxOf(x, y + 1);
+
+      const p1 = !same(C, A) || same(C, D) || same(A, B) ? P : A;
+      const p2 = !same(A, B) || same(A, C) || same(B, D) ? P : B;
+      const p3 = !same(D, C) || same(D, B) || same(C, A) ? P : C;
+      const p4 = !same(B, D) || same(B, A) || same(D, C) ? P : D;
+
+      writePx(x * 2, y * 2, p1);
+      writePx(x * 2 + 1, y * 2, p2);
+      writePx(x * 2, y * 2 + 1, p3);
+      writePx(x * 2 + 1, y * 2 + 1, p4);
+    }
+  }
+  dstCtx.putImageData(outImg, 0, 0);
+  return dstCanvas;
+}
+
+/**
+ * Adds 64x96 Ref 03 / Ref 06 micro-pixel fabric/curl details after EPX2x scaling.
+ */
+function enhanceCharacterTo64x96(
+  src32: HTMLCanvasElement,
+  id: "INBARAJ" | "MAYA",
+): HTMLCanvasElement {
+  const hd = scale2xEpx(src32);
+  const w = hd.width;
+  const h = hd.height;
+  const ctx = hd.getContext("2d");
+  if (!ctx) return hd;
+  const img = ctx.getImageData(0, 0, w, h);
+  const data = img.data;
+  const pal = CHAR_PALETTES[id];
+  const hairRgb = hexToRgb(pal.hair);
+  const hairHiRgb = hexToRgb(pal.hairHighlight);
+  const topRgb = hexToRgb(pal.top);
+  const topDotRgb = hexToRgb(pal.topAccent);
+  const bottomRgb = hexToRgb(pal.bottom);
+  const bottomShRgb = hexToRgb(pal.bottomShadow);
+
+  const eq = (idx: number, rgb: RGB): boolean =>
+    Math.abs(data[idx] - rgb.r) <= 4 &&
+    Math.abs(data[idx + 1] - rgb.g) <= 4 &&
+    Math.abs(data[idx + 2] - rgb.b) <= 4 &&
+    data[idx + 3] > 200;
+  const setRgb = (idx: number, rgb: RGB): void => {
+    data[idx] = rgb.r;
+    data[idx + 1] = rgb.g;
+    data[idx + 2] = rgb.b;
+  };
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const idx = (y * w + x) * 4;
+      if (data[idx + 3] < 200) continue;
+
+      if (id === "INBARAJ") {
+        // Curly afro coil texture (Ref 03)
+        if (
+          eq(idx, hairRgb) &&
+          ((x * 5 + y * 7) % 11 === 0 || (x + y * 3) % 13 === 0)
+        ) {
+          setRgb(idx, hairHiRgb);
+        }
+        // Iconic blue speckled shirt dots (Ref 03)
+        if (eq(idx, topRgb) && x % 4 === 1 && y % 4 === ((x >> 2) % 2) * 2) {
+          setRgb(idx, topDotRgb);
+        }
+        // Cargo pocket fold seam on shorts
+        if (eq(idx, bottomRgb) && (y === 68 || y === 69) && x % 3 !== 0) {
+          setRgb(idx, bottomShRgb);
+        }
+      } else {
+        // Maya hair highlight streaks
+        if (eq(idx, hairRgb) && (x * 3 + y * 5) % 17 === 0) {
+          setRgb(idx, hairHiRgb);
+        }
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return hd;
 }
 
 function rotateCanvas90(
@@ -1083,24 +1205,32 @@ export function bakeCharacterSprites(
 ): CharacterSpriteSet {
   const turntable: HTMLCanvasElement[] = [];
   for (let angle = 0; angle < 8; angle++) {
-    turntable.push(drawCharacterTurntableAngle(id, angle));
+    turntable.push(
+      enhanceCharacterTo64x96(drawCharacterTurntableAngle(id, angle), id),
+    );
   }
 
   const rearRun: HTMLCanvasElement[] = [];
   const rearRunRim: HTMLCanvasElement[] = [];
   for (let frame = 0; frame < 6; frame++) {
-    const sprite = drawCharacterRearRunFrame(id, frame);
+    const sprite = enhanceCharacterTo64x96(
+      drawCharacterRearRunFrame(id, frame),
+      id,
+    );
     rearRun.push(sprite);
     rearRunRim.push(addRimGlowOutline(sprite));
   }
 
-  const vaultPose = drawCharacterVaultPose(id);
-  const slidePose = drawCharacterSlidePose(id);
+  const vaultPose = enhanceCharacterTo64x96(drawCharacterVaultPose(id), id);
+  const slidePose = enhanceCharacterTo64x96(drawCharacterSlidePose(id), id);
 
   const combat2D: HTMLCanvasElement[] = [];
   const combat2DWhite: HTMLCanvasElement[] = [];
   for (let move = 0; move < 6; move++) {
-    const sprite = drawCharacterCombat2DFrame(id, move);
+    const sprite = enhanceCharacterTo64x96(
+      drawCharacterCombat2DFrame(id, move),
+      id,
+    );
     combat2D.push(sprite);
     combat2DWhite.push(addStickerOutline(sprite));
   }
@@ -1337,17 +1467,17 @@ function drawEaswaranCombat2DFrame(frameIdx: number): HTMLCanvasElement {
 export function bakeEaswaranSprites(): VillainSpriteSet {
   const rearRun: HTMLCanvasElement[] = [];
   for (let i = 0; i < 6; i++) {
-    rearRun.push(drawEaswaranRearRunFrame(i));
+    rearRun.push(scale2xEpx(drawEaswaranRearRunFrame(i)));
   }
 
   const tauntToss: HTMLCanvasElement[] = [
-    drawEaswaranTauntTossFrame(0),
-    drawEaswaranTauntTossFrame(1),
+    scale2xEpx(drawEaswaranTauntTossFrame(0)),
+    scale2xEpx(drawEaswaranTauntTossFrame(1)),
   ];
 
   const combat2D: HTMLCanvasElement[] = [];
   for (let i = 0; i < 4; i++) {
-    combat2D.push(drawEaswaranCombat2DFrame(i));
+    combat2D.push(scale2xEpx(drawEaswaranCombat2DFrame(i)));
   }
 
   return {
@@ -1744,13 +1874,13 @@ function bakeTrophyCup(): HTMLCanvasElement {
 
 export function bakeCollectiblesAndHazards(): CollectibleAndHazardSprites {
   return {
-    bitcoinFrames: bakeBitcoinFrames(),
-    angryEmojiBob: bakeAngryEmojiBob(),
-    angryEmojiShatter: bakeAngryEmojiShatter(),
+    bitcoinFrames: bakeBitcoinFrames().map(scale2xEpx),
+    angryEmojiBob: bakeAngryEmojiBob().map(scale2xEpx),
+    angryEmojiShatter: bakeAngryEmojiShatter().map(scale2xEpx),
     autoRickshaw: bakeAutoRickshaw(),
     spiceSacks: bakeSpiceSacks(),
-    pedestrianFrames: bakePedestrianFrames(),
-    trophyCup: bakeTrophyCup(),
+    pedestrianFrames: bakePedestrianFrames().map(scale2xEpx),
+    trophyCup: scale2xEpx(bakeTrophyCup()),
   };
 }
 

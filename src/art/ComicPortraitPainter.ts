@@ -976,36 +976,36 @@ function drawSuriyaSplash(
   // Corner halftone wipes
   drawHalftoneCornerWipes(ctx, SPLASH_W, SPLASH_H, 52);
 
-  // Right-side arcade typography: "THE ONE" + giant "SURIYA" + boxed "PLAYER | 01"
+  // Right-side arcade typography matching Ref 04: metallic gold "THE ONE" + giant gold "SURIYA" + boxed "PLAYER | 01"
   drawPixelText(
     ctx,
     "THE ONE",
-    302,
-    56,
+    294,
+    54,
     3,
-    PALETTE.ACID_YELLOW,
     PALETTE.PURE_WHITE,
+    PALETTE.ACID_YELLOW,
     PALETTE.INK_BLACK,
   );
 
   const suriyaLetters = ["S", "U", "R", "I", "Y", "A"];
-  const letterW = 24;
-  const letterH = 54;
-  const startX = 278;
-  const baseY = 92;
+  const letterW = 25;
+  const letterH = 56;
+  const startX = 276;
+  const baseY = 90;
   for (let i = 0; i < suriyaLetters.length; i++) {
     drawVectorBlockLetter(
       ctx,
       suriyaLetters[i],
-      startX + i * 29,
-      baseY - i * 2,
+      startX + i * 30,
+      baseY - i * 1.5,
       letterW,
       letterH,
-      i % 2 === 0 ? PALETTE.ACID_YELLOW : PALETTE.PURE_WHITE,
-      PALETTE.INK_BLACK,
+      PALETTE.ACID_YELLOW,
+      PALETTE.GOLD_SHADOW,
       4,
       5,
-      PALETTE.HOT_MAGENTA,
+      PALETTE.PURE_WHITE,
     );
   }
 

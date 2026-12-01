@@ -12,8 +12,8 @@
     "trophyCup": null
   },
   "comics": {
-    "suriyaSplash": null,
-    "mayaUnlockedSplash": null,
+    "suriyaSplash": "/assets/comics/suriya_splash.jpg",
+    "mayaUnlockedSplash": "/assets/comics/maya_unlocked.jpg",
     "carRoofInba": null,
     "iSeeYouGesture": null,
     "loungingMaya": null
