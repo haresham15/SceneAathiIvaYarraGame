@@ -4,6 +4,7 @@ import { getPerspectiveConfig } from "../engine/PerspectiveMath";
 import type { GameEngine } from "../engine/GameEngine";
 import { useGameStore } from "../state/useGameStore";
 import type { OrientationMode } from "../types/game";
+import { InbarajRunnerOverlay } from "./InbarajRunnerOverlay";
 
 interface GameCanvasHostProps {
   engine: GameEngine;
@@ -23,22 +24,35 @@ export function GameCanvasHost({ engine, onUserGesture }: GameCanvasHostProps) {
   const [orientation, setOrientation] = useState<OrientationMode>(() =>
     detectOrientation(),
   );
+  const [viewport, setViewport] = useState(() => ({
+    width: typeof window !== "undefined" ? window.innerWidth : 1280,
+    height: typeof window !== "undefined" ? window.innerHeight : 720,
+  }));
   const hudPhase = useGameStore((s) => s.hud.phase);
 
-  const cfg = getPerspectiveConfig(orientation);
+  const cfg = getPerspectiveConfig(
+    orientation,
+    viewport.width,
+    viewport.height,
+  );
 
-  // Sync orientation & canvas context
+  // Sync orientation, viewport size & canvas context
   useEffect(() => {
-    const onResize = () => {
+    const syncViewport = () => {
       const next = detectOrientation();
+      const w = window.innerWidth;
+      const h = window.innerHeight;
       setOrientation(next);
+      setViewport({ width: w, height: h });
       engine.setOrientation(next);
+      engine.setViewportSize(w, h);
     };
-    window.addEventListener("resize", onResize);
-    window.addEventListener("orientationchange", onResize);
+    syncViewport();
+    window.addEventListener("resize", syncViewport);
+    window.addEventListener("orientationchange", syncViewport);
     return () => {
-      window.removeEventListener("resize", onResize);
-      window.removeEventListener("orientationchange", onResize);
+      window.removeEventListener("resize", syncViewport);
+      window.removeEventListener("orientationchange", syncViewport);
     };
   }, [engine]);
 
@@ -109,6 +123,11 @@ export function GameCanvasHost({ engine, onUserGesture }: GameCanvasHostProps) {
     hudPhase === "MISSION_COMPLETED" ||
     hudPhase === "GAME_OVER";
 
+  const isRunner3DVisible =
+    hudPhase === "CHASE_3D" ||
+    hudPhase === "PAUSED" ||
+    hudPhase === "RESUME_COUNTDOWN";
+
   return (
     <div
       ref={containerRef}
@@ -128,15 +147,14 @@ export function GameCanvasHost({ engine, onUserGesture }: GameCanvasHostProps) {
         height={cfg.height}
         className="pixel-canvas"
         style={{
-          width:
-            orientation === "LANDSCAPE"
-              ? "min(100vw, 100dvh * 1.7778)"
-              : "min(100vw, 100dvh * 0.5625)",
-          height:
-            orientation === "LANDSCAPE"
-              ? "min(100dvh, 100vw * 0.5625)"
-              : "min(100dvh, 100vw * 1.7778)",
+          width: "100%",
+          height: "100%",
         }}
+      />
+      <InbarajRunnerOverlay
+        engine={engine}
+        orientation={orientation}
+        visible={isRunner3DVisible}
       />
     </div>
   );

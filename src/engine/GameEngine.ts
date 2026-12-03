@@ -30,6 +30,7 @@ import type {
   ObstacleEntity,
   OrientationMode,
   OverwatchPing,
+  PerspectiveConfig,
   PlayerProfile,
   PlayerState,
   RunModifier,
@@ -171,6 +172,8 @@ export class GameEngine {
   private atlas: GameAssetAtlas | null = null;
   private canvasCtx: CanvasRenderingContext2D | null = null;
   private orientation: OrientationMode = "LANDSCAPE";
+  private viewportWidth = 0;
+  private viewportHeight = 0;
   private reducedMotion = false;
 
   private profile: PlayerProfile;
@@ -212,6 +215,7 @@ export class GameEngine {
   private resumeCountdownMs = 0;
   private waveCheckpointMs = 0;
   private clashWinnerIsPlayer = false;
+  private external3DPlayer = false;
   private lastBreakdown: ScoreBreakdown | null = null;
 
   // FX & timing
@@ -278,6 +282,7 @@ export class GameEngine {
       bonus2D: null,
       ghost: null,
       beatPulseIntensity: 0,
+      use3DInbaraj: false,
     };
 
     this.audio.onBeat(() => {
@@ -304,6 +309,20 @@ export class GameEngine {
   public setOrientation(orientation: OrientationMode): void {
     this.orientation = orientation;
     this.renderFrame();
+  }
+
+  public setViewportSize(width: number, height: number): void {
+    this.viewportWidth = width;
+    this.viewportHeight = height;
+    this.renderFrame();
+  }
+
+  public getPerspectiveConfig(): PerspectiveConfig {
+    return getPerspectiveConfig(
+      this.orientation,
+      this.viewportWidth,
+      this.viewportHeight,
+    );
   }
 
   public setReducedMotion(reduced: boolean): void {
@@ -572,7 +591,7 @@ export class GameEngine {
           this.audio.playSfx("OVERDRIVE_IGNITE", 1.1);
           this.haptics.trigger("AATHIRAM_DROP");
           this.replayRecorder.record(this.tickCounter, 5);
-          const cfg = getPerspectiveConfig(this.orientation);
+          const cfg = this.getPerspectiveConfig();
           this.renderer.spawnBurst(
             Math.round(cfg.width * 0.5),
             Math.round(cfg.height * 0.5),
@@ -648,7 +667,7 @@ export class GameEngine {
             this.clash.getState().gauge,
             this.player.character,
           );
-          const cfg = getPerspectiveConfig(this.orientation);
+          const cfg = this.getPerspectiveConfig();
           this.renderer.spawnBurst(
             Math.round(cfg.width * 0.56),
             Math.round(cfg.height * 0.55),
@@ -677,7 +696,7 @@ export class GameEngine {
         action === "SLIDE" ||
         action === "OVERDRIVE"
       ) {
-        const cfg = getPerspectiveConfig(this.orientation);
+        const cfg = this.getPerspectiveConfig();
         const wasAirborneSlide =
           action === "SLIDE" &&
           this.player.y > 0.05 &&
@@ -949,7 +968,7 @@ export class GameEngine {
 
   private tickChase3D(stepMs: number): void {
     const dtSec = stepMs / 1000;
-    const cfg = getPerspectiveConfig(this.orientation);
+    const cfg = this.getPerspectiveConfig();
     const prevTier = this.getChaseTier();
     const scrollSpeed = this.getScrollSpeed(prevTier);
 
@@ -1713,7 +1732,7 @@ export class GameEngine {
     this.coinEntities.length = 0;
     this.shopfronts.length = 0;
     this.activePings.length = 0;
-    const cfg = getPerspectiveConfig(this.orientation);
+    const cfg = this.getPerspectiveConfig();
     this.ensureAheadChunks(cfg.lanes);
   }
 
@@ -1856,7 +1875,7 @@ export class GameEngine {
       return;
     }
 
-    const cfg = getPerspectiveConfig(this.orientation);
+    const cfg = this.getPerspectiveConfig();
     const tier = this.getChaseTier();
     const chunkIndex = Math.floor(this.scrollDistanceM / 100);
     const curveSeg = getChunkCurveSegment(this.seed, chunkIndex);
@@ -1907,8 +1926,18 @@ export class GameEngine {
       ? { laneVisualX: this.ghostLaneVisualX, y: this.ghostY }
       : null;
     this.worldScratch.beatPulseIntensity = this.beatPulseIntensity;
+    this.worldScratch.use3DInbaraj = this.external3DPlayer;
 
     this.renderer.render(this.canvasCtx, this.atlas, this.worldScratch, cfg);
+  }
+
+  public setExternal3DPlayer(enabled: boolean): void {
+    this.external3DPlayer = enabled;
+    this.worldScratch.use3DInbaraj = enabled;
+  }
+
+  public getWorldSnapshot(): RenderableWorld {
+    return this.worldScratch;
   }
 
   private pushHudSnapshot(force: boolean, nowTs = performance.now()): void {

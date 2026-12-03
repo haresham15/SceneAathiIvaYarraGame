@@ -316,7 +316,10 @@ export function CharacterNameplateLogo({ name }: { name: CharacterId }) {
   return (
     <div
       style={{
-        width: "min(560px, 86vw)",
+        width: "min(520px, 52vw)",
+        maxWidth: "100%",
+        flex: "1 1 auto",
+        minWidth: 0,
         textAlign: "center",
         userSelect: "none",
       }}

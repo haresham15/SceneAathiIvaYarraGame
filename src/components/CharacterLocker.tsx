@@ -5,6 +5,7 @@ import { CharacterNameplateLogo, LevelUpBadge } from "../art/SceneLogos";
 import { getDailySceneUtcInfo } from "../storage/Persistence";
 import { useGameStore } from "../state/useGameStore";
 import type { CharacterId, GameMode } from "../types/game";
+import { InbarajLockerStage } from "./InbarajLockerStage";
 import { PixelSpriteCanvas } from "./PixelSpriteImg";
 
 interface CharacterLockerProps {
@@ -42,10 +43,14 @@ export function CharacterLocker({
     profile.selectedCharacter,
   );
   const [bannerActive, setBannerActive] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia
+      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : false,
+  );
   const [passwordInput, setPasswordInput] = useState("");
   const [tagInput, setTagInput] = useState(profile.playerTag);
   const passwordInputRef = useRef<HTMLInputElement | null>(null);
-  const dragStartXRef = useRef<number | null>(null);
   const focusTimerRef = useRef<number | null>(null);
   const bannerTimerRef = useRef<number | null>(null);
 
@@ -62,6 +67,14 @@ export function CharacterLocker({
       setTagInput(profile.playerTag);
     }
   }, [profile.playerTag, isPasswordModal]);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -101,8 +114,6 @@ export function CharacterLocker({
   if (!isLocker && !isPasswordModal && !isModeSelect) return null;
 
   const mayaUnlocked = profile.unlocks.mayaUnlocked;
-  const activeSpriteSet = atlas?.sprites[previewChar];
-  const turntableFrame = activeSpriteSet?.turntable[turntableAngle];
   const dailyInfo = getDailySceneUtcInfo();
 
   const handleCycleCharacter = (dir: -1 | 1) => {
@@ -154,14 +165,24 @@ export function CharacterLocker({
         }}
       />
 
-      {/* Inverted Striped Acid-Yellow Trapezoid Wing Backdrop (Ref 03) */}
+      {/* Inverted Striped Acid-Yellow Trapezoid Wing Backdrop (Ref 03, softer center scanline contrast behind 3D hero) */}
       <div
         aria-hidden="true"
         style={{
           position: "absolute",
           inset: "13% 2% 16%",
-          background: `repeating-linear-gradient(180deg, ${PALETTE.ACID_YELLOW} 0 18px, rgba(255, 238, 0, 0.85) 18px 22px, transparent 22px 25px)`,
+          background: `repeating-linear-gradient(180deg, rgba(255, 238, 0, 0.88) 0 18px, rgba(255, 238, 0, 0.62) 18px 22px, rgba(42, 8, 69, 0.14) 22px 25px)`,
           clipPath: "polygon(0% 0%, 100% 0%, 58% 100%, 42% 100%)",
+          pointerEvents: "none",
+        }}
+      />
+      <div
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          inset: 0,
+          background:
+            "radial-gradient(circle at 50% 50%, rgba(26, 6, 48, 0.46) 0%, rgba(26, 6, 48, 0.18) 26%, transparent 50%)",
           pointerEvents: "none",
         }}
       />
@@ -298,9 +319,10 @@ export function CharacterLocker({
           position: "relative",
           zIndex: 2,
           display: "grid",
-          gridTemplateColumns: "auto 1fr auto",
+          gridTemplateColumns: "auto minmax(0, 1fr) auto",
           alignItems: "center",
           gap: "8px",
+          minWidth: 0,
         }}
       >
         {/* Left Action Rail (Ref 03) */}
@@ -374,6 +396,8 @@ export function CharacterLocker({
             alignItems: "center",
             justifyContent: "center",
             gap: "8px",
+            minWidth: 0,
+            width: "100%",
           }}
         >
           {bannerActive && (
@@ -396,7 +420,17 @@ export function CharacterLocker({
           )}
 
           {/* 3D Purple-to-White Beveled Nameplate + <- -> Switchers (Ref 03) */}
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "8px",
+              width: "100%",
+              maxWidth: "100%",
+              minWidth: 0,
+            }}
+          >
             <button
               type="button"
               onClick={() => handleCycleCharacter(-1)}
@@ -432,79 +466,15 @@ export function CharacterLocker({
             </button>
           </div>
 
-          {/* Interactive 360 Turntable Canvas */}
-          <div
-            onPointerDown={(e) => {
-              dragStartXRef.current = e.clientX;
-            }}
-            onPointerMove={(e) => {
-              if (dragStartXRef.current === null) return;
-              const dx = e.clientX - dragStartXRef.current;
-              if (Math.abs(dx) >= 20) {
-                setTurntableAngle(turntableAngle + (dx > 0 ? 1 : -1));
-                dragStartXRef.current = e.clientX;
-              }
-            }}
-            onPointerUp={() => {
-              dragStartXRef.current = null;
-            }}
-            onClick={() => {
-              onUserGesture();
-              setTurntableAngle(turntableAngle + 1);
-            }}
-            title="Click or drag to rotate 360 turntable"
-            style={{
-              position: "relative",
-              cursor: "grab",
-              marginTop: "-26px",
-              padding: "0 20px 8px",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-            }}
-          >
-            {turntableFrame && (
-              <div
-                style={{
-                  filter:
-                    previewChar === "MAYA" && !mayaUnlocked
-                      ? "brightness(0.28) contrast(1.4)"
-                      : "none",
-                }}
-              >
-                {previewChar === "INBARAJ" &&
-                turntableAngle === 0 &&
-                atlas?.tierBImages.inbarajSheet &&
-                atlas.tierBImages.inbarajSheet.complete &&
-                atlas.tierBImages.inbarajSheet.naturalWidth > 0 ? (
-                  <img
-                    src={atlas.tierBImages.inbarajSheet.src}
-                    alt="INBARAJ 360 Turntable Sprite"
-                    style={{
-                      height: "204px",
-                      width: "auto",
-                      imageRendering: "pixelated",
-                      display: "block",
-                    }}
-                  />
-                ) : (
-                  <PixelSpriteCanvas
-                    source={turntableFrame}
-                    scale={2.3}
-                    alt={`${previewChar} 360 Turntable Sprite`}
-                  />
-                )}
-              </div>
-            )}
-            <div
-              aria-hidden="true"
-              style={{
-                width: "120px",
-                height: "18px",
-                borderRadius: "50%",
-                backgroundColor: "rgba(42, 8, 69, 0.7)",
-                marginTop: "-10px",
-              }}
+          {/* Interactive 360 Turntable Stage */}
+          <div style={{ marginTop: "-14px" }}>
+            <InbarajLockerStage
+              character={previewChar}
+              locked={previewChar === "MAYA" && !mayaUnlocked}
+              turntableAngle={turntableAngle}
+              onStepAngle={(delta) => setTurntableAngle(turntableAngle + delta)}
+              onUserGesture={onUserGesture}
+              reducedMotion={reducedMotion}
             />
           </div>
 

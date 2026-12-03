@@ -1447,20 +1447,21 @@ export function bakeCharacterSprites(
 // ---------------------------------------------------------------------------
 
 const EASWARAN_PAL = {
-  hair: "#15101F",
-  hairGloss: "#3D3157",
+  hair: "#261812",
+  hairGloss: "#4A2E20",
+  beard: "#1E120D",
   skin: PALETTE.SKIN_MID,
   skinLight: PALETTE.SKIN_LIGHT,
   skinShadow: PALETTE.SKIN_SHADOW,
-  jacket: "#E8A618", // Golden-ochre bazaar shirt
-  jacketShade: "#B07206",
-  jacketTrim: "#FFCF48", // Lit collar / shoulder fold
-  shirt: PALETTE.HERO_CRIMSON_DARK,
-  chain: PALETTE.GOLD_COIN,
-  pants: "#1F1B2C",
-  pantsShade: PALETTE.ASPHALT_DARK,
-  shoe: "#3B2820",
-  shoeTrim: PALETTE.BAZAAR_MARIGOLD,
+  jacket: "#C82828", // Red & black buffalo plaid flannel
+  jacketShade: "#22181E",
+  jacketTrim: "#E04545", // Lit flannel collar / shoulder fold
+  shirt: "#1F1C24", // Dark charcoal v-neck tee
+  chain: "#B8C4D4", // Dog-tag pendant
+  pants: "#2C4B75", // Blue jeans
+  pantsShade: "#1E3454",
+  shoe: "#4E4E56", // Grey sneakers
+  shoeTrim: "#9A9AA6",
 };
 
 function enhanceEaswaranTo64x96(
@@ -1474,23 +1475,31 @@ function enhanceEaswaranTo64x96(
   const hcx = meta.cx * 2;
   const hty = meta.topY * 2;
 
-  // Glossy swept pompadour ridge at 64x96
-  box(ctx, hcx - 4, hty - 2, 8, 3, EASWARAN_PAL.hair);
-  box(ctx, hcx - 2, hty - 2, 4, 2, EASWARAN_PAL.hairGloss);
+  // Curly dark hair crown at 64x96
+  box(ctx, hcx - 5, hty - 3, 10, 4, EASWARAN_PAL.hair);
+  box(ctx, hcx - 3, hty - 4, 6, 2, EASWARAN_PAL.hairGloss);
+  px(ctx, hcx - 6, hty - 1, EASWARAN_PAL.hair);
+  px(ctx, hcx + 5, hty - 1, EASWARAN_PAL.hair);
+
+  // Flannel buffalo-plaid check pixels on torso
+  for (let py = hty + 22; py < hty + 42; py += 4) {
+    for (let pxOff = -8; pxOff <= 6; pxOff += 4) {
+      box(ctx, hcx + pxOff, py, 2, 2, EASWARAN_PAL.jacketShade);
+    }
+  }
 
   if (meta.view === "LEFT" || meta.view === "TURN_BACK") {
-    // Dark retro sunglasses + neon cyan lens glint
     const gx = meta.view === "LEFT" ? hcx - 7 : hcx - 5;
-    box(ctx, gx, hty + 7, 7, 3, PALETTE.INK_BLACK);
-    px(ctx, gx + 1, hty + 8, PALETTE.ELECTRIC_CYAN);
-    px(ctx, gx + 5, hty + 8, PALETTE.ELECTRIC_CYAN);
-    // Bold curled Tamil handlebar mustache
-    box(ctx, gx, hty + 13, 6, 2, EASWARAN_PAL.hair);
-    px(ctx, gx - 1, hty + 12, EASWARAN_PAL.hair);
-    px(ctx, gx + 6, hty + 12, EASWARAN_PAL.hair);
-    // Chunky gold chain on open shirt chest
-    box(ctx, hcx - 3, hty + 22, 6, 2, PALETTE.ACID_YELLOW);
-    px(ctx, hcx, hty + 24, PALETTE.GOLD_COIN);
+    // Intense brows & eyes
+    box(ctx, gx, hty + 6, 6, 2, EASWARAN_PAL.hair);
+    px(ctx, gx + 1, hty + 8, PALETTE.INK_BLACK);
+    px(ctx, gx + 4, hty + 8, PALETTE.INK_BLACK);
+    // Full dark beard & mustache
+    box(ctx, gx - 1, hty + 12, 7, 5, EASWARAN_PAL.beard);
+    box(ctx, gx + 1, hty + 13, 3, 1, EASWARAN_PAL.skinShadow);
+    // Silver dog-tag pendant on dark tee
+    px(ctx, hcx - 1, hty + 22, EASWARAN_PAL.chain);
+    box(ctx, hcx - 1, hty + 24, 2, 2, EASWARAN_PAL.chain);
   }
   return hd;
 }

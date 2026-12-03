@@ -69,6 +69,7 @@ export interface RenderableWorld {
   bonus2D?: BonusStageState | null;
   ghost?: { laneVisualX: number; y: number } | null;
   beatPulseIntensity?: number;
+  use3DInbaraj?: boolean;
 }
 
 interface ParticleSlot {
@@ -1141,28 +1142,30 @@ export class GameRenderer {
               : atlas.easwaran.rearRun[frameIdx];
           const dw = Math.max(8, Math.round((sprite.width * p.scale) / 68));
           const dh = Math.max(12, Math.round((sprite.height * p.scale) / 68));
-          ctx.save();
-          ctx.globalAlpha = 0.45;
-          ctx.fillStyle = PALETTE.INK_BLACK;
-          ctx.beginPath();
-          ctx.ellipse(
-            Math.round(p.screenX),
-            Math.round(p.screenY),
-            Math.max(5, Math.round(dw * 0.42)),
-            Math.max(2, Math.round(dw * 0.14)),
-            0,
-            0,
-            Math.PI * 2,
-          );
-          ctx.fill();
-          ctx.restore();
-          ctx.drawImage(
-            sprite,
-            Math.round(p.screenX - dw / 2),
-            Math.round(p.screenY - dh),
-            dw,
-            dh,
-          );
+          if (!world.use3DInbaraj) {
+            ctx.save();
+            ctx.globalAlpha = 0.45;
+            ctx.fillStyle = PALETTE.INK_BLACK;
+            ctx.beginPath();
+            ctx.ellipse(
+              Math.round(p.screenX),
+              Math.round(p.screenY),
+              Math.max(5, Math.round(dw * 0.42)),
+              Math.max(2, Math.round(dw * 0.14)),
+              0,
+              0,
+              Math.PI * 2,
+            );
+            ctx.fill();
+            ctx.restore();
+            ctx.drawImage(
+              sprite,
+              Math.round(p.screenX - dw / 2),
+              Math.round(p.screenY - dh),
+              dw,
+              dh,
+            );
+          }
 
           // Bouncing high-contrast target chevron above Easwaran downrange
           const lockBob = Math.sin(world.animTimeMs * 0.01) * 2;
@@ -1215,14 +1218,16 @@ export class GameRenderer {
             );
             ctx.restore();
           }
-          this.drawPlayer3D(
-            ctx,
-            atlas,
-            world.player,
-            cfg,
-            world.animTimeMs,
-            world.juice,
-          );
+          if (!(world.use3DInbaraj && world.player.character === "INBARAJ")) {
+            this.drawPlayer3D(
+              ctx,
+              atlas,
+              world.player,
+              cfg,
+              world.animTimeMs,
+              world.juice,
+            );
+          }
           break;
         }
       }

@@ -56,11 +56,11 @@ export const HIGH_RES_SPRITES: Record<
     width: 48,
     height: 64,
     inkOutlineHex: "#0D0A14",
-    baseHex: "#FFEE00",
-    shadowHex: "#9E8400",
+    baseHex: "#C82828",
+    shadowHex: "#22181E",
     rimHighlightHex: "#FF2A85",
     secondaryMotionParts: [
-      { name: "coat_tail", lagFrames: 2, amplitudePx: 2.5 },
+      { name: "flannel_hem", lagFrames: 2, amplitudePx: 2.5 },
     ],
   },
 };

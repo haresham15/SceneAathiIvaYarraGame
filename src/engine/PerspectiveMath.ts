@@ -38,10 +38,51 @@ export const PORTRAIT_PERSPECTIVE: PerspectiveConfig = {
 
 export function getPerspectiveConfig(
   orientation: OrientationMode,
+  viewportWidth?: number,
+  viewportHeight?: number,
 ): PerspectiveConfig {
-  return orientation === "LANDSCAPE"
-    ? LANDSCAPE_PERSPECTIVE
-    : PORTRAIT_PERSPECTIVE;
+  const base =
+    orientation === "LANDSCAPE" ? LANDSCAPE_PERSPECTIVE : PORTRAIT_PERSPECTIVE;
+
+  if (
+    !viewportWidth ||
+    !viewportHeight ||
+    viewportWidth <= 0 ||
+    viewportHeight <= 0
+  ) {
+    return base;
+  }
+
+  const aspect = viewportWidth / viewportHeight;
+  if (orientation === "LANDSCAPE") {
+    const height = 360;
+    const width = Math.max(480, Math.round(height * aspect));
+    const scaleY = height / 270;
+    return {
+      ...base,
+      width,
+      height,
+      vpX: Math.round(width * (266 / 480)),
+      horizonY: Math.round(height * (74 / 270)),
+      focalLength: Math.round(174 * scaleY * 0.94),
+      camY: 5.55,
+      zOffset: 3.9,
+    };
+  }
+
+  const width = 320;
+  const height = Math.max(480, Math.round(width / aspect));
+  const scaleX = width / 270;
+  return {
+    ...base,
+    width,
+    height,
+    vpX: Math.round(width * (148 / 270)),
+    horizonY: Math.round(height * (124 / 480)),
+    focalLength: Math.round(156 * scaleX * 0.94),
+    camY: 6.8,
+    zOffset: 3.6,
+  };
 }
 
 export interface ProjectedPoint {
