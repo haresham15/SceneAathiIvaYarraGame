@@ -1,12 +1,27 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { GameAssetAtlas } from "../art/AtlasBaker";
 import { PALETTE } from "../art/Palette";
 import { CharacterNameplateLogo, LevelUpBadge } from "../art/SceneLogos";
 import { getDailySceneUtcInfo } from "../storage/Persistence";
+import { useShallow } from "zustand/react/shallow";
 import { useGameStore } from "../state/useGameStore";
 import type { CharacterId, GameMode } from "../types/game";
-import { InbarajLockerStage } from "./InbarajLockerStage";
 import { PixelSpriteCanvas } from "./PixelSpriteImg";
+
+// three.js + R3F load only when the locker opens, not with the title screen.
+const InbarajLockerStage = lazy(() =>
+  import("./InbarajLockerStage").then((m) => ({
+    default: m.InbarajLockerStage,
+  })),
+);
+
+function LockerStageSkeleton() {
+  return (
+    <div className="stage-skeleton" role="status" aria-label="Loading 3D model">
+      <div className="stage-skeleton__figure" />
+    </div>
+  );
+}
 
 interface CharacterLockerProps {
   atlas: GameAssetAtlas | null;
@@ -31,7 +46,7 @@ export function CharacterLocker({
   onOpenDrawer,
   onUserGesture,
 }: CharacterLockerProps) {
-  const hud = useGameStore((s) => s.hud);
+  const hud = useGameStore(useShallow((s) => ({ phase: s.hud.phase })));
   const profile = useGameStore((s) => s.profile);
   const turntableAngle = useGameStore((s) => s.turntableAngle);
   const setTurntableAngle = useGameStore((s) => s.setTurntableAngle);
@@ -468,14 +483,18 @@ export function CharacterLocker({
 
           {/* Interactive 360 Turntable Stage */}
           <div style={{ marginTop: "-14px" }}>
-            <InbarajLockerStage
-              character={previewChar}
-              locked={previewChar === "MAYA" && !mayaUnlocked}
-              turntableAngle={turntableAngle}
-              onStepAngle={(delta) => setTurntableAngle(turntableAngle + delta)}
-              onUserGesture={onUserGesture}
-              reducedMotion={reducedMotion}
-            />
+            <Suspense fallback={<LockerStageSkeleton />}>
+              <InbarajLockerStage
+                character={previewChar}
+                locked={previewChar === "MAYA" && !mayaUnlocked}
+                turntableAngle={turntableAngle}
+                onStepAngle={(delta) =>
+                  setTurntableAngle(turntableAngle + delta)
+                }
+                onUserGesture={onUserGesture}
+                reducedMotion={reducedMotion}
+              />
+            </Suspense>
           </div>
 
           {/* Unlock Banner or Direct Launch CTA */}

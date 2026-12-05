@@ -3,8 +3,13 @@ import type { CSSProperties, RefObject } from "react";
 import { PALETTE } from "../art/Palette";
 import { renderShareCardCanvas } from "../art/ShareCardRenderer";
 import { buildChallengeUrl } from "../engine/ReplayRecorder";
+import { useShallow } from "zustand/react/shallow";
 import { useGameStore } from "../state/useGameStore";
 import { getDailySceneUtcInfo } from "../storage/Persistence";
+import {
+  fetchLeaderboard,
+  type BoardSource,
+} from "../storage/LeaderboardClient";
 import type { ActiveMission, GameMode, LeaderboardTab } from "../types/game";
 
 export interface ResultsLeaderboardProps {
@@ -70,12 +75,72 @@ function btnStyle(bg: string, fg: string): CSSProperties {
   };
 }
 
+const API_BOARD = {
+  TAKEDOWN_TIME: "speedrun",
+  ENDLESS_SCORE: "endless",
+  DAILY_SCENE: "daily",
+} as const;
+
+interface BoardRow {
+  id: string;
+  playerTag: string;
+  score: number;
+  timeSec: number;
+  wave: number;
+  character: string;
+  grade: string;
+  firstAttemptCrown?: boolean;
+}
+
 function Leaderboard({ defaultTab }: { defaultTab: LeaderboardTab }) {
   const profile = useGameStore((s) => s.profile);
   const [tab, setTab] = useState<LeaderboardTab>(defaultTab);
   const today = getDailySceneUtcInfo().dateStr;
-  let rows = profile.leaderboards[tab] ?? [];
-  if (tab === "DAILY_SCENE") rows = rows.filter((e) => e.dateUtc === today);
+  const [global, setGlobal] = useState<{
+    tab: LeaderboardTab;
+    rows: BoardRow[];
+    source: BoardSource;
+  } | null>(null);
+
+  // Global board, with a cached copy or the local bests as fallbacks.
+  useEffect(() => {
+    let cancelled = false;
+    void fetchLeaderboard(
+      API_BOARD[tab],
+      profile.playerTag,
+      tab === "DAILY_SCENE" ? today : undefined,
+    ).then((res) => {
+      if (cancelled) return;
+      setGlobal({
+        tab,
+        source: res.source,
+        rows: res.entries.map((e) => ({
+          id: `${e.playerTag}-${e.rank}`,
+          playerTag: e.playerTag,
+          score: e.score,
+          timeSec: e.catchTimeMs / 1000,
+          wave: e.wave,
+          character: e.character,
+          grade: e.grade,
+        })),
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, today, profile.playerTag]);
+
+  const localRows: BoardRow[] = (profile.leaderboards[tab] ?? []).filter(
+    (e) => tab !== "DAILY_SCENE" || e.dateUtc === today,
+  );
+  const useGlobal =
+    global !== null && global.tab === tab && global.source !== "offline";
+  const rows = useGlobal ? global.rows : localRows;
+  const boardLabel = !useGlobal
+    ? "LOCAL BESTS · OFFLINE"
+    : global.source === "cached"
+      ? "GLOBAL · LAST SYNCED"
+      : "GLOBAL";
 
   const cell: CSSProperties = {
     padding: "6px 4px",
@@ -114,6 +179,16 @@ function Leaderboard({ defaultTab }: { defaultTab: LeaderboardTab }) {
           );
         })}
       </div>
+      <p
+        style={{
+          margin: 0,
+          fontSize: "9px",
+          letterSpacing: "0.08em",
+          color: useGlobal ? PALETTE.ELECTRIC_CYAN : PALETTE.SILVER_LIGHT,
+        }}
+      >
+        {boardLabel}
+      </p>
       {rows.length === 0 ? (
         <div
           role="tabpanel"
@@ -153,7 +228,17 @@ function Leaderboard({ defaultTab }: { defaultTab: LeaderboardTab }) {
               {rows.map((e, i) => (
                 <tr
                   key={e.id}
-                  style={{ borderTop: `2px solid ${PALETTE.ASPHALT_STRIPE}` }}
+                  aria-current={
+                    e.playerTag === profile.playerTag ? "true" : undefined
+                  }
+                  style={{
+                    borderTop: `2px solid ${PALETTE.ASPHALT_STRIPE}`,
+                    // Your own row stands out on a shared board.
+                    backgroundColor:
+                      useGlobal && e.playerTag === profile.playerTag
+                        ? PALETTE.DEEP_PURPLE
+                        : undefined,
+                  }}
                 >
                   <td style={cell}>{i + 1}</td>
                   <td style={cell}>
@@ -277,7 +362,27 @@ export function ResultsLeaderboard({
   onCloseDrawer,
   runSeed = 20261130,
 }: ResultsLeaderboardProps) {
-  const hud = useGameStore((s) => s.hud);
+  // Live score/distance only matter on the results screens; during a run this
+  // selector returns just the phase so the HUD pushes do not re-render us.
+  const hud = useGameStore(
+    useShallow((s) => {
+      const h = s.hud;
+      const onResults =
+        h.phase === "MISSION_COMPLETED" ||
+        h.phase === "GAME_OVER" ||
+        h.phase === "WAVE_CHECKPOINT" ||
+        s.activeMenuDrawer === "LEADERBOARD";
+      return {
+        phase: h.phase,
+        mode: h.mode,
+        character: h.character,
+        lastBreakdown: h.lastBreakdown,
+        score: onResults ? h.score : 0,
+        wave: onResults ? h.wave : 0,
+        totalDistanceM: onResults ? h.totalDistanceM : 0,
+      };
+    }),
+  );
   const profile = useGameStore((s) => s.profile);
   const drawer = useGameStore((s) => s.activeMenuDrawer);
   const firstRef = useRef<HTMLButtonElement | null>(null);

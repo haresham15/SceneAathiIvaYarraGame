@@ -178,6 +178,13 @@ export function InbarajModel3D({
 
 export const CharacterModel3D = InbarajModel3D;
 
-useGLTF.preload("/models/inbaraj.glb", DRACO_PATH);
-useGLTF.preload("/models/maya.glb", DRACO_PATH);
-useGLTF.preload("/models/easwaran.glb", DRACO_PATH);
+/**
+ * Warm the GLB cache for the characters a screen is about to show. Called
+ * from the locker instead of at module import, so the title screen does not
+ * compete with ~1.2 MB of model downloads.
+ */
+export function preloadCharacterModels(ids: readonly Character3DId[]): void {
+  for (const id of new Set(ids)) {
+    useGLTF.preload(MODEL_PATHS[id], DRACO_PATH);
+  }
+}

@@ -36,21 +36,21 @@ describe("Visual replica assets and tokens", () => {
       "/assets/sprites/inba_locker_rear.png",
     );
     expect(manifest.comics.suriyaSplash).toBe(
-      "/assets/comics/suriya_splash.jpg",
+      "/assets/comics/suriya_splash.webp",
     );
     expect(manifest.comics.mayaUnlockedSplash).toBe(
-      "/assets/comics/maya_unlocked.jpg",
+      "/assets/comics/maya_unlocked.webp",
     );
     expect(manifest.comics.carRoofInba).toBe(
-      "/assets/comics/car_roof_inba.jpg",
+      "/assets/comics/car_roof_inba.webp",
     );
     expect(manifest.comics.iSeeYouGesture).toBe(
-      "/assets/comics/i_see_you_inba.jpg",
+      "/assets/comics/i_see_you_inba.webp",
     );
     expect(manifest.comics.loungingMaya).toBe(
-      "/assets/comics/lounging_maya.png",
+      "/assets/comics/lounging_maya.webp",
     );
-    expect(manifest.comics.inbaComms).toBe("/assets/comics/inba_comms.jpg");
-    expect(manifest.comics.mayaComms).toBe("/assets/comics/maya_comms.jpg");
+    expect(manifest.comics.inbaComms).toBe("/assets/comics/inba_comms.webp");
+    expect(manifest.comics.mayaComms).toBe("/assets/comics/maya_comms.webp");
   });
 });

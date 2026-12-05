@@ -1,14 +1,30 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { InputManager } from "../engine/InputManager";
 import { getPerspectiveConfig } from "../engine/PerspectiveMath";
 import type { GameEngine } from "../engine/GameEngine";
 import { useGameStore } from "../state/useGameStore";
 import type { OrientationMode } from "../types/game";
-import { InbarajRunnerOverlay } from "./InbarajRunnerOverlay";
+
+// Loaded on demand; until it is ready the 2D renderer draws the runners.
+const InbarajRunnerOverlay = lazy(() =>
+  import("./InbarajRunnerOverlay").then((m) => ({
+    default: m.InbarajRunnerOverlay,
+  })),
+);
 
 interface GameCanvasHostProps {
   engine: GameEngine;
   onUserGesture: () => void;
+}
+
+/** Device-pixel backing scale: sharp on HiDPI, capped for fill-rate. */
+const MAX_RENDER_SCALE = 2;
+const MAX_BACKING_PIXELS = 2_600_000;
+function computeRenderScale(cssW: number, cssH: number): number {
+  if (typeof window === "undefined") return 1;
+  const dpr = window.devicePixelRatio || 1;
+  const pixelCap = Math.sqrt(MAX_BACKING_PIXELS / Math.max(1, cssW * cssH));
+  return Math.max(1, Math.min(dpr, MAX_RENDER_SCALE, pixelCap));
 }
 
 function detectOrientation(): OrientationMode {
@@ -24,10 +40,11 @@ export function GameCanvasHost({ engine, onUserGesture }: GameCanvasHostProps) {
   const [orientation, setOrientation] = useState<OrientationMode>(() =>
     detectOrientation(),
   );
-  const [viewport, setViewport] = useState(() => ({
-    width: typeof window !== "undefined" ? window.innerWidth : 1280,
-    height: typeof window !== "undefined" ? window.innerHeight : 720,
-  }));
+  const [viewport, setViewport] = useState(() => {
+    const width = typeof window !== "undefined" ? window.innerWidth : 1280;
+    const height = typeof window !== "undefined" ? window.innerHeight : 720;
+    return { width, height, scale: computeRenderScale(width, height) };
+  });
   const hudPhase = useGameStore((s) => s.hud.phase);
 
   const cfg = getPerspectiveConfig(
@@ -42,10 +59,11 @@ export function GameCanvasHost({ engine, onUserGesture }: GameCanvasHostProps) {
       const next = detectOrientation();
       const w = window.innerWidth;
       const h = window.innerHeight;
+      const scale = computeRenderScale(w, h);
       setOrientation(next);
-      setViewport({ width: w, height: h });
+      setViewport({ width: w, height: h, scale });
       engine.setOrientation(next);
-      engine.setViewportSize(w, h);
+      engine.setViewportSize(w, h, scale);
     };
     syncViewport();
     window.addEventListener("resize", syncViewport);
@@ -143,19 +161,21 @@ export function GameCanvasHost({ engine, onUserGesture }: GameCanvasHostProps) {
     >
       <canvas
         ref={canvasRef}
-        width={cfg.width}
-        height={cfg.height}
+        width={Math.round(cfg.width * viewport.scale)}
+        height={Math.round(cfg.height * viewport.scale)}
         className="pixel-canvas"
         style={{
           width: "100%",
           height: "100%",
         }}
       />
-      <InbarajRunnerOverlay
-        engine={engine}
-        orientation={orientation}
-        visible={isRunner3DVisible}
-      />
+      <Suspense fallback={null}>
+        <InbarajRunnerOverlay
+          engine={engine}
+          orientation={orientation}
+          visible={isRunner3DVisible}
+        />
+      </Suspense>
     </div>
   );
 }

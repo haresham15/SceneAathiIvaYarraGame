@@ -1,0 +1,59 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+interface GltfJson {
+  nodes: { name?: string }[];
+  meshes: { name?: string }[];
+  skins?: { joints: number[] }[];
+  animations?: { name?: string }[];
+  images?: { mimeType?: string }[];
+  extensionsUsed?: string[];
+}
+
+const CLIPS = [
+  "car_roof_gesture",
+  "idle_hero",
+  "jump",
+  "punch_combo",
+  "run_chase",
+  "slide",
+];
+const MAX_BYTES = 430 * 1024;
+
+function readGlb(file: string): { bytes: number; json: GltfJson } {
+  const buf = readFileSync(resolve(__dirname, "../public/models", file));
+  expect(buf.toString("ascii", 0, 4)).toBe("glTF");
+  const jsonLength = buf.readUInt32LE(12);
+  expect(buf.toString("ascii", 16, 20)).toBe("JSON");
+  const json = JSON.parse(
+    buf.subarray(20, 20 + jsonLength).toString("utf8"),
+  ) as GltfJson;
+  return { bytes: buf.length, json };
+}
+
+describe.each([
+  ["inbaraj.glb", "Inbaraj"],
+  ["maya.glb", "Maya"],
+  ["easwaran.glb", "Easwaran"],
+])("character model %s", (file, name) => {
+  const { bytes, json } = readGlb(file);
+
+  it("ships compressed and within the size budget", () => {
+    expect(bytes).toBeLessThanOrEqual(MAX_BYTES);
+    expect(json.extensionsUsed).toContain("KHR_draco_mesh_compression");
+    expect(json.images?.every((i) => i.mimeType === "image/webp")).toBe(true);
+  });
+
+  it("keeps the shared 36-joint rig and every gameplay clip", () => {
+    expect(json.skins?.[0]?.joints.length).toBe(36);
+    const clips = (json.animations ?? []).map((a) => a.name).sort();
+    expect(clips).toEqual(CLIPS);
+  });
+
+  it("is named for its own character", () => {
+    const names = json.nodes.map((n) => n.name);
+    expect(names).toContain(`${name}_Mesh`);
+    expect(names).toContain(`${name}_Rig`);
+  });
+});

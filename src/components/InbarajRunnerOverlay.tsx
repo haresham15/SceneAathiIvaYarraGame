@@ -366,15 +366,23 @@ function RunnerModelBridge({
   );
 }
 
+/**
+ * Mounted inside the Suspense boundary, so it only runs once both GLBs have
+ * loaded. Until then (or if the 3D canvas fails) the 2D renderer keeps
+ * drawing the sprites, so the runner is never invisible.
+ */
+function External3DPlayerClaim({ engine }: { engine: GameEngine }) {
+  useEffect(() => {
+    engine.setExternal3DPlayer(true);
+    return () => engine.setExternal3DPlayer(false);
+  }, [engine]);
+  return null;
+}
+
 export function InbarajRunnerOverlay({
   engine,
   visible,
 }: InbarajRunnerOverlayProps) {
-  useEffect(() => {
-    engine.setExternal3DPlayer(visible);
-    return () => engine.setExternal3DPlayer(false);
-  }, [engine, visible]);
-
   if (!visible) return null;
 
   return (
@@ -404,6 +412,7 @@ export function InbarajRunnerOverlay({
         >
           <Suspense fallback={null}>
             <RunnerSceneSync engine={engine} />
+            <External3DPlayerClaim engine={engine} />
           </Suspense>
         </Canvas>
       </RunnerErrorBoundary>

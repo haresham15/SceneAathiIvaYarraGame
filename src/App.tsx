@@ -71,7 +71,11 @@ export function App() {
 
   useEffect(() => {
     engine.startLoop();
-    const onPageHide = () => audio.dispose();
+    // A persisted pagehide means the page is entering the back/forward cache
+    // and may be restored; disposing then would leave the game silent.
+    const onPageHide = (e: PageTransitionEvent) => {
+      if (!e.persisted) audio.dispose();
+    };
     window.addEventListener("pagehide", onPageHide);
     return () => {
       engine.stopLoop();

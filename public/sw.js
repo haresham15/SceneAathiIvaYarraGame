@@ -1,4 +1,6 @@
-const VERSION = 'scene-v1';
+// Replaced at build time with a hash of the bundle (see vite.config.ts), so each
+// deploy gets a fresh cache and activate() evicts the previous one.
+const VERSION = 'scene-dev';
 const FONTS = 'scene-fonts-v1';
 const PRECACHE = [
   '/', '/index.html', '/manifest.webmanifest', '/assets/manifest.json',
@@ -72,6 +74,28 @@ self.addEventListener('fetch', (e) => {
           caches.open(VERSION).then((c) => c.put(req, copy)).catch(() => {});
         }
         return res;
+      })),
+    );
+    return;
+  }
+
+  // Character GLBs + Draco decoder: serve from cache instantly (works offline),
+  // refresh in the background so a redeployed model shows up next visit.
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith('/models/') || url.pathname.startsWith('/draco/'))
+  ) {
+    e.respondWith(
+      caches.open(VERSION).then((c) => c.match(req).then((hit) => {
+        const net = fetch(req).then((res) => {
+          if (cacheable(res)) c.put(req, res.clone()).catch(() => {});
+          return res;
+        });
+        if (hit) {
+          e.waitUntil(net.catch(() => {}));
+          return hit;
+        }
+        return net;
       })),
     );
     return;

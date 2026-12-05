@@ -9,3 +9,5 @@ graphify-out/
 .DS_Store
 
 .vercel
+*.blend1
+build/

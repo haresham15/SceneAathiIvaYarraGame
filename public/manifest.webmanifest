@@ -1,6 +1,9 @@
 {
+  "id": "/",
   "name": "SCENE: Pursuit of Easwaran",
   "short_name": "SCENE",
+  "description": "Arcade chase through the bazaar: catch Easwaran as Inbaraj or Maya.",
+  "categories": ["games", "entertainment"],
   "start_url": "/",
   "scope": "/",
   "display": "fullscreen",

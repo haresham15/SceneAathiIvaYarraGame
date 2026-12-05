@@ -69,7 +69,8 @@ export interface RenderableWorld {
   bonus2D?: BonusStageState | null;
   ghost?: { laneVisualX: number; y: number } | null;
   beatPulseIntensity?: number;
-  use3DInbaraj?: boolean;
+  /** True while the R3F overlay is drawing the player and Easwaran. */
+  use3DCharacters?: boolean;
 }
 
 interface ParticleSlot {
@@ -214,11 +215,15 @@ export class GameRenderer {
     atlas: GameAssetAtlas,
     world: RenderableWorld,
     cfg: PerspectiveConfig,
+    scale = 1,
   ): void {
-    const renderStart =
-      typeof performance !== "undefined" ? performance.now() : 0;
+    // Layout stays in CSS pixels (cfg.width x cfg.height); the backing stores
+    // are `scale` times larger so sprites and text are drawn at device
+    // resolution instead of being upscaled.
     const w = cfg.width;
     const h = cfg.height;
+    const bw = Math.round(w * scale);
+    const bh = Math.round(h * scale);
 
     let drawCtx = ctx;
     const canUsePostFX =
@@ -226,14 +231,14 @@ export class GameRenderer {
     if (canUsePostFX) {
       if (!this.sourceCanvas) {
         this.sourceCanvas = document.createElement("canvas");
-        this.sourceCanvas.width = w;
-        this.sourceCanvas.height = h;
+        this.sourceCanvas.width = bw;
+        this.sourceCanvas.height = bh;
         this.sourceCtx = this.sourceCanvas.getContext("2d");
       }
       if (this.sourceCanvas && this.sourceCtx) {
-        if (this.sourceCanvas.width !== w || this.sourceCanvas.height !== h) {
-          this.sourceCanvas.width = w;
-          this.sourceCanvas.height = h;
+        if (this.sourceCanvas.width !== bw || this.sourceCanvas.height !== bh) {
+          this.sourceCanvas.width = bw;
+          this.sourceCanvas.height = bh;
         }
         drawCtx = this.sourceCtx;
       }
@@ -241,6 +246,7 @@ export class GameRenderer {
 
     drawCtx.imageSmoothingEnabled = false;
     drawCtx.save();
+    drawCtx.setTransform(scale, 0, 0, scale, 0, 0);
 
     // Trauma-based camera micro-shake + vertical slam thump + dynamic banking roll
     if (!world.reducedMotion && world.shakeTrauma > 0.001) {
@@ -312,9 +318,8 @@ export class GameRenderer {
           "repeat",
         );
       }
-      if (w >= h) {
-        drawCtx.drawImage(atlas.comics.crtScanlines, 0, 0, w, h);
-      } else if (this.cachedCrtPattern) {
+      // Tile at native size so scanline pitch is identical in every orientation.
+      if (this.cachedCrtPattern) {
         drawCtx.fillStyle = this.cachedCrtPattern;
         drawCtx.fillRect(0, 0, w, h);
       } else {
@@ -350,15 +355,17 @@ export class GameRenderer {
         this.sourceCanvas,
         ctx,
         world.animTimeMs / 1000,
+        scale,
       );
       if (!rendered) {
         ctx.drawImage(this.sourceCanvas, 0, 0);
       }
     }
+  }
 
-    if (typeof performance !== "undefined") {
-      this.postFX.recordFrameTime(performance.now() - renderStart);
-    }
+  /** Feed real frame-to-frame time so post-FX can shed bloom on slow devices. */
+  public recordFrameDelta(dtMs: number): void {
+    this.postFX.recordFrameTime(dtMs);
   }
 
   private renderChase3D(
@@ -1142,7 +1149,7 @@ export class GameRenderer {
               : atlas.easwaran.rearRun[frameIdx];
           const dw = Math.max(8, Math.round((sprite.width * p.scale) / 68));
           const dh = Math.max(12, Math.round((sprite.height * p.scale) / 68));
-          if (!world.use3DInbaraj) {
+          if (!world.use3DCharacters) {
             ctx.save();
             ctx.globalAlpha = 0.45;
             ctx.fillStyle = PALETTE.INK_BLACK;
@@ -1218,7 +1225,8 @@ export class GameRenderer {
             );
             ctx.restore();
           }
-          if (!(world.use3DInbaraj && world.player.character === "INBARAJ")) {
+          // The 3D overlay draws the player (Inbaraj or Maya) once loaded.
+          if (!world.use3DCharacters) {
             this.drawPlayer3D(
               ctx,
               atlas,

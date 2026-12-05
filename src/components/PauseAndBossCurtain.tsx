@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { PALETTE } from "../art/Palette";
+import { useShallow } from "zustand/react/shallow";
 import { useGameStore } from "../state/useGameStore";
 import type { ActiveMission } from "../types/game";
 
@@ -203,7 +204,16 @@ export function PauseAndBossCurtain({
   onReplayTutorial,
   onCloseDrawer,
 }: PauseAndBossCurtainProps) {
-  const hud = useGameStore((s) => s.hud);
+  const hud = useGameStore(
+    useShallow((s) => ({
+      phase: s.hud.phase,
+      silentMode: s.hud.silentMode,
+      crtEnabled: s.hud.crtEnabled,
+      beatVisualizerEnabled: s.hud.beatVisualizerEnabled,
+      permanentMultiplier: s.hud.permanentMultiplier,
+      resumeCountdownMs: s.hud.resumeCountdownMs,
+    })),
+  );
   const profile = useGameStore((s) => s.profile);
   const activeMenuDrawer = useGameStore((s) => s.activeMenuDrawer);
 
@@ -343,8 +353,8 @@ export function PauseAndBossCurtain({
     return (
       <div
         role="status"
-        aria-live="assertive"
-        aria-label={`Resuming pursuit: ${countdownLabel}`}
+        aria-live="polite"
+        aria-label="Resuming pursuit"
         style={{
           position: "fixed",
           inset: 0,

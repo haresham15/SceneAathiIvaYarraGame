@@ -179,6 +179,8 @@ export class AudioEngine {
   private musicGain: GainNode | null = null;
   private sfxGain: GainNode | null = null;
   private limiter: DynamicsCompressorNode | null = null;
+  private peakLimiter: DynamicsCompressorNode | null = null;
+  private onVisibilityResume: (() => void) | null = null;
   private noiseBuffer: AudioBuffer | null = null;
   private distortionCurve: Float32Array<ArrayBuffer> | null = null;
 
@@ -254,19 +256,32 @@ export class AudioEngine {
       return;
     }
 
+    let created: AudioContext | null = null;
     try {
       const ctx = new Ctor({ latencyHint: "interactive" });
+      created = ctx;
       const masterGain = ctx.createGain();
       const musicGain = ctx.createGain();
       const sfxGain = ctx.createGain();
       const limiter = ctx.createDynamicsCompressor();
+      const peakLimiter = ctx.createDynamicsCompressor();
 
-      // Master bus limiter calibrated for -14 LUFS headroom without clipping
+      // Bus compressor (glue): evens out SFX stacking against the music.
+      // Threshold is dBFS, not LUFS; this stage shapes the mix, it does not
+      // guarantee a ceiling.
       limiter.threshold.setValueAtTime(-14, ctx.currentTime);
       limiter.knee.setValueAtTime(6, ctx.currentTime);
       limiter.ratio.setValueAtTime(8, ctx.currentTime);
       limiter.attack.setValueAtTime(0.003, ctx.currentTime);
       limiter.release.setValueAtTime(0.15, ctx.currentTime);
+
+      // Brick-wall peak catcher: hard knee, high ratio, fast attack at -1 dBFS
+      // so stacked hits never clip the output.
+      peakLimiter.threshold.setValueAtTime(-1, ctx.currentTime);
+      peakLimiter.knee.setValueAtTime(0, ctx.currentTime);
+      peakLimiter.ratio.setValueAtTime(20, ctx.currentTime);
+      peakLimiter.attack.setValueAtTime(0.001, ctx.currentTime);
+      peakLimiter.release.setValueAtTime(0.08, ctx.currentTime);
 
       masterGain.gain.setValueAtTime(
         this.silentMode ? 0 : MASTER_NOMINAL_GAIN,
@@ -278,13 +293,29 @@ export class AudioEngine {
       musicGain.connect(masterGain);
       sfxGain.connect(masterGain);
       masterGain.connect(limiter);
-      limiter.connect(ctx.destination);
+      limiter.connect(peakLimiter);
+      peakLimiter.connect(ctx.destination);
+
+      // Phone calls / Siri / lock screen leave the context "interrupted" or
+      // "suspended"; try to resume as soon as the page is visible again
+      // (unlock() still covers browsers that insist on a fresh gesture).
+      this.onVisibilityResume = () => {
+        if (document.visibilityState !== "visible" || this.disposed) return;
+        const state = ctx.state as string;
+        if (state === "suspended" || state === "interrupted") {
+          void ctx.resume().catch(() => {
+            // Needs a user gesture; unlock() will retry on the next tap.
+          });
+        }
+      };
+      document.addEventListener("visibilitychange", this.onVisibilityResume);
 
       this.audioCtx = ctx;
       this.masterGain = masterGain;
       this.musicGain = musicGain;
       this.sfxGain = sfxGain;
       this.limiter = limiter;
+      this.peakLimiter = peakLimiter;
       this.noiseBuffer = createNoiseBuffer(ctx, 1.5);
       this.distortionCurve = createDistortionCurve(28);
 
@@ -300,11 +331,15 @@ export class AudioEngine {
         this.startSchedulerTimer();
       }
     } catch {
+      if (created && created.state !== "closed") {
+        void created.close().catch(() => undefined);
+      }
       this.audioCtx = null;
       this.masterGain = null;
       this.musicGain = null;
       this.sfxGain = null;
       this.limiter = null;
+      this.peakLimiter = null;
       this.noiseBuffer = null;
     }
   }
@@ -776,6 +811,7 @@ export class AudioEngine {
       this.sfxGain?.disconnect();
       this.masterGain?.disconnect();
       this.limiter?.disconnect();
+      this.peakLimiter?.disconnect();
     } catch {
       // Ignore disconnect errors on shutdown
     }
@@ -786,11 +822,17 @@ export class AudioEngine {
       });
     }
 
+    if (this.onVisibilityResume && typeof document !== "undefined") {
+      document.removeEventListener("visibilitychange", this.onVisibilityResume);
+      this.onVisibilityResume = null;
+    }
+
     this.audioCtx = null;
     this.masterGain = null;
     this.musicGain = null;
     this.sfxGain = null;
     this.limiter = null;
+    this.peakLimiter = null;
     this.noiseBuffer = null;
     this.distortionCurve = null;
   }

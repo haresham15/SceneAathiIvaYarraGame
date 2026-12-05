@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { GameAssetAtlas } from "../art/AtlasBaker";
 import { PALETTE } from "../art/Palette";
 import { SceneHeroLogo, SceneWatermarkBackdrop } from "../art/SceneLogos";
+import { useShallow } from "zustand/react/shallow";
 import { useGameStore } from "../state/useGameStore";
 import { PixelSpriteCanvas } from "./PixelSpriteImg";
 
@@ -31,7 +32,9 @@ export function BootTitleOverlay({
   onUserGesture,
 }: BootTitleOverlayProps) {
   const boot = useGameStore((s) => s.boot);
-  const hud = useGameStore((s) => s.hud);
+  const hud = useGameStore(
+    useShallow((s) => ({ phase: s.hud.phase, silentMode: s.hud.silentMode })),
+  );
   const savedSnapshot = useGameStore((s) => s.savedSnapshot);
   const splashCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -63,9 +66,13 @@ export function BootTitleOverlay({
 
     const startTs = performance.now();
     let rafId = 0;
+    // Reduced motion: one still frame (no spin, drift, lightning flicker or wipe).
+    const stillFrame =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
     const drawFrame = (now: number) => {
-      const elapsed = now - startTs;
+      const elapsed = stillFrame ? 1000 : now - startTs;
       const sec = elapsed / 1000;
       ctx.imageSmoothingEnabled = false;
       ctx.clearRect(0, 0, 480, 270);
@@ -102,6 +109,7 @@ export function BootTitleOverlay({
 
       const arcFrame = Math.floor(elapsed / 90) % 3;
       ctx.save();
+      if (stillFrame) ctx.globalAlpha = 0;
       ctx.strokeStyle = PALETTE.ELECTRIC_CYAN;
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -131,7 +139,7 @@ export function BootTitleOverlay({
           ctx.restore();
         }
       }
-      rafId = requestAnimationFrame(drawFrame);
+      if (!stillFrame) rafId = requestAnimationFrame(drawFrame);
     };
 
     rafId = requestAnimationFrame(drawFrame);

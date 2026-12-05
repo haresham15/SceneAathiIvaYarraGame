@@ -14,6 +14,16 @@ interface ActivePointer {
 
 const SWIPE_THRESHOLD_PX = 22;
 const DOUBLE_TAP_WINDOW_MS = 260;
+// Both taps of an overdrive double-tap must land near each other, so a
+// left-thumb tap followed by a right-thumb tap is not misread.
+const DOUBLE_TAP_MAX_DIST_PX = 48;
+
+/** Swipe distance scaled to the screen (22px on a 400px-wide phone). */
+function swipeThresholdPx(): number {
+  if (typeof window === "undefined") return SWIPE_THRESHOLD_PX;
+  const shortSide = Math.min(window.innerWidth, window.innerHeight);
+  return Math.min(34, Math.max(18, shortSide * 0.055));
+}
 const CLASH_LOWER_REGION_START_RATIO = 0.45; // Lower 55% of target rect
 
 export function classifySwipeDelta(
@@ -177,6 +187,8 @@ export class InputManager {
 
     const pointers = new Map<number, ActivePointer>();
     let lastCleanTapMs = -Infinity;
+    let lastTapX = 0;
+    let lastTapY = 0;
 
     const isInLowerClashRegion = (clientY: number): boolean => {
       const rect = target.getBoundingClientRect();
@@ -228,7 +240,7 @@ export class InputManager {
       const phase = getPhase();
       const dx = event.clientX - entry.startX;
       const dy = event.clientY - entry.startY;
-      const swipeAction = classifySwipeDelta(dx, dy, SWIPE_THRESHOLD_PX);
+      const swipeAction = classifySwipeDelta(dx, dy, swipeThresholdPx());
       if (swipeAction === null) return;
 
       if (phase === "CLASH_2D" && !entry.clashSwipeHandled) {
@@ -264,7 +276,7 @@ export class InputManager {
 
       const dx = event.clientX - entry.startX;
       const dy = event.clientY - entry.startY;
-      const swipeAction = classifySwipeDelta(dx, dy, SWIPE_THRESHOLD_PX);
+      const swipeAction = classifySwipeDelta(dx, dy, swipeThresholdPx());
 
       if (swipeAction !== null) {
         lastCleanTapMs = -Infinity;
@@ -273,11 +285,16 @@ export class InputManager {
       }
 
       const now = performance.now();
-      if (now - lastCleanTapMs < DOUBLE_TAP_WINDOW_MS) {
+      const nearLastTap =
+        Math.hypot(event.clientX - lastTapX, event.clientY - lastTapY) <=
+        DOUBLE_TAP_MAX_DIST_PX;
+      if (now - lastCleanTapMs < DOUBLE_TAP_WINDOW_MS && nearLastTap) {
         lastCleanTapMs = -Infinity;
         onAction("OVERDRIVE", "TAP");
       } else {
         lastCleanTapMs = now;
+        lastTapX = event.clientX;
+        lastTapY = event.clientY;
       }
     };
 

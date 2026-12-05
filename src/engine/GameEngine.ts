@@ -216,6 +216,12 @@ export class GameEngine {
   private waveCheckpointMs = 0;
   private clashWinnerIsPlayer = false;
   private external3DPlayer = false;
+  // Render-time smoothing between 60 Hz simulation ticks (120/144 Hz screens).
+  private lastAdvanceM = 0;
+  private prevLaneVisualX = 0;
+  private prevPlayerY = 0;
+  private renderPlayerScratch: PlayerState | null = null;
+  private renderScale = 1;
   private lastBreakdown: ScoreBreakdown | null = null;
 
   // FX & timing
@@ -230,6 +236,7 @@ export class GameEngine {
   private accumulatorMs = 0;
   private lastHudPushTs = 0;
   private avgFrameTimeMs = 1.0;
+  private avgFrameDeltaMs = 1000 / 60;
 
   private readonly scratchProj: ProjectedPoint = {
     screenX: 0,
@@ -282,7 +289,7 @@ export class GameEngine {
       bonus2D: null,
       ghost: null,
       beatPulseIntensity: 0,
-      use3DInbaraj: false,
+      use3DCharacters: false,
     };
 
     this.audio.onBeat(() => {
@@ -311,9 +318,10 @@ export class GameEngine {
     this.renderFrame();
   }
 
-  public setViewportSize(width: number, height: number): void {
+  public setViewportSize(width: number, height: number, scale = 1): void {
     this.viewportWidth = width;
     this.viewportHeight = height;
+    this.renderScale = scale;
     this.renderFrame();
   }
 
@@ -406,9 +414,13 @@ export class GameEngine {
 
       this.stepSimulation(dt, now);
       this.renderFrame();
+      this.renderer.recordFrameDelta(rawDt);
 
       const elapsed = performance.now() - frameStart;
       this.avgFrameTimeMs = this.avgFrameTimeMs * 0.9 + elapsed * 0.1;
+      if (rawDt > 0 && rawDt < 250) {
+        this.avgFrameDeltaMs = this.avgFrameDeltaMs * 0.95 + rawDt * 0.05;
+      }
 
       this.rafId = requestAnimationFrame(tick);
     };
@@ -430,7 +442,8 @@ export class GameEngine {
     if (mode === "DAILY_SCENE") {
       const daily = getDailySceneUtcInfo();
       this.seed = daily.seed;
-      this.modifier = ENDLESS_MODIFIERS[this.seed % ENDLESS_MODIFIERS.length];
+      this.modifier =
+        ENDLESS_MODIFIERS[(this.seed >>> 0) % ENDLESS_MODIFIERS.length];
     } else if (this.pendingChallengeSeed !== null) {
       this.seed = this.pendingChallengeSeed >>> 0;
       this.modifier = "STANDARD";
@@ -941,6 +954,8 @@ export class GameEngine {
 
   private fixedTick(stepMs: number): void {
     this.tickCounter++;
+    this.prevLaneVisualX = this.player.laneVisualX;
+    this.prevPlayerY = this.player.y;
     this.comms.step(stepMs);
 
     if (this.phase === "CHASE_3D") {
@@ -1023,6 +1038,7 @@ export class GameEngine {
 
     // Scroll world forward
     const advanceM = scrollSpeed * dtSec;
+    this.lastAdvanceM = advanceM;
     this.totalDistanceM += advanceM;
     this.scrollDistanceM += advanceM;
 
@@ -1926,14 +1942,64 @@ export class GameEngine {
       ? { laneVisualX: this.ghostLaneVisualX, y: this.ghostY }
       : null;
     this.worldScratch.beatPulseIntensity = this.beatPulseIntensity;
-    this.worldScratch.use3DInbaraj = this.external3DPlayer;
+    this.worldScratch.use3DCharacters = this.external3DPlayer;
 
-    this.renderer.render(this.canvasCtx, this.atlas, this.worldScratch, cfg);
+    // Sub-tick smoothing. The simulation runs at a fixed 60 Hz; on faster
+    // displays several frames would otherwise show the same state. The player
+    // is interpolated between the last two ticks, and the scrolling world is
+    // offset by the elapsed fraction of a tick for this draw only.
+    const smoothing =
+      this.phase === "CHASE_3D" && this.juice.hitStopMsRemaining <= 0;
+    const alpha = smoothing
+      ? Math.min(1, Math.max(0, this.accumulatorMs / FIXED_STEP_MS))
+      : 1;
+    const player = this.getRenderPlayer(alpha);
+    this.worldScratch.player = player;
+    const subAdvanceM = smoothing ? alpha * this.lastAdvanceM : 0;
+    if (subAdvanceM > 0) {
+      this.worldScratch.scrollDistanceM = this.scrollDistanceM + subAdvanceM;
+      this.offsetWorldDepth(-subAdvanceM);
+    }
+
+    this.renderer.render(
+      this.canvasCtx,
+      this.atlas,
+      this.worldScratch,
+      cfg,
+      this.renderScale,
+    );
+
+    if (subAdvanceM > 0) {
+      this.offsetWorldDepth(subAdvanceM);
+    }
+  }
+
+  private getRenderPlayer(alpha: number): PlayerState {
+    if (!this.renderPlayerScratch) {
+      this.renderPlayerScratch = { ...this.player };
+    }
+    const out = Object.assign(this.renderPlayerScratch, this.player);
+    if (alpha < 1) {
+      const dx = this.player.laneVisualX - this.prevLaneVisualX;
+      const dy = this.player.y - this.prevPlayerY;
+      // Snap instead of sweeping across a teleport (new run, resume).
+      if (Math.abs(dx) < 1.5)
+        out.laneVisualX = this.prevLaneVisualX + dx * alpha;
+      if (Math.abs(dy) < 1.5) out.y = this.prevPlayerY + dy * alpha;
+    }
+    return out;
+  }
+
+  private offsetWorldDepth(dz: number): void {
+    for (const s of this.shopfronts) s.z += dz;
+    for (const o of this.obstacles) o.z += dz;
+    for (const c of this.coinEntities) c.z += dz;
+    for (const p of this.activePings) p.z += dz;
   }
 
   public setExternal3DPlayer(enabled: boolean): void {
     this.external3DPlayer = enabled;
-    this.worldScratch.use3DInbaraj = enabled;
+    this.worldScratch.use3DCharacters = enabled;
   }
 
   public getWorldSnapshot(): RenderableWorld {
@@ -1981,7 +2047,7 @@ export class GameEngine {
       crtEnabled: this.profile.crtEnabled,
       beatVisualizerEnabled: this.profile.beatVisualizerEnabled,
       lastBreakdown: this.lastBreakdown,
-      fpsEstimate: 60,
+      fpsEstimate: Math.round(1000 / this.avgFrameDeltaMs),
       frameTimeMs: Number(this.avgFrameTimeMs.toFixed(2)),
       nearMissPopup: this.nearMissPopup,
       nearMissStreak: this.nearMissStreak,

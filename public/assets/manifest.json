@@ -12,13 +12,13 @@
     "trophyCup": null
   },
   "comics": {
-    "suriyaSplash": "/assets/comics/suriya_splash.jpg",
-    "mayaUnlockedSplash": "/assets/comics/maya_unlocked.jpg",
-    "carRoofInba": "/assets/comics/car_roof_inba.jpg",
-    "iSeeYouGesture": "/assets/comics/i_see_you_inba.jpg",
-    "loungingMaya": "/assets/comics/lounging_maya.png",
-    "inbaComms": "/assets/comics/inba_comms.jpg",
-    "mayaComms": "/assets/comics/maya_comms.jpg"
+    "suriyaSplash": "/assets/comics/suriya_splash.webp",
+    "mayaUnlockedSplash": "/assets/comics/maya_unlocked.webp",
+    "carRoofInba": "/assets/comics/car_roof_inba.webp",
+    "iSeeYouGesture": "/assets/comics/i_see_you_inba.webp",
+    "loungingMaya": "/assets/comics/lounging_maya.webp",
+    "inbaComms": "/assets/comics/inba_comms.webp",
+    "mayaComms": "/assets/comics/maya_comms.webp"
   },
   "audio": {
     "chaseLoop": null,

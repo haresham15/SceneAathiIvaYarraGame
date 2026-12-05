@@ -19,6 +19,7 @@ uniform float u_chromatic;
 uniform float u_glitch;
 uniform float u_violetMix;
 uniform float u_crt;
+uniform float u_scale;
 in vec2 v_uv;
 out vec4 fragColor;
 
@@ -55,16 +56,16 @@ void main() {
 
   // Selective Neon Bloom (Kawase-style 4-tap)
   if (u_bloom > 0.01) {
-    vec2 px = (1.5 / max(u_resolution, vec2(1.0)));
+    vec2 px = (1.5 * u_scale / max(u_resolution, vec2(1.0)));
     vec3 b0 = texture(u_tex, uv + vec2(-px.x, -px.y)).rgb;
     vec3 b1 = texture(u_tex, uv + vec2( px.x, -px.y)).rgb;
     vec3 b2 = texture(u_tex, uv + vec2(-px.x,  px.y)).rgb;
     vec3 b3 = texture(u_tex, uv + vec2( px.x,  px.y)).rgb;
     vec3 avg = (b0 + b1 + b2 + b3) * 0.25;
     float lum = dot(avg, vec3(0.2126, 0.7152, 0.0722));
-    if (lum > 0.78) {
-      col += avg * (lum - 0.78) * 1.45 * u_bloom;
-    }
+    // Soft knee instead of a hard cut so highlights do not pop in and out.
+    float knee = smoothstep(0.7, 0.86, lum);
+    col += avg * knee * (lum - 0.7) * 1.45 * u_bloom;
   }
 
   // Monochrome Violet Victory LUT (preserves acid-yellow MISSION COMPLETED)
@@ -77,7 +78,7 @@ void main() {
 
   // Authentic LG CRT aperture-grille scanlines + vignette
   if (u_crt > 0.5) {
-    float scan = 0.90 + 0.10 * sin(uv.y * u_resolution.y * 3.14159);
+    float scan = 0.90 + 0.10 * sin(uv.y * (u_resolution.y / u_scale) * 3.14159);
     col *= scan;
     float vig = 1.0 - dot(uv - 0.5, uv - 0.5) * 0.55;
     col *= clamp(vig, 0.55, 1.0);
@@ -86,18 +87,48 @@ void main() {
   fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;
 
+type UniformName =
+  | "u_resolution"
+  | "u_time"
+  | "u_bloom"
+  | "u_chromatic"
+  | "u_glitch"
+  | "u_violetMix"
+  | "u_crt"
+  | "u_scale";
+const UNIFORM_NAMES: UniformName[] = [
+  "u_resolution",
+  "u_time",
+  "u_bloom",
+  "u_chromatic",
+  "u_glitch",
+  "u_violetMix",
+  "u_crt",
+  "u_scale",
+];
+const FRAME_WINDOW = 30;
+const DEGRADE_AVG_FRAME_MS = 18.5;
+
 export class PostFXPipeline {
   private glCanvas: HTMLCanvasElement | null = null;
   private gl: WebGL2RenderingContext | null = null;
   private program: WebGLProgram | null = null;
   private tex: WebGLTexture | null = null;
+  private texW = 0;
+  private texH = 0;
+  private uniforms: Partial<Record<UniformName, WebGLUniformLocation | null>> =
+    {};
   private config: PostFXConfig = { ...DEFAULT_POST_FX_CONFIG };
-  private frameTimes: number[] = [];
+  private frameTimes = new Float32Array(FRAME_WINDOW);
+  private frameIndex = 0;
+  private frameCount = 0;
+  private frameSum = 0;
   private autoDegraded = false;
   private available = false;
   private bloomScale = 1.0;
 
-  constructor(width = 390, height = 844) {
+  // Sized on first render to match the source canvas.
+  constructor(width = 1, height = 1) {
     if (typeof document === "undefined") return;
     try {
       const canvas = document.createElement("canvas");
@@ -151,6 +182,9 @@ export class PostFXPipeline {
 
     this.program = prog;
     this.tex = tex;
+    for (const name of UNIFORM_NAMES) {
+      this.uniforms[name] = gl.getUniformLocation(prog, name);
+    }
   }
 
   private compileShader(
@@ -189,14 +223,16 @@ export class PostFXPipeline {
     this.bloomScale = bloomScale;
   }
 
+  /** Rolling average of real frame deltas; sheds bloom below ~54 fps. */
   public recordFrameTime(dtMs: number): void {
-    this.frameTimes.push(dtMs);
-    if (this.frameTimes.length > 30) {
-      this.frameTimes.shift();
-    }
-    if (this.frameTimes.length === 30) {
-      const avg = this.frameTimes.reduce((a, b) => a + b, 0) / 30;
-      this.autoDegraded = avg > 18.5;
+    if (!Number.isFinite(dtMs) || dtMs <= 0) return;
+    const clamped = Math.min(dtMs, 100);
+    this.frameSum += clamped - this.frameTimes[this.frameIndex];
+    this.frameTimes[this.frameIndex] = clamped;
+    this.frameIndex = (this.frameIndex + 1) % FRAME_WINDOW;
+    if (this.frameCount < FRAME_WINDOW) this.frameCount++;
+    if (this.frameCount === FRAME_WINDOW) {
+      this.autoDegraded = this.frameSum / FRAME_WINDOW > DEGRADE_AVG_FRAME_MS;
     }
   }
 
@@ -204,6 +240,7 @@ export class PostFXPipeline {
     sourceCanvas: HTMLCanvasElement,
     targetCtx: CanvasRenderingContext2D,
     timeSec: number,
+    pixelScale = 1,
   ): boolean {
     if (
       !this.available ||
@@ -225,14 +262,29 @@ export class PostFXPipeline {
     gl.viewport(0, 0, this.glCanvas.width, this.glCanvas.height);
     gl.useProgram(this.program);
     gl.bindTexture(gl.TEXTURE_2D, this.tex);
-    gl.texImage2D(
-      gl.TEXTURE_2D,
-      0,
-      gl.RGBA,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      sourceCanvas,
-    );
+    if (this.texW === sourceCanvas.width && this.texH === sourceCanvas.height) {
+      // Same size: update in place instead of reallocating every frame.
+      gl.texSubImage2D(
+        gl.TEXTURE_2D,
+        0,
+        0,
+        0,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        sourceCanvas,
+      );
+    } else {
+      gl.texImage2D(
+        gl.TEXTURE_2D,
+        0,
+        gl.RGBA,
+        gl.RGBA,
+        gl.UNSIGNED_BYTE,
+        sourceCanvas,
+      );
+      this.texW = sourceCanvas.width;
+      this.texH = sourceCanvas.height;
+    }
 
     const bloomVal =
       this.config.bloomEnabled && !this.autoDegraded ? this.bloomScale : 0.0;
@@ -240,26 +292,19 @@ export class PostFXPipeline {
       ? 0.0
       : this.config.glitchSliceIntensity;
 
+    const u = this.uniforms;
     gl.uniform2f(
-      gl.getUniformLocation(this.program, "u_resolution"),
+      u.u_resolution ?? null,
       this.glCanvas.width,
       this.glCanvas.height,
     );
-    gl.uniform1f(gl.getUniformLocation(this.program, "u_time"), timeSec);
-    gl.uniform1f(gl.getUniformLocation(this.program, "u_bloom"), bloomVal);
-    gl.uniform1f(
-      gl.getUniformLocation(this.program, "u_chromatic"),
-      this.config.chromaticImpulse,
-    );
-    gl.uniform1f(gl.getUniformLocation(this.program, "u_glitch"), glitchVal);
-    gl.uniform1f(
-      gl.getUniformLocation(this.program, "u_violetMix"),
-      this.config.violetFreezeMix,
-    );
-    gl.uniform1f(
-      gl.getUniformLocation(this.program, "u_crt"),
-      this.config.crtEnabled ? 1.0 : 0.0,
-    );
+    gl.uniform1f(u.u_time ?? null, timeSec);
+    gl.uniform1f(u.u_bloom ?? null, bloomVal);
+    gl.uniform1f(u.u_chromatic ?? null, this.config.chromaticImpulse);
+    gl.uniform1f(u.u_glitch ?? null, glitchVal);
+    gl.uniform1f(u.u_violetMix ?? null, this.config.violetFreezeMix);
+    gl.uniform1f(u.u_crt ?? null, this.config.crtEnabled ? 1.0 : 0.0);
+    gl.uniform1f(u.u_scale ?? null, pixelScale);
 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     targetCtx.drawImage(this.glCanvas, 0, 0);
