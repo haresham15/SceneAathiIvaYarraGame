@@ -11,3 +11,5 @@ graphify-out/
 .vercel
 *.blend1
 build/
+__pycache__/
+*.pyc
