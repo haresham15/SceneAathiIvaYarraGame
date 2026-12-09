@@ -279,6 +279,14 @@ export function App() {
       />
       <PauseAndBossCurtain
         onResume={() => engine.resumeFromPause()}
+        onRestartRun={() => {
+          mayaEarnedInRun.current = false;
+          setActiveMenuDrawer("NONE");
+          engine.startNewRun(
+            useGameStore.getState().hud.mode,
+            profile.selectedCharacter,
+          );
+        }}
         onSaveAndExit={() => {
           engine.saveRunSnapshot();
           goToPhase("BOOT_TITLE");

@@ -29,6 +29,7 @@
   /* Fonts */
   --font-display: "Press Start 2P", "Courier New", monospace;
   --font-pixel-ui: "Silkscreen", "Press Start 2P", monospace;
+  --font-cinema: "Barlow Condensed", "Arial Narrow", sans-serif;
 }
 
 *,
@@ -209,6 +210,103 @@ textarea {
 }
 
 /* Honour reduced motion everywhere, including inline component animations. */
+.font-cinema-silver {
+  font-family: var(--font-cinema);
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  background: linear-gradient(180deg, #ffffff 0%, #d4dce8 48%, #7b8799 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(2px 2px 0 #12071e);
+}
+
+.font-cinema-gold {
+  font-family: var(--font-cinema);
+  font-style: italic;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: linear-gradient(
+    180deg,
+    #fff4a3 0%,
+    #e5c158 42%,
+    #9c7420 76%,
+    #d8b24c 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(2px 2px 0 #12071e);
+}
+
+@keyframes ui-modal-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.ui-modal-enter {
+  animation: ui-modal-pop 140ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.arcade-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--accent-intel) var(--bg-void);
+}
+
+.arcade-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.arcade-scroll::-webkit-scrollbar-track {
+  background: var(--bg-void);
+}
+
+.arcade-scroll::-webkit-scrollbar-thumb {
+  background: var(--accent-intel);
+  border-radius: 3px;
+}
+
+.arcade-tab-btn {
+  font-family: var(--font-display);
+  font-size: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--border-ink);
+  cursor: pointer;
+  transition:
+    background-color 110ms ease-out,
+    color 110ms ease-out,
+    transform 90ms ease-out;
+}
+
+.arcade-tab-btn:active {
+  transform: translateY(2px);
+}
+
+.arcade-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 2px 6px;
+  background-color: var(--bg-void);
+  color: var(--accent-primary);
+  border: 1.5px solid var(--accent-intel);
+  box-shadow: 0 2px 0 var(--border-ink);
+  font-family: var(--font-display);
+  font-size: 9px;
+  line-height: 1.3;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

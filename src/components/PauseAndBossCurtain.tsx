@@ -6,6 +6,7 @@ import type { ActiveMission } from "../types/game";
 
 export interface PauseAndBossCurtainProps {
   onResume: () => void;
+  onRestartRun?: () => void;
   onSaveAndExit: () => void;
   onToggleSilent: () => void;
   onToggleCrt: () => void;
@@ -194,6 +195,7 @@ function MissionCard({
 
 export function PauseAndBossCurtain({
   onResume,
+  onRestartRun,
   onSaveAndExit,
   onToggleSilent,
   onToggleCrt,
@@ -216,12 +218,19 @@ export function PauseAndBossCurtain({
   );
   const profile = useGameStore((s) => s.profile);
   const activeMenuDrawer = useGameStore((s) => s.activeMenuDrawer);
+  const setActiveMenuDrawer = useGameStore((s) => s.setActiveMenuDrawer);
 
   const isDrawer =
     activeMenuDrawer === "MISSIONS" ||
     activeMenuDrawer === "OPTIONS" ||
     activeMenuDrawer === "CONTROLS";
   const isPaused = hud.phase === "PAUSED";
+  const activeTab: "OPTIONS" | "MISSIONS" | "CONTROLS" =
+    activeMenuDrawer === "MISSIONS" ||
+    activeMenuDrawer === "OPTIONS" ||
+    activeMenuDrawer === "CONTROLS"
+      ? activeMenuDrawer
+      : "OPTIONS";
 
   useEffect(() => {
     if (!isDrawer || isPaused) return;
@@ -426,6 +435,11 @@ export function PauseAndBossCurtain({
       aria-modal="true"
       aria-labelledby="pause-curtain-title"
       className="safe-area-hud"
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !isPaused) {
+          onCloseDrawer();
+        }
+      }}
       style={{
         position: "fixed",
         inset: 0,
@@ -438,9 +452,10 @@ export function PauseAndBossCurtain({
       }}
     >
       <div
+        className="arcade-scroll ui-modal-enter"
         style={{
-          width: "min(820px, 100%)",
-          maxHeight: "92dvh",
+          width: "min(760px, 100%)",
+          maxHeight: "90dvh",
           overflowY: "auto",
           backgroundColor: PALETTE.DARK_PURPLE,
           border: `3px solid ${PALETTE.ELECTRIC_CYAN}`,
@@ -448,7 +463,7 @@ export function PauseAndBossCurtain({
           padding: "clamp(14px, 2.4vw, 22px)",
           display: "flex",
           flexDirection: "column",
-          gap: "16px",
+          gap: "14px",
         }}
       >
         {/* Header */}
@@ -515,28 +530,123 @@ export function PauseAndBossCurtain({
           </button>
         </header>
 
-        {/* Active Skill Missions (3) */}
-        <section
-          aria-label="Active Skill Missions"
+        {/* Tabbed Drawer Navigation (OPTIONS | MISSIONS | CONTROLS) */}
+        <div
+          role="tablist"
+          aria-label="Menu Sections"
           style={{
-            display: "flex",
-            flexDirection: "column",
+            display: "grid",
+            gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
             gap: "8px",
-            border:
-              activeMenuDrawer === "MISSIONS"
-                ? `2px solid ${PALETTE.ACID_YELLOW}`
-                : `1px solid ${PALETTE.ASPHALT_STRIPE}`,
-            padding: "12px",
-            backgroundColor: PALETTE.DEEP_PURPLE,
           }}
         >
-          <div
+          {(["OPTIONS", "MISSIONS", "CONTROLS"] as const).map((tab) => {
+            const selected = activeTab === tab;
+            return (
+              <button
+                key={tab}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                onClick={() => setActiveMenuDrawer(tab)}
+                className="arcade-tab-btn"
+                style={{
+                  backgroundColor: selected
+                    ? PALETTE.ELECTRIC_CYAN
+                    : PALETTE.ASPHALT_DARK,
+                  color: selected ? PALETTE.INK_BLACK : PALETTE.PURE_WHITE,
+                  boxShadow: selected ? `0 3px 0 ${PALETTE.INK_BLACK}` : "none",
+                }}
+              >
+                {tab}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Active Skill Missions (3) */}
+        {activeTab === "MISSIONS" && (
+          <section
+            role="tabpanel"
+            aria-label="Active Skill Missions"
             style={{
               display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
+              flexDirection: "column",
               gap: "8px",
-              flexWrap: "wrap",
+              border:
+                activeMenuDrawer === "MISSIONS"
+                  ? `2px solid ${PALETTE.ACID_YELLOW}`
+                  : `1px solid ${PALETTE.ASPHALT_STRIPE}`,
+              padding: "12px",
+              backgroundColor: PALETTE.DEEP_PURPLE,
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "8px",
+                flexWrap: "wrap",
+              }}
+            >
+              <h3
+                style={{
+                  margin: 0,
+                  fontFamily: "var(--font-display)",
+                  fontSize: "11px",
+                  color: PALETTE.ELECTRIC_CYAN,
+                  letterSpacing: "0.06em",
+                }}
+              >
+                SKILL MISSIONS (SET {profile.missionSetIndex + 1})
+              </h3>
+              <span
+                style={{
+                  fontFamily: "var(--font-pixel-ui)",
+                  fontSize: "11px",
+                  color: PALETTE.SILVER_LIGHT,
+                }}
+              >
+                COMPLETE ALL 3 FOR +1x PERMANENT (MAX 30x)
+              </span>
+            </div>
+
+            <ul
+              style={{
+                margin: 0,
+                padding: 0,
+                display: "flex",
+                flexDirection: "column",
+                gap: "8px",
+              }}
+            >
+              {profile.activeMissions.slice(0, 3).map((mission) => (
+                <MissionCard
+                  key={mission.id}
+                  mission={mission}
+                  highlighted={activeMenuDrawer === "MISSIONS"}
+                />
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* Class Mode Controls */}
+        {activeTab === "OPTIONS" && (
+          <section
+            role="tabpanel"
+            aria-label="Class Mode Controls"
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "10px",
+              border:
+                activeMenuDrawer === "OPTIONS"
+                  ? `2px solid ${PALETTE.ACID_YELLOW}`
+                  : `1px solid ${PALETTE.ASPHALT_STRIPE}`,
+              padding: "12px",
+              backgroundColor: PALETTE.DEEP_PURPLE,
             }}
           >
             <h3
@@ -548,536 +658,505 @@ export function PauseAndBossCurtain({
                 letterSpacing: "0.06em",
               }}
             >
-              SKILL MISSIONS (SET {profile.missionSetIndex + 1})
+              CLASS MODE CONTROLS
             </h3>
-            <span
+
+            <div
               style={{
-                fontFamily: "var(--font-pixel-ui)",
-                fontSize: "11px",
-                color: PALETTE.SILVER_LIGHT,
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                gap: "10px",
               }}
             >
-              COMPLETE ALL 3 FOR +1x PERMANENT (MAX 30x)
-            </span>
-          </div>
+              {/* Silent Visual-Playable Mode (M) */}
+              <button
+                type="button"
+                onClick={onToggleSilent}
+                aria-pressed={hud.silentMode}
+                className="arcade-btn-3d"
+                style={{
+                  minHeight: "44px",
+                  padding: "10px 12px",
+                  backgroundColor: hud.silentMode
+                    ? PALETTE.ELECTRIC_CYAN_DIM
+                    : PALETTE.ASPHALT_DARK,
+                  color: PALETTE.PURE_WHITE,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "8px",
+                  textAlign: "left",
+                }}
+              >
+                <span
+                  style={{
+                    fontFamily: "var(--font-pixel-ui)",
+                    fontSize: "12px",
+                  }}
+                >
+                  Silent Visual-Playable Mode (M)
+                </span>
+                <span
+                  style={{
+                    fontFamily: "var(--font-display)",
+                    fontSize: "10px",
+                    color: hud.silentMode
+                      ? PALETTE.ACID_YELLOW
+                      : PALETTE.SILVER_LIGHT,
+                    flexShrink: 0,
+                  }}
+                >
+                  {hud.silentMode ? "ON" : "OFF"}
+                </span>
+              </button>
 
-          <ul
+              {/* CRT TV Filter */}
+              <button
+                type="button"
+                onClick={onToggleCrt}
+                disabled={!crtUnlocked}
+                aria-pressed={crtUnlocked ? hud.crtEnabled : false}
+                className="arcade-btn-3d"
+                style={{
+                  minHeight: "44px",
+                  padding: "10px 12px",
+                  backgroundColor: !crtUnlocked
+                    ? PALETTE.STEALTH_BG
+                    : hud.crtEnabled
+                      ? PALETTE.SYNTH_PURPLE
+                      : PALETTE.ASPHALT_DARK,
+                  color: crtUnlocked ? PALETTE.PURE_WHITE : PALETTE.SILVER_DARK,
+                  cursor: crtUnlocked ? "pointer" : "not-allowed",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "flex-start",
+                  justifyContent: "center",
+                  gap: "4px",
+                  textAlign: "left",
+                }}
+              >
+                <div
+                  style={{
+                    width: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "8px",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontFamily: "var(--font-pixel-ui)",
+                      fontSize: "12px",
+                    }}
+                  >
+                    CRT TV Filter
+                  </span>
+                  <span
+                    style={{
+                      fontFamily: "var(--font-display)",
+                      fontSize: "10px",
+                      color: !crtUnlocked
+                        ? PALETTE.SILVER_DARK
+                        : hud.crtEnabled
+                          ? PALETTE.NEON_LIME
+                          : PALETTE.SILVER_LIGHT,
+                    }}
+                  >
+                    {crtUnlocked ? (hud.crtEnabled ? "ON" : "OFF") : "LOCKED"}
+                  </span>
+                </div>
+                {!crtUnlocked && (
+                  <span
+                    style={{
+                      fontFamily: "var(--font-pixel-ui)",
+                      fontSize: "11px",
+                      color: PALETTE.SILVER_LIGHT,
+                    }}
+                  >
+                    Unlocks after 3 runs: {runsTowardCrt}/3
+                  </span>
+                )}
+              </button>
+
+              {/* Aathiram Beat-Visualizer HUD */}
+              <button
+                type="button"
+                onClick={onToggleBeatVisualizer}
+                disabled={!beatUnlocked}
+                aria-pressed={beatUnlocked ? hud.beatVisualizerEnabled : false}
+                className="arcade-btn-3d"
+                style={{
+                  minHeight: "44px",
+                  padding: "10px 12px",
+                  backgroundColor: !beatUnlocked
+                    ? PALETTE.STEALTH_BG
+                    : hud.beatVisualizerEnabled
+                      ? PALETTE.ARCADE_PINK_SHADOW
+                      : PALETTE.ASPHALT_DARK,
+                  color: beatUnlocked
+                    ? PALETTE.PURE_WHITE
+                    : PALETTE.SILVER_DARK,
+                  cursor: beatUnlocked ? "pointer" : "not-allowed",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "flex-start",
+                  justifyContent: "center",
+                  gap: "4px",
+                  textAlign: "left",
+                }}
+              >
+                <div
+                  style={{
+                    width: "100%",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "8px",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontFamily: "var(--font-pixel-ui)",
+                      fontSize: "12px",
+                    }}
+                  >
+                    Aathiram Beat-Visualizer HUD
+                  </span>
+                  <span
+                    style={{
+                      fontFamily: "var(--font-display)",
+                      fontSize: "10px",
+                      color: !beatUnlocked
+                        ? PALETTE.SILVER_DARK
+                        : hud.beatVisualizerEnabled
+                          ? PALETTE.ACID_YELLOW
+                          : PALETTE.SILVER_LIGHT,
+                    }}
+                  >
+                    {beatUnlocked
+                      ? hud.beatVisualizerEnabled
+                        ? "ON"
+                        : "OFF"
+                      : "LOCKED"}
+                  </span>
+                </div>
+                {!beatUnlocked && (
+                  <span
+                    style={{
+                      fontFamily: "var(--font-pixel-ui)",
+                      fontSize: "11px",
+                      color: PALETTE.SILVER_LIGHT,
+                    }}
+                  >
+                    Unlocks at S or S+ rank
+                  </span>
+                )}
+              </button>
+
+              {onToggleHaptics && (
+                <button
+                  type="button"
+                  onClick={onToggleHaptics}
+                  aria-pressed={profile.hapticsEnabled ?? true}
+                  className="arcade-btn-3d"
+                  style={{
+                    minHeight: "44px",
+                    padding: "10px 12px",
+                    backgroundColor:
+                      (profile.hapticsEnabled ?? true)
+                        ? PALETTE.SYNTH_PURPLE
+                        : PALETTE.ASPHALT_DARK,
+                    color: PALETTE.PURE_WHITE,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "8px",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontFamily: "var(--font-pixel-ui)",
+                      fontSize: "12px",
+                    }}
+                  >
+                    Mobile Haptics
+                  </span>
+                  <span
+                    style={{
+                      fontFamily: "var(--font-display)",
+                      fontSize: "10px",
+                      color: PALETTE.ELECTRIC_CYAN,
+                    }}
+                  >
+                    {(profile.hapticsEnabled ?? true) ? "ON" : "OFF"}
+                  </span>
+                </button>
+              )}
+
+              {onToggleReducedFlash && (
+                <button
+                  type="button"
+                  onClick={onToggleReducedFlash}
+                  aria-pressed={Boolean(profile.reducedFlash)}
+                  className="arcade-btn-3d"
+                  style={{
+                    minHeight: "44px",
+                    padding: "10px 12px",
+                    backgroundColor: profile.reducedFlash
+                      ? PALETTE.SYNTH_PURPLE
+                      : PALETTE.ASPHALT_DARK,
+                    color: PALETTE.PURE_WHITE,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "8px",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontFamily: "var(--font-pixel-ui)",
+                      fontSize: "12px",
+                    }}
+                  >
+                    Reduced-Flash Mode
+                  </span>
+                  <span
+                    style={{
+                      fontFamily: "var(--font-display)",
+                      fontSize: "10px",
+                      color: PALETTE.ELECTRIC_CYAN,
+                    }}
+                  >
+                    {profile.reducedFlash ? "ON" : "OFF"}
+                  </span>
+                </button>
+              )}
+
+              {onToggleBossStyle && (
+                <button
+                  type="button"
+                  onClick={onToggleBossStyle}
+                  className="arcade-btn-3d"
+                  style={{
+                    minHeight: "44px",
+                    padding: "10px 12px",
+                    backgroundColor: PALETTE.ASPHALT_DARK,
+                    color: PALETTE.PURE_WHITE,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "8px",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontFamily: "var(--font-pixel-ui)",
+                      fontSize: "12px",
+                    }}
+                  >
+                    Boss Curtain
+                  </span>
+                  <span
+                    style={{
+                      fontFamily: "var(--font-display)",
+                      fontSize: "10px",
+                      color: PALETTE.ACID_YELLOW,
+                    }}
+                  >
+                    {profile.bossCurtainStyle === "STUDY_NOTES"
+                      ? "CSE NOTES"
+                      : "MINIMAL"}
+                  </span>
+                </button>
+              )}
+
+              {onReplayTutorial && (
+                <button
+                  type="button"
+                  onClick={onReplayTutorial}
+                  className="arcade-btn-3d"
+                  style={{
+                    minHeight: "44px",
+                    padding: "10px 12px",
+                    backgroundColor: PALETTE.ASPHALT_DARK,
+                    color: PALETTE.PURE_WHITE,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "8px",
+                  }}
+                >
+                  <span
+                    style={{
+                      fontFamily: "var(--font-pixel-ui)",
+                      fontSize: "12px",
+                    }}
+                  >
+                    Run-1 Guided Tutorial
+                  </span>
+                  <span
+                    style={{
+                      fontFamily: "var(--font-display)",
+                      fontSize: "10px",
+                      color: PALETTE.NEON_LIME,
+                    }}
+                  >
+                    {profile.tutorialCompleted ? "REPLAY" : "ARMED"}
+                  </span>
+                </button>
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* One-Handed Controls Reference Table */}
+        {activeTab === "CONTROLS" && (
+          <section
+            role="tabpanel"
+            aria-label="One-Handed Controls Reference"
             style={{
-              margin: 0,
-              padding: 0,
               display: "flex",
               flexDirection: "column",
               gap: "8px",
+              border:
+                activeMenuDrawer === "CONTROLS"
+                  ? `2px solid ${PALETTE.ACID_YELLOW}`
+                  : `1px solid ${PALETTE.ASPHALT_STRIPE}`,
+              padding: "12px",
+              backgroundColor: PALETTE.DEEP_PURPLE,
             }}
           >
-            {profile.activeMissions.slice(0, 3).map((mission) => (
-              <MissionCard
-                key={mission.id}
-                mission={mission}
-                highlighted={activeMenuDrawer === "MISSIONS"}
-              />
-            ))}
-          </ul>
-        </section>
-
-        {/* Class Mode Controls */}
-        <section
-          aria-label="Class Mode Controls"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "10px",
-            border:
-              activeMenuDrawer === "OPTIONS"
-                ? `2px solid ${PALETTE.ACID_YELLOW}`
-                : `1px solid ${PALETTE.ASPHALT_STRIPE}`,
-            padding: "12px",
-            backgroundColor: PALETTE.DEEP_PURPLE,
-          }}
-        >
-          <h3
-            style={{
-              margin: 0,
-              fontFamily: "var(--font-display)",
-              fontSize: "11px",
-              color: PALETTE.ELECTRIC_CYAN,
-              letterSpacing: "0.06em",
-            }}
-          >
-            CLASS MODE CONTROLS
-          </h3>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-              gap: "10px",
-            }}
-          >
-            {/* Silent Visual-Playable Mode (M) */}
-            <button
-              type="button"
-              onClick={onToggleSilent}
-              aria-pressed={hud.silentMode}
-              className="arcade-btn-3d"
+            <h3
               style={{
-                minHeight: "44px",
-                padding: "10px 12px",
-                backgroundColor: hud.silentMode
-                  ? PALETTE.ELECTRIC_CYAN_DIM
-                  : PALETTE.ASPHALT_DARK,
-                color: PALETTE.PURE_WHITE,
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "8px",
-                textAlign: "left",
+                margin: 0,
+                fontFamily: "var(--font-display)",
+                fontSize: "11px",
+                color: PALETTE.ELECTRIC_CYAN,
+                letterSpacing: "0.06em",
               }}
             >
-              <span
-                style={{ fontFamily: "var(--font-pixel-ui)", fontSize: "12px" }}
-              >
-                Silent Visual-Playable Mode (M)
-              </span>
-              <span
-                style={{
-                  fontFamily: "var(--font-display)",
-                  fontSize: "10px",
-                  color: hud.silentMode
-                    ? PALETTE.ACID_YELLOW
-                    : PALETTE.SILVER_LIGHT,
-                  flexShrink: 0,
-                }}
-              >
-                {hud.silentMode ? "ON" : "OFF"}
-              </span>
-            </button>
+              ONE-HANDED CONTROLS REFERENCE
+            </h3>
 
-            {/* CRT TV Filter */}
-            <button
-              type="button"
-              onClick={onToggleCrt}
-              disabled={!crtUnlocked}
-              aria-pressed={crtUnlocked ? hud.crtEnabled : false}
-              className="arcade-btn-3d"
-              style={{
-                minHeight: "44px",
-                padding: "10px 12px",
-                backgroundColor: !crtUnlocked
-                  ? PALETTE.STEALTH_BG
-                  : hud.crtEnabled
-                    ? PALETTE.SYNTH_PURPLE
-                    : PALETTE.ASPHALT_DARK,
-                color: crtUnlocked ? PALETTE.PURE_WHITE : PALETTE.SILVER_DARK,
-                cursor: crtUnlocked ? "pointer" : "not-allowed",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "flex-start",
-                justifyContent: "center",
-                gap: "4px",
-                textAlign: "left",
-              }}
-            >
-              <div
+            <div style={{ overflowX: "auto" }}>
+              <table
                 style={{
                   width: "100%",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "8px",
+                  borderCollapse: "collapse",
+                  fontFamily: "var(--font-pixel-ui)",
+                  fontSize: "12px",
                 }}
               >
-                <span
-                  style={{
-                    fontFamily: "var(--font-pixel-ui)",
-                    fontSize: "12px",
-                  }}
-                >
-                  CRT TV Filter
-                </span>
-                <span
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontSize: "10px",
-                    color: !crtUnlocked
-                      ? PALETTE.SILVER_DARK
-                      : hud.crtEnabled
-                        ? PALETTE.NEON_LIME
-                        : PALETTE.SILVER_LIGHT,
-                  }}
-                >
-                  {crtUnlocked ? (hud.crtEnabled ? "ON" : "OFF") : "LOCKED"}
-                </span>
-              </div>
-              {!crtUnlocked && (
-                <span
-                  style={{
-                    fontFamily: "var(--font-pixel-ui)",
-                    fontSize: "11px",
-                    color: PALETTE.SILVER_LIGHT,
-                  }}
-                >
-                  Unlocks after 3 runs: {runsTowardCrt}/3
-                </span>
-              )}
-            </button>
-
-            {/* Aathiram Beat-Visualizer HUD */}
-            <button
-              type="button"
-              onClick={onToggleBeatVisualizer}
-              disabled={!beatUnlocked}
-              aria-pressed={beatUnlocked ? hud.beatVisualizerEnabled : false}
-              className="arcade-btn-3d"
-              style={{
-                minHeight: "44px",
-                padding: "10px 12px",
-                backgroundColor: !beatUnlocked
-                  ? PALETTE.STEALTH_BG
-                  : hud.beatVisualizerEnabled
-                    ? PALETTE.ARCADE_PINK_SHADOW
-                    : PALETTE.ASPHALT_DARK,
-                color: beatUnlocked ? PALETTE.PURE_WHITE : PALETTE.SILVER_DARK,
-                cursor: beatUnlocked ? "pointer" : "not-allowed",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "flex-start",
-                justifyContent: "center",
-                gap: "4px",
-                textAlign: "left",
-              }}
-            >
-              <div
-                style={{
-                  width: "100%",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "8px",
-                }}
-              >
-                <span
-                  style={{
-                    fontFamily: "var(--font-pixel-ui)",
-                    fontSize: "12px",
-                  }}
-                >
-                  Aathiram Beat-Visualizer HUD
-                </span>
-                <span
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontSize: "10px",
-                    color: !beatUnlocked
-                      ? PALETTE.SILVER_DARK
-                      : hud.beatVisualizerEnabled
-                        ? PALETTE.ACID_YELLOW
-                        : PALETTE.SILVER_LIGHT,
-                  }}
-                >
-                  {beatUnlocked
-                    ? hud.beatVisualizerEnabled
-                      ? "ON"
-                      : "OFF"
-                    : "LOCKED"}
-                </span>
-              </div>
-              {!beatUnlocked && (
-                <span
-                  style={{
-                    fontFamily: "var(--font-pixel-ui)",
-                    fontSize: "11px",
-                    color: PALETTE.SILVER_LIGHT,
-                  }}
-                >
-                  Unlocks at S or S+ rank
-                </span>
-              )}
-            </button>
-
-            {onToggleHaptics && (
-              <button
-                type="button"
-                onClick={onToggleHaptics}
-                aria-pressed={profile.hapticsEnabled ?? true}
-                className="arcade-btn-3d"
-                style={{
-                  minHeight: "44px",
-                  padding: "10px 12px",
-                  backgroundColor:
-                    (profile.hapticsEnabled ?? true)
-                      ? PALETTE.SYNTH_PURPLE
-                      : PALETTE.ASPHALT_DARK,
-                  color: PALETTE.PURE_WHITE,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "8px",
-                }}
-              >
-                <span
-                  style={{
-                    fontFamily: "var(--font-pixel-ui)",
-                    fontSize: "12px",
-                  }}
-                >
-                  Mobile Haptics
-                </span>
-                <span
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontSize: "10px",
-                    color: PALETTE.ELECTRIC_CYAN,
-                  }}
-                >
-                  {(profile.hapticsEnabled ?? true) ? "ON" : "OFF"}
-                </span>
-              </button>
-            )}
-
-            {onToggleReducedFlash && (
-              <button
-                type="button"
-                onClick={onToggleReducedFlash}
-                aria-pressed={Boolean(profile.reducedFlash)}
-                className="arcade-btn-3d"
-                style={{
-                  minHeight: "44px",
-                  padding: "10px 12px",
-                  backgroundColor: profile.reducedFlash
-                    ? PALETTE.SYNTH_PURPLE
-                    : PALETTE.ASPHALT_DARK,
-                  color: PALETTE.PURE_WHITE,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "8px",
-                }}
-              >
-                <span
-                  style={{
-                    fontFamily: "var(--font-pixel-ui)",
-                    fontSize: "12px",
-                  }}
-                >
-                  Reduced-Flash Mode
-                </span>
-                <span
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontSize: "10px",
-                    color: PALETTE.ELECTRIC_CYAN,
-                  }}
-                >
-                  {profile.reducedFlash ? "ON" : "OFF"}
-                </span>
-              </button>
-            )}
-
-            {onToggleBossStyle && (
-              <button
-                type="button"
-                onClick={onToggleBossStyle}
-                className="arcade-btn-3d"
-                style={{
-                  minHeight: "44px",
-                  padding: "10px 12px",
-                  backgroundColor: PALETTE.ASPHALT_DARK,
-                  color: PALETTE.PURE_WHITE,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "8px",
-                }}
-              >
-                <span
-                  style={{
-                    fontFamily: "var(--font-pixel-ui)",
-                    fontSize: "12px",
-                  }}
-                >
-                  Boss Curtain
-                </span>
-                <span
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontSize: "10px",
-                    color: PALETTE.ACID_YELLOW,
-                  }}
-                >
-                  {profile.bossCurtainStyle === "STUDY_NOTES"
-                    ? "CSE NOTES"
-                    : "MINIMAL"}
-                </span>
-              </button>
-            )}
-
-            {onReplayTutorial && (
-              <button
-                type="button"
-                onClick={onReplayTutorial}
-                className="arcade-btn-3d"
-                style={{
-                  minHeight: "44px",
-                  padding: "10px 12px",
-                  backgroundColor: PALETTE.ASPHALT_DARK,
-                  color: PALETTE.PURE_WHITE,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "8px",
-                }}
-              >
-                <span
-                  style={{
-                    fontFamily: "var(--font-pixel-ui)",
-                    fontSize: "12px",
-                  }}
-                >
-                  Run-1 Guided Tutorial
-                </span>
-                <span
-                  style={{
-                    fontFamily: "var(--font-display)",
-                    fontSize: "10px",
-                    color: PALETTE.NEON_LIME,
-                  }}
-                >
-                  {profile.tutorialCompleted ? "REPLAY" : "ARMED"}
-                </span>
-              </button>
-            )}
-          </div>
-        </section>
-
-        {/* One-Handed Controls Reference Table */}
-        <section
-          aria-label="One-Handed Controls Reference"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "8px",
-            border:
-              activeMenuDrawer === "CONTROLS"
-                ? `2px solid ${PALETTE.ACID_YELLOW}`
-                : `1px solid ${PALETTE.ASPHALT_STRIPE}`,
-            padding: "12px",
-            backgroundColor: PALETTE.DEEP_PURPLE,
-          }}
-        >
-          <h3
-            style={{
-              margin: 0,
-              fontFamily: "var(--font-display)",
-              fontSize: "11px",
-              color: PALETTE.ELECTRIC_CYAN,
-              letterSpacing: "0.06em",
-            }}
-          >
-            ONE-HANDED CONTROLS REFERENCE
-          </h3>
-
-          <div style={{ overflowX: "auto" }}>
-            <table
-              style={{
-                width: "100%",
-                borderCollapse: "collapse",
-                fontFamily: "var(--font-pixel-ui)",
-                fontSize: "12px",
-              }}
-            >
-              <thead>
-                <tr
-                  style={{
-                    backgroundColor: PALETTE.INK_BLACK,
-                    color: PALETTE.ACID_YELLOW,
-                    textAlign: "left",
-                  }}
-                >
-                  <th
-                    scope="col"
-                    style={{
-                      padding: "7px 10px",
-                      border: `1px solid ${PALETTE.ASPHALT_STRIPE}`,
-                    }}
-                  >
-                    MODE
-                  </th>
-                  <th
-                    scope="col"
-                    style={{
-                      padding: "7px 10px",
-                      border: `1px solid ${PALETTE.ASPHALT_STRIPE}`,
-                    }}
-                  >
-                    INPUT
-                  </th>
-                  <th
-                    scope="col"
-                    style={{
-                      padding: "7px 10px",
-                      border: `1px solid ${PALETTE.ASPHALT_STRIPE}`,
-                    }}
-                  >
-                    ACTION
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {CONTROLS_ROWS.map((row) => (
+                <thead>
                   <tr
-                    key={row.scheme}
-                    style={{ backgroundColor: PALETTE.ASPHALT_DARK }}
+                    style={{
+                      backgroundColor: PALETTE.INK_BLACK,
+                      color: PALETTE.ACID_YELLOW,
+                      textAlign: "left",
+                    }}
                   >
                     <th
-                      scope="row"
+                      scope="col"
                       style={{
                         padding: "7px 10px",
                         border: `1px solid ${PALETTE.ASPHALT_STRIPE}`,
-                        color: PALETTE.ELECTRIC_CYAN,
-                        textAlign: "left",
-                        fontWeight: 700,
                       }}
                     >
-                      {row.scheme}
+                      MODE
                     </th>
-                    <td
+                    <th
+                      scope="col"
                       style={{
                         padding: "7px 10px",
                         border: `1px solid ${PALETTE.ASPHALT_STRIPE}`,
-                        color: PALETTE.PURE_WHITE,
                       }}
                     >
-                      {row.inputs}
-                    </td>
-                    <td
+                      INPUT
+                    </th>
+                    <th
+                      scope="col"
                       style={{
                         padding: "7px 10px",
                         border: `1px solid ${PALETTE.ASPHALT_STRIPE}`,
-                        color: PALETTE.SILVER_LIGHT,
                       }}
                     >
-                      {row.action}
-                    </td>
+                      ACTION
+                    </th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
+                </thead>
+                <tbody>
+                  {CONTROLS_ROWS.map((row) => (
+                    <tr
+                      key={row.scheme}
+                      style={{ backgroundColor: PALETTE.ASPHALT_DARK }}
+                    >
+                      <th
+                        scope="row"
+                        style={{
+                          padding: "7px 10px",
+                          border: `1px solid ${PALETTE.ASPHALT_STRIPE}`,
+                          color: PALETTE.ELECTRIC_CYAN,
+                          textAlign: "left",
+                          fontWeight: 700,
+                        }}
+                      >
+                        {row.scheme}
+                      </th>
+                      <td
+                        style={{
+                          padding: "7px 10px",
+                          border: `1px solid ${PALETTE.ASPHALT_STRIPE}`,
+                          color: PALETTE.PURE_WHITE,
+                        }}
+                      >
+                        {row.inputs}
+                      </td>
+                      <td
+                        style={{
+                          padding: "7px 10px",
+                          border: `1px solid ${PALETTE.ASPHALT_STRIPE}`,
+                          color: PALETTE.SILVER_LIGHT,
+                        }}
+                      >
+                        {row.action}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
 
         {/* Footer Actions */}
         {isPaused && (
           <footer
             style={{
               display: "flex",
-              justifyContent: "flex-end",
+              justifyContent: "space-between",
               alignItems: "center",
               gap: "12px",
               flexWrap: "wrap",
               paddingTop: "4px",
             }}
           >
+            {onRestartRun && (
+              <button
+                type="button"
+                onClick={onRestartRun}
+                className="arcade-btn-3d"
+                style={{
+                  minHeight: "44px",
+                  padding: "10px 18px",
+                  backgroundColor: PALETTE.ACID_YELLOW,
+                  color: PALETTE.INK_BLACK,
+                  fontSize: "11px",
+                }}
+              >
+                RESTART RUN
+              </button>
+            )}
             <button
               type="button"
               onClick={onSaveAndExit}
@@ -1088,6 +1167,7 @@ export function PauseAndBossCurtain({
                 backgroundColor: PALETTE.HERO_CRIMSON,
                 color: PALETTE.PURE_WHITE,
                 fontSize: "11px",
+                marginLeft: "auto",
               }}
             >
               SAVE &amp; EXIT TO TITLE

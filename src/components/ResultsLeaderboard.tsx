@@ -488,6 +488,7 @@ export function ResultsLeaderboard({
           role="dialog"
           aria-modal="true"
           aria-labelledby="results-title"
+          className="arcade-scroll ui-modal-enter"
           style={{ ...panelStyle, margin: "12px 0" }}
         >
           <h2
@@ -719,6 +720,7 @@ export function ResultsLeaderboard({
           role="dialog"
           aria-modal="true"
           aria-labelledby="results-title"
+          className="arcade-scroll ui-modal-enter"
           style={{ ...panelStyle, margin: "12px 0" }}
         >
           <h2

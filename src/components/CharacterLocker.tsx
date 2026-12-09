@@ -72,6 +72,7 @@ export function CharacterLocker({
   const isLocker = hud.phase === "CHAR_LOCKER";
   const isPasswordModal = hud.phase === "PASSWORD_MODAL";
   const isModeSelect = hud.phase === "MODE_SELECT";
+  const activeMenuDrawer = useGameStore((s) => s.activeMenuDrawer);
 
   useEffect(() => {
     setPreviewChar(profile.selectedCharacter);
@@ -126,7 +127,41 @@ export function CharacterLocker({
     return () => window.removeEventListener("keydown", onEsc);
   }, [isPasswordModal, setPhase]);
 
+  useEffect(() => {
+    if (!isLocker || activeMenuDrawer !== "NONE") return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        setPreviewChar(previewChar === "INBARAJ" ? "MAYA" : "INBARAJ");
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        setPreviewChar(previewChar === "INBARAJ" ? "MAYA" : "INBARAJ");
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        onUserGesture();
+        if (previewChar === "MAYA" && !profile.unlocks.mayaUnlocked) {
+          setPhase("PASSWORD_MODAL");
+        } else {
+          setPhase("MODE_SELECT");
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [
+    isLocker,
+    activeMenuDrawer,
+    previewChar,
+    profile.unlocks.mayaUnlocked,
+    onUserGesture,
+    setPhase,
+  ]);
+
   if (!isLocker && !isPasswordModal && !isModeSelect) return null;
+
+  const completedMissionsCount = profile.activeMissions.filter(
+    (m) => m.completed,
+  ).length;
 
   const mayaUnlocked = profile.unlocks.mayaUnlocked;
   const dailyInfo = getDailySceneUtcInfo();
@@ -381,7 +416,7 @@ export function CharacterLocker({
               fontSize: "11px",
             }}
           >
-            PAUSE
+            MISSIONS ({completedMissionsCount}/3)
           </button>
           <button
             type="button"
@@ -399,6 +434,23 @@ export function CharacterLocker({
             }}
           >
             OPTIONS
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onUserGesture();
+              onBackToTitle();
+            }}
+            className="arcade-btn-3d"
+            style={{
+              backgroundColor: PALETTE.DEEP_PURPLE,
+              color: PALETTE.ELECTRIC_CYAN,
+              padding: "10px 14px",
+              minHeight: "44px",
+              fontSize: "11px",
+            }}
+          >
+            BACK
           </button>
         </nav>
 

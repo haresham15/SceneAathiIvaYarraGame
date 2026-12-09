@@ -53,9 +53,21 @@ export function SceneHeroLogo() {
       >
         <defs>
           <linearGradient id="sceneGoldFace" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#FFF954" />
-            <stop offset="52%" stopColor="#F8D910" />
-            <stop offset="100%" stopColor="#E4A800" />
+            <stop offset="0%" stopColor="#FFF84A" />
+            <stop offset="52%" stopColor="#F5D20E" />
+            <stop offset="100%" stopColor="#DE9E00" />
+          </linearGradient>
+          <linearGradient
+            id="sceneBulletGrad"
+            x1="0%"
+            y1="0%"
+            x2="100%"
+            y2="0%"
+          >
+            <stop offset="0%" stopColor="#6E521C" />
+            <stop offset="55%" stopColor="#E6C265" />
+            <stop offset="85%" stopColor="#FFF5B8" />
+            <stop offset="100%" stopColor="#B8882C" />
           </linearGradient>
           <pattern
             id="sceneGoldGrain"
@@ -112,11 +124,11 @@ export function SceneHeroLogo() {
             ))}
           </g>
 
-          {/* Layer 3: Brick Crimson Deep Extrusion Wall */}
+          {/* Layer 3: Deep Crimson Extrusion Wall */}
           <g
             transform="translate(-1, 14)"
-            fill="#A8281A"
-            stroke="#6E140B"
+            fill="#B81D24"
+            stroke="#6E1014"
             strokeWidth="1.5"
             strokeLinejoin="miter"
           >
@@ -125,11 +137,11 @@ export function SceneHeroLogo() {
             ))}
           </g>
 
-          {/* Layer 2: Cool Sage-Teal Upper-Mid Bevel */}
+          {/* Layer 2: Electric Teal Upper-Mid Bevel */}
           <g
             transform="translate(0, 7)"
-            fill="#328378"
-            stroke="#1B4D47"
+            fill="#1F9E8E"
+            stroke="#115950"
             strokeWidth="1.2"
             strokeLinejoin="miter"
           >

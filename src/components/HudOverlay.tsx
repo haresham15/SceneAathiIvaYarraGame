@@ -98,7 +98,7 @@ export function HudOverlay({
               display: "flex",
               alignItems: "center",
               gap: "6px",
-              maxWidth: "clamp(190px, 34vw, 340px)",
+              maxWidth: "clamp(176px, 30vw, 310px)",
             }}
           >
             {(hasTierBComms || commsPortrait) && (
@@ -239,6 +239,26 @@ export function HudOverlay({
                 );
               })}
             </button>
+            {hud.stamina >= 5 && !hud.overdriveActive && (
+              <button
+                type="button"
+                onClick={() => {
+                  onUserGesture();
+                  onAction("OVERDRIVE");
+                }}
+                className="arcade-btn-3d"
+                style={{
+                  pointerEvents: "auto",
+                  backgroundColor: PALETTE.ACID_YELLOW,
+                  color: PALETTE.INK_BLACK,
+                  padding: "4px 8px",
+                  minHeight: "28px",
+                  fontSize: "8px",
+                }}
+              >
+                OVERDRIVE READY!
+              </button>
+            )}
           </div>
 
           <div

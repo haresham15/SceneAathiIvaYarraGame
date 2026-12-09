@@ -281,7 +281,7 @@ export function BootTitleOverlay({
         }}
       />
 
-      {/* Electric Cyan Full-Screen Viewport Border (Ref 01) */}
+      {/* Full-Screen Viewport Container */}
       <div
         style={{
           position: "relative",
@@ -291,9 +291,6 @@ export function BootTitleOverlay({
           boxSizing: "border-box",
           minWidth: 0,
           overflow: "hidden",
-          border: `3px solid ${PALETTE.ELECTRIC_CYAN}`,
-          borderRadius: "20px",
-          boxShadow: `inset 0 0 0 2px ${PALETTE.INK_BLACK}, 0 0 24px rgba(0, 240, 255, 0.28)`,
           display: "grid",
           gridTemplateRows: "auto 1fr auto",
           padding: "clamp(12px, 2.2vw, 26px)",
@@ -480,8 +477,31 @@ export function BootTitleOverlay({
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
+                gap: "2px",
               }}
             >
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  lineHeight: 1.02,
+                  marginBottom: "2px",
+                }}
+              >
+                <span
+                  className="font-cinema-silver"
+                  style={{ fontSize: "clamp(10px, 1.25vw, 14px)" }}
+                >
+                  FROM THE DIRECTOR OF
+                </span>
+                <span
+                  className="font-cinema-gold"
+                  style={{ fontSize: "clamp(14px, 1.85vw, 22px)" }}
+                >
+                  ROMANCHAM · AAVESHAM
+                </span>
+              </div>
               <SceneHeroLogo />
               <div
                 style={{
@@ -497,13 +517,13 @@ export function BootTitleOverlay({
               </div>
             </div>
 
-            {/* 3D Magenta-Pink Keycaps: START / PLAY / ON / (⏻) / OFF */}
+            {/* 3D Magenta-Pink Keycaps: PLAY / OPTIONS + SOUND ON/OFF + CONTROLS */}
             <div
               style={{
                 display: "flex",
                 flexDirection: "column",
                 alignItems: "center",
-                gap: "14px",
+                gap: "12px",
                 opacity: ready ? 1 : 0.45,
                 pointerEvents: ready ? "auto" : "none",
               }}
@@ -511,9 +531,10 @@ export function BootTitleOverlay({
               <div
                 style={{
                   display: "flex",
-                  gap: "14px",
+                  gap: "12px",
                   flexWrap: "wrap",
                   justifyContent: "center",
+                  alignItems: "center",
                 }}
               >
                 <button
@@ -527,123 +548,102 @@ export function BootTitleOverlay({
                   style={{
                     backgroundColor: PALETTE.ARCADE_PINK_BTN,
                     color: PALETTE.PURE_WHITE,
-                    padding: "12px 20px",
-                    minWidth: "114px",
-                    minHeight: "48px",
-                    fontSize: "clamp(12px, 1.5vw, 15px)",
+                    padding: "12px 28px",
+                    minWidth: "148px",
+                    minHeight: "50px",
+                    fontSize: "clamp(13px, 1.6vw, 16px)",
                   }}
                 >
-                  START
+                  PLAY
                 </button>
                 <button
                   type="button"
                   disabled={!ready}
                   onClick={() => {
                     onUserGesture();
-                    onStartPlay();
+                    onOpenDrawer("OPTIONS");
                   }}
                   className="arcade-btn-keycap"
                   style={{
-                    backgroundColor: PALETTE.ARCADE_PINK_BTN,
-                    color: PALETTE.PURE_WHITE,
-                    padding: "12px 20px",
-                    minWidth: "114px",
-                    minHeight: "48px",
-                    fontSize: "clamp(12px, 1.5vw, 15px)",
+                    backgroundColor: PALETTE.DEEP_PURPLE,
+                    color: PALETTE.ELECTRIC_CYAN,
+                    padding: "12px 18px",
+                    minWidth: "122px",
+                    minHeight: "50px",
+                    fontSize: "clamp(11px, 1.35vw, 13px)",
                   }}
                 >
-                  PLAY
+                  OPTIONS
                 </button>
               </div>
 
               <div
-                style={{ display: "flex", alignItems: "center", gap: "12px" }}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "10px",
+                  flexWrap: "wrap",
+                  justifyContent: "center",
+                }}
               >
                 <button
                   type="button"
                   disabled={!ready}
                   onClick={() => {
                     onUserGesture();
-                    if (hud.silentMode) onToggleSilent();
+                    onToggleSilent();
                   }}
                   aria-pressed={!hud.silentMode}
-                  className="arcade-btn-keycap"
+                  className="arcade-btn-3d"
                   style={{
                     backgroundColor: !hud.silentMode
-                      ? PALETTE.ARCADE_PINK_BTN
-                      : PALETTE.ARCADE_PINK_SHADOW,
-                    color: PALETTE.PURE_WHITE,
-                    padding: "10px 14px",
-                    minWidth: "70px",
-                    minHeight: "44px",
-                    fontSize: "12px",
-                    borderColor: !hud.silentMode
-                      ? PALETTE.ELECTRIC_CYAN
-                      : PALETTE.INK_BLACK,
-                  }}
-                >
-                  ON
-                </button>
-                <button
-                  type="button"
-                  disabled={!ready}
-                  onClick={() => {
-                    onUserGesture();
-                    onStartPlay();
-                  }}
-                  aria-label="Power On and Launch"
-                  className="arcade-btn-keycap"
-                  style={{
-                    backgroundColor: PALETTE.ARCADE_PINK_BTN,
-                    color: PALETTE.PURE_WHITE,
-                    width: "56px",
-                    height: "56px",
-                    borderRadius: "50%",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    transform: "translateY(4px)",
-                  }}
-                >
-                  <svg
-                    width="24"
-                    height="24"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M12 3v9M7.2 6.2a7 7 0 1 0 9.6 0"
-                      stroke={PALETTE.PURE_WHITE}
-                      strokeWidth="3"
-                      strokeLinecap="square"
-                    />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  disabled={!ready}
-                  onClick={() => {
-                    onUserGesture();
-                    if (!hud.silentMode) onToggleSilent();
-                  }}
-                  aria-pressed={hud.silentMode}
-                  className="arcade-btn-keycap"
-                  style={{
-                    backgroundColor: hud.silentMode
-                      ? PALETTE.ARCADE_PINK_BTN
-                      : PALETTE.ARCADE_PINK_SHADOW,
-                    color: PALETTE.PURE_WHITE,
-                    padding: "10px 14px",
-                    minWidth: "70px",
-                    minHeight: "44px",
-                    fontSize: "12px",
-                    borderColor: hud.silentMode
+                      ? PALETTE.DEEP_PURPLE
+                      : PALETTE.ASPHALT_DARK,
+                    color: !hud.silentMode
                       ? PALETTE.ACID_YELLOW
-                      : PALETTE.INK_BLACK,
+                      : PALETTE.SILVER_LIGHT,
+                    padding: "8px 14px",
+                    minHeight: "44px",
+                    fontSize: "10px",
                   }}
                 >
-                  OFF
+                  SOUND: {hud.silentMode ? "OFF" : "ON"}
+                </button>
+                <button
+                  type="button"
+                  disabled={!ready}
+                  onClick={() => {
+                    onUserGesture();
+                    onOpenDrawer("CONTROLS");
+                  }}
+                  className="arcade-btn-3d"
+                  style={{
+                    backgroundColor: PALETTE.DEEP_PURPLE,
+                    color: PALETTE.PURE_WHITE,
+                    padding: "8px 14px",
+                    minHeight: "44px",
+                    fontSize: "10px",
+                  }}
+                >
+                  CONTROLS
+                </button>
+                <button
+                  type="button"
+                  disabled={!ready}
+                  onClick={() => {
+                    onUserGesture();
+                    onOpenDrawer("LEADERBOARD");
+                  }}
+                  className="arcade-btn-3d"
+                  style={{
+                    backgroundColor: PALETTE.DEEP_PURPLE,
+                    color: PALETTE.GOLD_COIN,
+                    padding: "8px 14px",
+                    minHeight: "44px",
+                    fontSize: "10px",
+                  }}
+                >
+                  RANKS
                 </button>
               </div>
 
@@ -661,6 +661,30 @@ export function BootTitleOverlay({
                 {hud.silentMode
                   ? "CLASS SILENT MODE (VISUAL CUES)"
                   : "SCENE OST (AATHI IVA YARRAA / AATHIRAM)"}
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "baseline",
+                  justifyContent: "center",
+                  gap: "8px",
+                  flexWrap: "wrap",
+                  marginTop: "2px",
+                }}
+              >
+                <span
+                  className="font-cinema-silver"
+                  style={{ fontSize: "clamp(10px, 1.15vw, 13px)" }}
+                >
+                  A FILM BY
+                </span>
+                <span
+                  className="font-cinema-gold"
+                  style={{ fontSize: "clamp(14px, 1.8vw, 21px)" }}
+                >
+                  JITHU MADHAVAN
+                </span>
               </div>
 
               {savedSnapshot && (
