@@ -498,8 +498,8 @@ export function CharacterLocker({
               justifyContent: "center",
               gap: "8px",
               width: "100%",
-              maxWidth: "100%",
-              minWidth: 0,
+              alignSelf: "flex-end",
+              minWidth: "min(300px, 78vw)",
             }}
           >
             <button
@@ -538,7 +538,7 @@ export function CharacterLocker({
           </div>
 
           {/* Interactive 360 Turntable Stage */}
-          <div style={{ marginTop: "-14px" }}>
+          <div style={{ marginTop: "-6px" }}>
             <Suspense fallback={<LockerStageSkeleton />}>
               <InbarajLockerStage
                 character={previewChar}

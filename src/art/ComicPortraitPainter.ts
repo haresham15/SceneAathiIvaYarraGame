@@ -609,7 +609,7 @@ function drawSuriyaSplash(
       [246, 222],
       [254, 270],
     ],
-    PALETTE.ASPHALT_DARK,
+    PALETTE.NAVY_TEE,
     PALETTE.INK_BLACK,
     2.5,
   );
@@ -1029,6 +1029,19 @@ function drawSuriyaSplash(
   return canvas;
 }
 
+function drawHoop(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+): void {
+  ctx.beginPath();
+  ctx.ellipse(x, y, r * 0.72, r, 0, 0, Math.PI * 2);
+  ctx.strokeStyle = PALETTE.SILVER_LIGHT;
+  ctx.lineWidth = r * 0.45;
+  ctx.stroke();
+}
+
 function drawMayaUnlockedSplash(
   magentaPat: CanvasPattern | null,
   cyanPat: CanvasPattern | null,
@@ -1131,6 +1144,11 @@ function drawMayaUnlockedSplash(
     [186, 150],
     [184, 96],
     [200, 56],
+    [220, 22],
+    [264, 12],
+    [294, 38],
+    [307, 82],
+    [282, 68],
     [240, 44],
     [282, 56],
     [298, 98],
@@ -1148,7 +1166,7 @@ function drawMayaUnlockedSplash(
   );
   fillStrokePoly(ctx, mayaOuter, PALETTE.INK_BLACK, PALETTE.INK_BLACK, 3);
 
-  // #E62020 red crew-neck tee
+  // Maroon crew-neck tee
   fillStrokePoly(
     ctx,
     [
@@ -1159,7 +1177,7 @@ function drawMayaUnlockedSplash(
       [312, 214],
       [324, 270],
     ],
-    PALETTE.HERO_CRIMSON,
+    PALETTE.MAROON_TEE,
     PALETTE.INK_BLACK,
     2.5,
   );
@@ -1173,7 +1191,7 @@ function drawMayaUnlockedSplash(
       [220, 224],
       [196, 270],
     ],
-    PALETTE.HERO_CRIMSON_DARK,
+    PALETTE.MAROON_SHADOW,
   );
   // Crew-neck collar rim & neck
   fillStrokePoly(
@@ -1217,7 +1235,7 @@ function drawMayaUnlockedSplash(
     PALETTE.INK_BLACK,
   );
 
-  // Ear + small ear stud
+  // Ear and hoop earrings
   fillStrokePoly(
     ctx,
     [
@@ -1230,10 +1248,8 @@ function drawMayaUnlockedSplash(
     PALETTE.INK_BLACK,
     2,
   );
-  ctx.fillStyle = PALETTE.PURE_WHITE;
-  ctx.fillRect(190, 143, 4, 4);
-  ctx.fillStyle = PALETTE.ELECTRIC_CYAN;
-  ctx.fillRect(191, 144, 2, 2);
+  drawHoop(ctx, 191, 154, 10);
+  drawHoop(ctx, 287, 154, 10);
 
   // Maya face
   fillStrokePoly(
@@ -1360,7 +1376,7 @@ function drawMayaUnlockedSplash(
       [242, 56],
       [272, 66],
     ],
-    PALETTE.DEEP_PURPLE,
+    "#69412D",
     3,
   );
   // Stray diagonal hair strand across eye/nose bridge
@@ -1883,7 +1899,7 @@ function drawLoungingMayaCameo(): HTMLCanvasElement {
   );
   fillStrokePoly(ctx, outerContour, PALETTE.INK_BLACK, PALETTE.INK_BLACK, 2);
 
-  // Black track pants with crisp white side stripe
+  // Cargo joggers with a flap pocket and gathered cuff
   fillStrokePoly(
     ctx,
     [
@@ -1892,30 +1908,15 @@ function drawLoungingMayaCameo(): HTMLCanvasElement {
       [168, 86],
       [88, 88],
     ],
-    PALETTE.INK_BLACK,
+    PALETTE.OLIVE_CARGO,
     PALETTE.INK_BLACK,
     2,
   );
-  strokeOpenPath(
-    ctx,
-    [
-      [94, 66],
-      [164, 68],
-    ],
-    PALETTE.PURE_WHITE,
-    3,
-    "butt",
-  );
-  strokeOpenPath(
-    ctx,
-    [
-      [94, 72],
-      [164, 74],
-    ],
-    PALETTE.PURE_WHITE,
-    1.5,
-    "butt",
-  );
+  ctx.fillStyle = PALETTE.OLIVE_SHADOW;
+  ctx.fillRect(105, 62, 21, 17);
+  ctx.fillRect(157, 57, 7, 28);
+  ctx.fillStyle = PALETTE.OLIVE_CARGO;
+  ctx.fillRect(107, 67, 17, 10);
 
   // White sneakers
   fillStrokePoly(
@@ -1930,21 +1931,23 @@ function drawLoungingMayaCameo(): HTMLCanvasElement {
     PALETTE.INK_BLACK,
     2,
   );
-  ctx.fillStyle = PALETTE.SILVER_LIGHT;
+  ctx.fillStyle = PALETTE.CORAL_TRIM;
   ctx.fillRect(167, 64, 12, 10);
   ctx.fillStyle = PALETTE.INK_BLACK;
   ctx.fillRect(182, 62, 4, 22);
 
-  // #E62020 Red crew-neck tee torso & propped elbow
+  // Cropped tee and exposed waist
+  ctx.fillStyle = PALETTE.SKIN_MID;
+  ctx.fillRect(84, 51, 12, 35);
   fillStrokePoly(
     ctx,
     [
       [42, 46],
-      [94, 48],
-      [94, 86],
+      [86, 48],
+      [86, 86],
       [34, 86],
     ],
-    PALETTE.HERO_CRIMSON,
+    PALETTE.MAROON_TEE,
     PALETTE.INK_BLACK,
     2,
   );
@@ -1952,11 +1955,11 @@ function drawLoungingMayaCameo(): HTMLCanvasElement {
     ctx,
     [
       [42, 68],
-      [92, 70],
-      [92, 86],
+      [85, 70],
+      [85, 86],
       [34, 86],
     ],
-    PALETTE.HERO_CRIMSON_DARK,
+    PALETTE.MAROON_SHADOW,
   );
 
   // Propped leaning arm resting horizontally on surface
@@ -1979,6 +1982,8 @@ function drawLoungingMayaCameo(): HTMLCanvasElement {
     [
       [32, 48],
       [30, 26],
+      [23, 12],
+      [44, 6],
       [50, 14],
       [72, 22],
       [74, 48],
@@ -1998,6 +2003,7 @@ function drawLoungingMayaCameo(): HTMLCanvasElement {
     PALETTE.INK_BLACK,
     2,
   );
+  drawHoop(ctx, 37, 43, 4);
   // Eyes & confident smirk
   ctx.fillStyle = PALETTE.INK_BLACK;
   ctx.fillRect(46, 33, 6, 3);
@@ -2081,7 +2087,7 @@ function drawCommsMayaSubject(
     3,
   );
 
-  // Red tee collar
+  // Maroon tee collar
   fillStrokePoly(
     ctx,
     [
@@ -2090,7 +2096,7 @@ function drawCommsMayaSubject(
       [54, 52],
       [62, 70],
     ],
-    PALETTE.HERO_CRIMSON,
+    PALETTE.MAROON_TEE,
     PALETTE.INK_BLACK,
     2,
   );
@@ -2102,17 +2108,20 @@ function drawCommsMayaSubject(
       [18, 52],
       [18, 22],
       [36, 10],
+      [44, 5],
+      [55, 9],
+      [59, 26],
       [54, 22],
       [54, 52],
     ],
     PALETTE.INK_BLACK,
   );
 
-  // Ear + stud
+  // Ear and hoop earrings
   ctx.fillStyle = PALETTE.SKIN_MID;
   ctx.fillRect(17, 32, 5, 8);
-  ctx.fillStyle = PALETTE.PURE_WHITE;
-  ctx.fillRect(18, 37, 2, 2);
+  drawHoop(ctx, 19, 42, 4);
+  drawHoop(ctx, 53, 42, 4);
 
   // Face with dynamic jaw drop
   fillStrokePoly(

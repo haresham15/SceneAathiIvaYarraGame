@@ -153,7 +153,9 @@ const manifest = JSON.parse(fs.readFileSync(MANIFEST_PATH, "utf8"));
 manifest.spriteStrips = manifest.spriteStrips || {};
 manifest.models = manifest.models || {};
 
+const charactersOnly = process.argv.includes("--characters");
 for (const spec of SPECS) {
+  if (charactersOnly && !spec.id.endsWith("_combat")) continue;
   const dir = path.join(RAW_DIR, spec.id);
   const crops = [];
   for (let i = 0; i < spec.frames; i++) {
@@ -239,6 +241,8 @@ for (const spec of SPECS) {
   };
 }
 
-manifest.models.ambassadorCar = "/models/ambassador_car.glb";
-fs.writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2) + "\n", "utf8");
-console.log("[SPRITE] manifest.json updated with normalized spriteStrips + ambassadorCar");
+if (!charactersOnly) {
+  manifest.models.ambassadorCar = "/models/ambassador_car.glb";
+  fs.writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2) + "\n", "utf8");
+  console.log("[SPRITE] manifest.json updated with normalized spriteStrips + ambassadorCar");
+}

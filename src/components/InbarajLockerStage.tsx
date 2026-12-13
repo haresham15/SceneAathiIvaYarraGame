@@ -84,10 +84,10 @@ function LockerSceneRig({
     if (!reducedMotion) {
       camera.position.x = Math.sin(t * 0.72) * 0.04;
       camera.position.y = 1.03 + Math.sin(t * 1.08) * 0.014;
-      camera.lookAt(0, 0.9, 0);
+      camera.lookAt(0, 0.86, 0);
     } else {
       camera.position.set(0, 1.03, 3.28);
-      camera.lookAt(0, 0.9, 0);
+      camera.lookAt(0, 0.86, 0);
     }
   });
 
@@ -144,7 +144,7 @@ function LockerSceneRig({
         <InbarajModel3D
           character={character}
           clip={actionClip}
-          outlineWidth={0.009}
+          outlineWidth={0.006}
         />
       </group>
 
@@ -243,7 +243,7 @@ export function InbarajLockerStage({
         <Canvas
           shadows
           dpr={[0.8, 1.5]}
-          camera={{ position: [0, 1.03, 3.28], fov: 31, near: 0.1, far: 30 }}
+          camera={{ position: [0, 1.03, 3.28], fov: 32, near: 0.1, far: 30 }}
           gl={{
             alpha: true,
             antialias: true,

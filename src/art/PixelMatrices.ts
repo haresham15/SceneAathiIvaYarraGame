@@ -81,22 +81,22 @@ interface CharacterPalette {
 const CHAR_PALETTES: Record<CharacterId, CharacterPalette> = {
   INBARAJ: {
     id: "INBARAJ",
-    hair: "#2E1C14",
-    hairHighlight: "#5E3C2B",
-    hairTie: "#2E1C14",
-    beard: "#261812",
+    hair: "#17151B",
+    hairHighlight: "#383643",
+    hairTie: "#17151B",
+    beard: "#181419",
     skin: PALETTE.SKIN_MID,
     skinLight: PALETTE.SKIN_LIGHT,
     skinShadow: PALETTE.SKIN_SHADOW,
     top: PALETTE.NAVY_TEE,
-    topShadow: "#1D3559",
+    topShadow: "#151D31",
     topAccent: PALETTE.NAVY_TEE_SPECKLE,
     bottom: PALETTE.KHAKI_SHORTS,
     bottomShadow: PALETTE.KHAKI_SHADOW,
     bottomStripe: null,
     shoe: "#3B2820",
     shoeShade: "#241712",
-    shoeSole: PALETTE.ELECTRIC_CYAN_DIM,
+    shoeSole: PALETTE.INK_BLACK,
     isSpeckledTee: true,
     isCargoShorts: true,
     isFlipFlops: true,
@@ -107,20 +107,20 @@ const CHAR_PALETTES: Record<CharacterId, CharacterPalette> = {
     id: "MAYA",
     hair: "#3B2318",
     hairHighlight: "#69412D",
-    hairTie: PALETTE.HERO_CRIMSON,
+    hairTie: PALETTE.INK_BLACK,
     beard: "#3B2318",
-    skin: PALETTE.SKIN_LIGHT,
-    skinLight: "#FAD1B4",
-    skinShadow: PALETTE.SKIN_MID,
-    top: PALETTE.HERO_CRIMSON,
-    topShadow: PALETTE.HERO_CRIMSON_DARK,
-    topAccent: "#FF5757",
-    bottom: "#1C1B29",
-    bottomShadow: "#12111C",
-    bottomStripe: PALETTE.PURE_WHITE,
+    skin: "#D58D63",
+    skinLight: PALETTE.SKIN_LIGHT,
+    skinShadow: PALETTE.SKIN_SHADOW,
+    top: PALETTE.MAROON_TEE,
+    topShadow: PALETTE.MAROON_SHADOW,
+    topAccent: "#BE4853",
+    bottom: PALETTE.OLIVE_CARGO,
+    bottomShadow: PALETTE.OLIVE_SHADOW,
+    bottomStripe: "#80765A",
     shoe: PALETTE.PURE_WHITE,
-    shoeShade: PALETTE.SILVER_LIGHT,
-    shoeSole: PALETTE.SILVER_DARK,
+    shoeShade: PALETTE.CORAL_TRIM,
+    shoeSole: "#BB5447",
     isSpeckledTee: false,
     isCargoShorts: false,
     isFlipFlops: false,
@@ -493,6 +493,12 @@ function paintNative64x96PortraitDetails(
       px(ctx, hcx - 4 + lookShift, hty + 12, "#F09E86");
       px(ctx, hcx + 4 + lookShift, hty + 12, "#F09E86");
       // Glossy crown hair & arched brows
+      box(ctx, hcx + 3, hty - 4, 7, 6, pal.hair);
+      box(ctx, hcx + 7, hty, 5, 11, pal.hair);
+      box(ctx, hcx + 8, hty + 1, 1, 6, pal.hairHighlight);
+      for (const x of [hcx - 8, hcx + 7]) {
+        box(ctx, x, hty + 12, 2, 3, PALETTE.SILVER_LIGHT);
+      }
       box(ctx, hcx - 7, hty + 1, 14, 4, pal.hair);
       box(ctx, hcx - 4, hty + 2, 8, 1, pal.hairHighlight);
       box(ctx, hcx - 5 + lookShift, hty + 6, 3, 1, pal.hair);
@@ -594,15 +600,6 @@ function enhanceCharacterTo64x96(
         if (eq(idx, hairRgb) && (x * 3 + y * 5) % 17 === 0) {
           setRgb(idx, hairHiRgb);
         }
-        // Split single white stripe into authentic double parallel stripes (Ref 05)
-        if (
-          y >= 56 &&
-          y <= 84 &&
-          eq(idx, { r: 248, g: 248, b: 255 }) &&
-          x % 2 === 1
-        ) {
-          setRgb(idx, bottomRgb);
-        }
       }
     }
   }
@@ -650,9 +647,10 @@ function drawGarmentDetails(
       }
     }
   } else {
-    // Crew-neck crimson tee subtle fold highlights
+    // Cropped maroon tee with a narrow hem
     box(ctx, tx + 1, ty + 1, tw - 3, 1, pal.topAccent);
-    box(ctx, tx + 1, ty + th - 2, tw - 2, 1, pal.topShadow);
+    box(ctx, tx, ty + th - 3, tw, 1, pal.topShadow);
+    box(ctx, tx, ty + th - 2, tw, 2, pal.skin);
   }
 }
 
@@ -871,7 +869,7 @@ function drawLegSegment(
     px(ctx, x + 1, y + 7, pal.skinShadow);
     drawShoe(ctx, pal, x, y + 12, w + (shoeDir !== 0 ? 1 : 0), shoeDir);
   } else {
-    // Dark charcoal track pants (#1C1B29) + crisp single PURE_WHITE side stripe
+    // Olive joggers with a seam, cargo flap and gathered cuff
     box(ctx, x, y, w, 12, pal.bottom);
     box(ctx, x + w - 1, y, 1, 12, pal.bottomShadow);
     if (pal.bottomStripe && isShortsViewSideStripe) {
@@ -881,6 +879,8 @@ function drawLegSegment(
       const outerX = x === 11 ? x : x + w - 1;
       box(ctx, outerX, y, 1, 12, pal.bottomStripe);
     }
+    box(ctx, x, y + 4, w - 1, 1, pal.bottomShadow);
+    box(ctx, x, y + 11, w, 1, pal.bottomShadow);
     drawShoe(ctx, pal, x, y + 12, w + (shoeDir !== 0 ? 1 : 0), shoeDir);
   }
 }
@@ -963,7 +963,7 @@ function drawCharacterTurntableAngle(
       0,
     );
     box(ctx, leftX + 2, 29, 5, 4, pal.bottom);
-    // Outer white track stripes on Maya in front/rear
+    // Light along the outer seams
     if (pal.bottomStripe && (view === "REAR" || view === "FRONT")) {
       box(ctx, leftX, 29, 1, 12, pal.bottomStripe);
       box(ctx, rightX + legW - 1, 29, 1, 12, pal.bottomStripe);
@@ -1080,6 +1080,8 @@ function drawCharacterRearRunFrame(
           pal.bottomStripe,
         );
       }
+      box(ctx, x, y + 4, w, 1, pal.bottomShadow);
+      box(ctx, x, y + h - 3, w, 1, pal.bottomShadow);
     }
     const footY = y + h - 2;
     if (showSole) {
@@ -1111,6 +1113,8 @@ function drawCharacterRearRunFrame(
   // Right arm
   box(ctx, 22, 18 + bobY + armPhase[1], 3, 5, pal.top);
   box(ctx, 22, 22 + bobY + armPhase[1], 3, 4, pal.skin);
+  if (id === "MAYA")
+    box(ctx, 22, 24 + bobY + armPhase[1], 3, 1, PALETTE.HERO_CRIMSON);
 
   // Torso
   box(ctx, 10 + leanX, 17 + bobY, 12, 12, pal.top);
@@ -1449,7 +1453,6 @@ export function bakeCharacterSprites(
 const EASWARAN_PAL = {
   hair: "#261812",
   hairGloss: "#4A2E20",
-  beard: "#1E120D",
   skin: PALETTE.SKIN_MID,
   skinLight: PALETTE.SKIN_LIGHT,
   skinShadow: PALETTE.SKIN_SHADOW,
@@ -1460,13 +1463,17 @@ const EASWARAN_PAL = {
   chain: "#B8C4D4", // Dog-tag pendant
   pants: "#2C4B75", // Blue jeans
   pantsShade: "#1E3454",
-  shoe: "#4E4E56", // Grey sneakers
-  shoeTrim: "#9A9AA6",
+  shoe: "#211E23",
+  shoeTrim: "#F2E9D8",
 };
 
 function enhanceEaswaranTo64x96(
   src32: HTMLCanvasElement,
-  meta: { cx: number; topY: number; view: "REAR" | "TURN_BACK" | "LEFT" },
+  meta: {
+    cx: number;
+    topY: number;
+    view: "REAR" | "TURN_BACK" | "LEFT" | "FALL";
+  },
 ): HTMLCanvasElement {
   const hd = scale2xEpx(src32);
   const ctx = hd.getContext("2d");
@@ -1475,11 +1482,15 @@ function enhanceEaswaranTo64x96(
   const hcx = meta.cx * 2;
   const hty = meta.topY * 2;
 
-  // Curly dark hair crown at 64x96
+  // Swept waves
   box(ctx, hcx - 5, hty - 3, 10, 4, EASWARAN_PAL.hair);
   box(ctx, hcx - 3, hty - 4, 6, 2, EASWARAN_PAL.hairGloss);
+  box(ctx, hcx + 2, hty - 5, 4, 2, EASWARAN_PAL.hair);
+  box(ctx, hcx - 7, hty - 2, 4, 2, EASWARAN_PAL.hairGloss);
   px(ctx, hcx - 6, hty - 1, EASWARAN_PAL.hair);
   px(ctx, hcx + 5, hty - 1, EASWARAN_PAL.hair);
+
+  if (meta.view === "FALL") return hd;
 
   // Flannel buffalo-plaid check pixels on torso
   for (let py = hty + 22; py < hty + 42; py += 4) {
@@ -1488,15 +1499,18 @@ function enhanceEaswaranTo64x96(
     }
   }
 
+  const slope = meta.view === "REAR" ? 1 : -1;
+  for (let i = 0; i < 15; i++) {
+    box(ctx, hcx + slope * (i - 7), hty + 22 + i, 3, 2, EASWARAN_PAL.shirt);
+  }
+
   if (meta.view === "LEFT" || meta.view === "TURN_BACK") {
     const gx = meta.view === "LEFT" ? hcx - 7 : hcx - 5;
     // Intense brows & eyes
     box(ctx, gx, hty + 6, 6, 2, EASWARAN_PAL.hair);
     px(ctx, gx + 1, hty + 8, PALETTE.INK_BLACK);
     px(ctx, gx + 4, hty + 8, PALETTE.INK_BLACK);
-    // Full dark beard & mustache
-    box(ctx, gx - 1, hty + 12, 7, 5, EASWARAN_PAL.beard);
-    box(ctx, gx + 1, hty + 13, 3, 1, EASWARAN_PAL.skinShadow);
+    box(ctx, gx, hty + 13, 4, 1, EASWARAN_PAL.skinShadow);
     // Silver dog-tag pendant on dark tee
     px(ctx, hcx - 1, hty + 22, EASWARAN_PAL.chain);
     box(ctx, hcx - 1, hty + 24, 2, 2, EASWARAN_PAL.chain);
@@ -1526,20 +1540,26 @@ function drawEaswaranHead(
     box(ctx, hx + 1, topY, headW - 2, 4, EASWARAN_PAL.hair);
     box(ctx, hx + 3, topY + 1, headW - 3, 7, EASWARAN_PAL.hair);
     box(ctx, hx + 2, topY - 1, 4, 2, EASWARAN_PAL.hairGloss);
-    // Sharp side-eye / sunglasses glint
-    box(ctx, hx + 1, topY + 4, 3, 2, PALETTE.INK_BLACK);
-    px(ctx, hx + 1, topY + 4, PALETTE.HOT_MAGENTA);
+    box(ctx, hx + 1, topY + 4, 3, 1, PALETTE.PURE_WHITE);
   } else {
     // Facing LEFT in 2D combat
     box(ctx, hx + 1, topY, headW - 2, 3, EASWARAN_PAL.hair);
     box(ctx, hx + headW - 3, topY + 1, 3, 7, EASWARAN_PAL.hair);
     box(ctx, hx + 2, topY - 1, 4, 2, EASWARAN_PAL.hairGloss);
-    // Sunglasses + sneer
-    box(ctx, hx, topY + 4, 4, 2, PALETTE.INK_BLACK);
-    px(ctx, hx + 1, topY + 4, PALETTE.ELECTRIC_CYAN);
+    box(ctx, hx, topY + 4, 4, 1, PALETTE.PURE_WHITE);
     px(ctx, hx - 1, topY + 5, EASWARAN_PAL.skin);
     px(ctx, hx + 1, topY + 7, PALETTE.INK_BLACK);
   }
+}
+
+function drawEaswaranShoe(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+): void {
+  box(ctx, x, y, w, 2, EASWARAN_PAL.shoe);
+  box(ctx, x, y + 2, w, 1, EASWARAN_PAL.shoeTrim);
 }
 
 function drawEaswaranRearRunFrame(frameIdx: number): HTMLCanvasElement {
@@ -1558,12 +1578,10 @@ function drawEaswaranRearRunFrame(frameIdx: number): HTMLCanvasElement {
 
   // Legs
   box(ctx, 11, lY + bobY, 4, lH - 2, EASWARAN_PAL.pants);
-  box(ctx, 11, lY + lH - 2 + bobY, 4, 3, EASWARAN_PAL.shoe);
-  px(ctx, 12, lY + lH - 1 + bobY, EASWARAN_PAL.shoeTrim);
+  drawEaswaranShoe(ctx, 11, lY + lH - 2 + bobY, 4);
 
   box(ctx, 17, rY + bobY, 4, rH - 2, EASWARAN_PAL.pantsShade);
-  box(ctx, 17, rY + rH - 2 + bobY, 4, 3, EASWARAN_PAL.shoe);
-  px(ctx, 18, rY + rH - 1 + bobY, EASWARAN_PAL.shoeTrim);
+  drawEaswaranShoe(ctx, 17, rY + rH - 2 + bobY, 4);
 
   box(ctx, 11, 28 + bobY, 10, 3, EASWARAN_PAL.pants);
 
@@ -1581,10 +1599,9 @@ function drawEaswaranRearRunFrame(frameIdx: number): HTMLCanvasElement {
   box(ctx, 22, 18 + bobY + armOffset[1], 3, 5, EASWARAN_PAL.jacket);
   box(ctx, 22, 23 + bobY + armOffset[1], 3, 3, EASWARAN_PAL.skin);
 
-  // Jacket torso with hot-magenta V-trim on back
+  // Back yoke
   box(ctx, 10, 17 + bobY, 12, 12, EASWARAN_PAL.jacket);
   box(ctx, 11, 18 + bobY, 10, 2, EASWARAN_PAL.jacketTrim);
-  box(ctx, 14, 20 + bobY, 4, 7, EASWARAN_PAL.jacketShade);
 
   drawEaswaranHead(ctx, 16, 6 + bobY, "REAR");
   return addContourOutline(canvas, PALETTE.INK_BLACK, 1, "4");
@@ -1595,9 +1612,9 @@ function drawEaswaranTauntTossFrame(frameIdx: number): HTMLCanvasElement {
 
   // Legs braced
   box(ctx, 11, 29, 4, 13, EASWARAN_PAL.pants);
-  box(ctx, 10, 41, 5, 3, EASWARAN_PAL.shoe);
+  drawEaswaranShoe(ctx, 10, 41, 5);
   box(ctx, 17, 29, 4, 13, EASWARAN_PAL.pantsShade);
-  box(ctx, 17, 41, 5, 3, EASWARAN_PAL.shoe);
+  drawEaswaranShoe(ctx, 17, 41, 5);
 
   // Torso twisted back to toss
   box(ctx, 10, 17, 12, 12, EASWARAN_PAL.jacket);
@@ -1641,9 +1658,9 @@ function drawEaswaranCombat2DFrame(frameIdx: number): HTMLCanvasElement {
     case 0: {
       // 0: Block (facing left, forearms raised in guard)
       box(ctx, 11, 29, 4, 13, EASWARAN_PAL.pants);
-      box(ctx, 10, 41, 5, 3, EASWARAN_PAL.shoe);
+      drawEaswaranShoe(ctx, 10, 41, 5);
       box(ctx, 17, 29, 4, 13, EASWARAN_PAL.pantsShade);
-      box(ctx, 17, 41, 5, 3, EASWARAN_PAL.shoe);
+      drawEaswaranShoe(ctx, 17, 41, 5);
 
       box(ctx, 12, 17, 10, 12, EASWARAN_PAL.jacket);
       box(ctx, 12, 17, 2, 10, EASWARAN_PAL.jacketTrim);
@@ -1656,9 +1673,9 @@ function drawEaswaranCombat2DFrame(frameIdx: number): HTMLCanvasElement {
     case 1: {
       // 1: Recoil (leaning back in hit stun)
       box(ctx, 10, 29, 4, 13, EASWARAN_PAL.pants);
-      box(ctx, 9, 41, 5, 3, EASWARAN_PAL.shoe);
+      drawEaswaranShoe(ctx, 9, 41, 5);
       box(ctx, 17, 29, 4, 13, EASWARAN_PAL.pantsShade);
-      box(ctx, 17, 41, 5, 3, EASWARAN_PAL.shoe);
+      drawEaswaranShoe(ctx, 17, 41, 5);
 
       box(ctx, 13, 18, 10, 11, EASWARAN_PAL.jacket);
       box(ctx, 13, 19, 3, 6, EASWARAN_PAL.shirt);
@@ -1670,9 +1687,9 @@ function drawEaswaranCombat2DFrame(frameIdx: number): HTMLCanvasElement {
     case 2: {
       // 2: Counter-push (lunging left with two-hand strike + magenta flare)
       box(ctx, 9, 29, 5, 13, EASWARAN_PAL.pants);
-      box(ctx, 7, 41, 6, 3, EASWARAN_PAL.shoe);
+      drawEaswaranShoe(ctx, 7, 41, 6);
       box(ctx, 18, 29, 4, 13, EASWARAN_PAL.pantsShade);
-      box(ctx, 18, 41, 5, 3, EASWARAN_PAL.shoe);
+      drawEaswaranShoe(ctx, 18, 41, 5);
 
       box(ctx, 10, 17, 10, 12, EASWARAN_PAL.jacket);
       box(ctx, 10, 18, 3, 6, EASWARAN_PAL.jacketTrim);
@@ -1731,7 +1748,7 @@ export function bakeEaswaranSprites(): VillainSpriteSet {
     { cx: 16, topY: 7, view: "LEFT" as const },
     { cx: 19, topY: 8, view: "LEFT" as const },
     { cx: 14, topY: 7, view: "LEFT" as const },
-    { cx: 26, topY: 20, view: "LEFT" as const },
+    { cx: 26, topY: 20, view: "FALL" as const },
   ];
   const combat2D: HTMLCanvasElement[] = [];
   for (let i = 0; i < 4; i++) {

@@ -9,7 +9,8 @@ interface GltfJson {
     primitives?: { attributes?: Record<string, number> }[];
   }[];
   skins?: { joints: number[] }[];
-  animations?: { name?: string }[];
+  animations?: { name: string; samplers: { input: number }[] }[];
+  accessors: { max: number[] }[];
   images?: { mimeType?: string }[];
   extensionsUsed?: string[];
 }
@@ -26,6 +27,8 @@ const CLIPS = [
   "stumble",
   "taunt_toss",
 ];
+// Last frames at 30 fps, in CLIPS order, from the original shipped assets.
+const END_FRAMES = [39, 23, 33, 60, 29, 31, 24, 29, 23, 27];
 const MAX_BYTES = 430 * 1024;
 
 function readGlb(file: string): { bytes: number; json: GltfJson } {
@@ -49,13 +52,20 @@ describe.each([
   it("ships compressed and within the size budget", () => {
     expect(bytes).toBeLessThanOrEqual(MAX_BYTES);
     expect(json.extensionsUsed).toContain("KHR_draco_mesh_compression");
+    expect(json.images?.length).toBeGreaterThan(0);
     expect(json.images?.every((i) => i.mimeType === "image/webp")).toBe(true);
   });
 
   it("keeps the shared 36-joint rig and every gameplay clip", () => {
     expect(json.skins?.[0]?.joints.length).toBe(36);
-    const clips = (json.animations ?? []).map((a) => a.name).sort();
-    expect(clips).toEqual(CLIPS);
+    const clips = [...(json.animations ?? [])].sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
+    expect(clips.map((a) => a.name)).toEqual(CLIPS);
+    clips.forEach(({ samplers }, i) => {
+      const times = samplers.map(({ input }) => json.accessors[input].max[0]);
+      expect(Math.max(...times)).toBeCloseTo(END_FRAMES[i] / 30, 5);
+    });
   });
 
   it("is named for its own character and includes smoothed outline normals", () => {

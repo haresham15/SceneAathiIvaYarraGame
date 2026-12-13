@@ -619,7 +619,7 @@ def export_and_optimize_glb(objects_to_export, raw_glb_path, out_glb_path, tex_s
         export_animations=True,
         export_animation_mode="ACTIONS",
         export_nla_strips=False,
-        export_optimize_animation_size=False,
+        export_optimize_animation_size=True,
         export_anim_slide_to_zero=True,
         export_def_bones=False,
         export_morph=has_morphs,
@@ -631,13 +631,13 @@ def export_and_optimize_glb(objects_to_export, raw_glb_path, out_glb_path, tex_s
     bpy.ops.export_scene.gltf(**kwargs)
 
     # Multi-stage GLTF optimization preserving COLOR_0, JOINTS, WebP textures & 10 animation clips <= budget
-    npx = "npx.cmd" if os.name == "nt" else "npx"
-    s1 = out_glb_path + ".s1.glb"
-    s2 = out_glb_path + ".s2.glb"
-    s3 = out_glb_path + ".s3.glb"
+    cli = os.path.join(ROOT, "node_modules", "@gltf-transform", "cli", "bin", "cli.js")
+    s1 = raw_glb_path + ".s1.glb"
+    s2 = raw_glb_path + ".s2.glb"
+    s3 = raw_glb_path + ".s3.glb"
 
     def run_cli(args):
-        proc = subprocess.run([npx, "--yes", "@gltf-transform/cli", *args], cwd=ROOT, capture_output=True, text=True)
+        proc = subprocess.run(["node", cli, *args], cwd=ROOT, capture_output=True, text=True)
         if proc.returncode != 0:
             raise RuntimeError(f"gltf-transform {' '.join(args)} failed ({proc.returncode}):\n{proc.stdout}\n{proc.stderr}")
 
@@ -660,13 +660,15 @@ def export_and_optimize_glb(objects_to_export, raw_glb_path, out_glb_path, tex_s
     run_cli(opt_args)
     run_cli(["webp", s1, s2, "--quality", "66"])
     run_cli(["resample", s2, s3, "--tolerance", "0.015"])
+    # Preserve narrow finger caps and the small UV islands on skinned characters.
+    precision = "14" if any(ob.type == "ARMATURE" for ob in objects_to_export) else "12"
     run_cli([
         "draco",
         s3,
         out_glb_path,
-        "--quantize-position", "12",
+        "--quantize-position", precision,
         "--quantize-normal", "8",
-        "--quantize-texcoord", "12",
+        "--quantize-texcoord", precision,
         "--quantize-color", "7",
         "--quantize-generic", "8",
         "--encode-speed", "2",

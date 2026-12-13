@@ -578,7 +578,7 @@ function RunnerModelBridge({
           character="EASWARAN"
           clip={easwaranClip}
           timeScale={1.18}
-          outlineWidth={0.011}
+          outlineWidth={0.008}
           castShadow={false}
         />
       </group>
@@ -609,7 +609,7 @@ function RunnerModelBridge({
           overdriveActive={overdrive}
           glitchSlice={glitchSlice}
           negativeFlash={negativeFlash}
-          outlineWidth={0.01}
+          outlineWidth={0.008}
           castShadow={false}
         />
       </group>

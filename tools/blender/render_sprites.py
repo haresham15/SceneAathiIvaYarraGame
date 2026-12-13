@@ -84,7 +84,7 @@ def set_action_fraction(rig, action_name, frac):
 
 
 def render_character_combat(char_id, blend_name, rig_name, mesh_name):
-    blend_path = os.path.join(ROOT, "work", "blends", blend_name)
+    blend_path = os.path.join(ROOT, "assets", "models", blend_name)
     bpy.ops.wm.open_mainfile(filepath=blend_path)
     rig = bpy.data.objects[rig_name]
     mesh = bpy.data.objects[mesh_name]
@@ -94,16 +94,22 @@ def render_character_combat(char_id, blend_name, rig_name, mesh_name):
         for tr in list(rig.animation_data.nla_tracks):
             rig.animation_data.nla_tracks.remove(tr)
 
-    # 3/4 side profile facing right (+X screen): camera from (+2.8, -1.65, 0.96)
-    sc, _ = configure_ortho_scene(
-        [mesh],
-        cam_pos=(2.8, -1.75, 0.98),
+    # Renderer mirrors only the opponent. All source strips must face screen right.
+    sc, cam = configure_ortho_scene(
+        [mesh, rig],
+        cam_pos=(-2.8, -1.85, 0.98),
         aim_pt=(0.0, 0.0, 0.88),
         ortho_scale=2.25,
         res_x=256,
         res_y=256,
     )
 
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples = 8
+    sc.cycles.max_bounces = 1
+    sc.cycles.use_denoising = True
+    sc.render.use_persistent_data = True
+    sc.world.node_tree.nodes.get("Background").inputs[1].default_value = .48
     out_dir = os.path.join(RAW_DIR, f"{char_id}_combat")
     os.makedirs(out_dir, exist_ok=True)
     frames_spec = [
@@ -116,9 +122,21 @@ def render_character_combat(char_id, blend_name, rig_name, mesh_name):
         ("jump", 0.45),
         ("slide", 0.45),
     ]
+    if char_id == "easwaran":
+        frames_spec[0] = ("clash_block", .55)
+        frames_spec[7] = ("clash_knockout", .6)
     for idx, (clip, frac) in enumerate(frames_spec):
         set_action_fraction(rig, clip, frac)
         sc.render.filepath = os.path.join(out_dir, f"{idx:02d}.png")
+        bpy.ops.render.render(write_still=True)
+
+    if char_id == "inbaraj":
+        set_action_fraction(rig, "run_chase", .12)
+        cam.location = (0, 4, .88)
+        cam.rotation_euler = (Vector((0,0,.88)) - cam.location).to_track_quat("-Z","Y").to_euler()
+        cam.data.ortho_scale = 1.93
+        sc.render.resolution_x, sc.render.resolution_y = 97, 220
+        sc.render.filepath = os.path.join(ROOT, "public/assets/sprites/inba_locker_rear.png")
         bpy.ops.render.render(write_still=True)
 
 
@@ -217,8 +235,9 @@ def main():
     render_character_combat("inbaraj", "inbaraj_rebuilt.blend", "Inbaraj_Rig", "Inbaraj_Mesh")
     render_character_combat("maya", "maya_rebuilt.blend", "Maya_Rig", "Maya_Mesh")
     render_character_combat("easwaran", "easwaran_rebuilt.blend", "Easwaran_Rig", "Easwaran_Mesh")
-    render_bystanders()
-    render_props_sprites()
+    if "--characters" not in sys.argv:
+        render_bystanders()
+        render_props_sprites()
     print("@@SPRITES_RAW_DONE@@")
 
 
