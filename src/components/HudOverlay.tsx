@@ -30,7 +30,16 @@ export function HudOverlay({
 
   const isClash = hud.phase === "CLASH_2D";
   const isBonus2D = hud.phase === "BONUS_2D";
+  const exprKey = hud.comms.speaker === "INBARAJ" ? "inbaComms" : "mayaComms";
+  const exprSet = atlas?.expressionImages?.[exprKey];
+  const moodImg =
+    hud.comms.mood === "HYPE"
+      ? (exprSet?.hype ?? exprSet?.neutral)
+      : hud.comms.mood === "ALERT"
+        ? (exprSet?.alert ?? exprSet?.neutral)
+        : exprSet?.neutral;
   const tierBComms =
+    moodImg ??
     atlas?.tierBImages[
       hud.comms.speaker === "INBARAJ" ? "inbaComms" : "mayaComms"
     ];
@@ -113,22 +122,29 @@ export function HudOverlay({
                       ? PALETTE.HOT_MAGENTA
                       : PALETTE.ELECTRIC_CYAN
                   }`,
-                  backgroundColor: PALETTE.DARK_PURPLE,
+                  background: `radial-gradient(circle at 50% 62%, ${
+                    hud.comms.mood === "HYPE"
+                      ? "rgba(255, 209, 102, 0.36)"
+                      : hud.comms.mood === "ALERT"
+                        ? "rgba(255, 42, 133, 0.34)"
+                        : "rgba(0, 240, 255, 0.22)"
+                  } 0%, ${PALETTE.DARK_PURPLE} 86%)`,
                   boxShadow: `2px 2px 0 ${PALETTE.INK_BLACK}`,
                 }}
               >
                 {hasTierBComms && tierBComms ? (
                   <img
                     src={tierBComms.src}
-                    alt={`${hud.comms.speaker} Live Comms`}
+                    alt={`${hud.comms.speaker} ${hud.comms.mood} Live Comms`}
                     style={{
                       width: "100%",
                       height: "100%",
-                      objectFit: "cover",
+                      objectFit: "contain",
                       display: "block",
+                      transformOrigin: "50% 85%",
                       transform:
                         hud.comms.talkFrame % 2 === 1
-                          ? "scale(1.04)"
+                          ? "translateY(-1.5px) scale(1.04)"
                           : "scale(1)",
                     }}
                   />
@@ -166,12 +182,45 @@ export function HudOverlay({
             >
               <div
                 style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "6px",
                   color: PALETTE.ELECTRIC_CYAN,
                   fontSize: "8px",
                   marginBottom: "2px",
                 }}
               >
-                {hud.comms.speaker} {hud.silentMode ? "[SILENT]" : ""}
+                <span>
+                  {hud.comms.speaker} {hud.silentMode ? "[SILENT]" : ""}
+                </span>
+                <span
+                  aria-hidden="true"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "flex-end",
+                    gap: "1.5px",
+                    height: "8px",
+                  }}
+                >
+                  {[0, 1, 2].map((bar) => {
+                    const activeH =
+                      ((hud.comms.talkFrame + bar) % 3) * 2.5 + 2.5;
+                    return (
+                      <span
+                        key={bar}
+                        style={{
+                          width: "2px",
+                          height: `${activeH}px`,
+                          backgroundColor:
+                            hud.comms.mood === "HYPE"
+                              ? PALETTE.ACID_YELLOW
+                              : PALETTE.ELECTRIC_CYAN,
+                        }}
+                      />
+                    );
+                  })}
+                </span>
               </div>
               <div>{hud.comms.callout}</div>
             </div>
@@ -422,11 +471,15 @@ export function HudOverlay({
           }}
         >
           <div
+            role="status"
             style={{
               fontFamily: "var(--font-display)",
               fontSize: "clamp(10px, 1.4vw, 13px)",
               color: PALETTE.ACID_YELLOW,
-              textShadow: `2px 2px 0 ${PALETTE.INK_BLACK}`,
+              backgroundColor: "rgba(13, 10, 20, 0.9)",
+              border: `1.5px solid ${PALETTE.ACID_YELLOW}`,
+              padding: "4px 10px",
+              textAlign: "center",
             }}
           >
             AATHIRAM CLASH! MASH TAP / SPACE / CLICK (

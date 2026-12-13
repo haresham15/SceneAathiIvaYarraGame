@@ -66,46 +66,75 @@ export function BootTitleOverlay({
 
     const startTs = performance.now();
     let rafId = 0;
-    // Reduced motion: one still frame (no spin, drift, lightning flicker or wipe).
     const stillFrame =
       typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
+        new URLSearchParams(window.location.search).get("reducedMotion") ===
+          "1");
+
+    const splashParallax =
+      hud.phase === "SPLASH_PLAYER01"
+        ? (atlas.parallaxLayers.suriyaSplash ??
+          atlas.parallaxLayers.suriya_splash)
+        : (atlas.parallaxLayers.mayaUnlockedSplash ??
+          atlas.parallaxLayers.maya_unlocked);
+    const has3Plane = Boolean(splashParallax?.scene);
 
     const drawFrame = (now: number) => {
       const elapsed = stillFrame ? 1000 : now - startTs;
       const sec = elapsed / 1000;
-      ctx.imageSmoothingEnabled = false;
+      ctx.imageSmoothingEnabled = has3Plane;
       ctx.clearRect(0, 0, 480, 270);
 
-      // Layer 1: Rotating Ben-Day halftone starburst background
+      // Layer 1: Rotating Ben-Day halftone starburst or deep sky backdrop
       ctx.save();
       ctx.fillStyle = PALETTE.DARK_PURPLE;
       ctx.fillRect(0, 0, 480, 270);
-      ctx.translate(240, 135);
-      ctx.rotate(sec * 0.22);
-      for (let i = 0; i < 12; i++) {
-        ctx.rotate((Math.PI * 2) / 12);
-        ctx.fillStyle =
-          i % 2 === 0 ? "rgba(255, 42, 133, 0.26)" : "rgba(0, 240, 255, 0.16)";
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(-26, -280);
-        ctx.lineTo(26, -280);
-        ctx.closePath();
-        ctx.fill();
+      if (has3Plane && splashParallax?.scene) {
+        const bgShiftX = stillFrame ? 0 : Math.sin(sec * 0.9) * 3;
+        ctx.drawImage(splashParallax.scene, bgShiftX - 6, -4, 492, 278);
+        ctx.fillStyle = "rgba(13, 10, 20, 0.18)";
+        ctx.fillRect(0, 0, 480, 270);
+      } else {
+        ctx.translate(240, 135);
+        ctx.rotate(sec * 0.22);
+        for (let i = 0; i < 12; i++) {
+          ctx.rotate((Math.PI * 2) / 12);
+          ctx.fillStyle =
+            i % 2 === 0
+              ? "rgba(255, 42, 133, 0.26)"
+              : "rgba(0, 240, 255, 0.16)";
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(-26, -280);
+          ctx.lineTo(26, -280);
+          ctx.closePath();
+          ctx.fill();
+        }
       }
       ctx.restore();
 
-      // Layer 2: Enlarged semi-transparent 0.5x drifting character echo silhouette
-      const echoShiftX = Math.sin(sec * 1.4) * 10 - 14;
-      ctx.save();
-      ctx.globalAlpha = 0.28;
-      ctx.drawImage(source, echoShiftX, -12, 512, 288);
-      ctx.restore();
-
-      // Layer 3: Razor-sharp foreground comic layer + crackling 3-frame cyan lightning arcs
-      const fgShiftX = Math.sin(sec * 1.4) * 4;
-      ctx.drawImage(source, fgShiftX, 0, 480, 270);
+      // Layer 2 & 3: True 3-plane parallax (no blurry 0.28 ghost echo!)
+      if (has3Plane && splashParallax) {
+        const midShiftX = stillFrame ? 0 : Math.sin(sec * 1.3) * 8;
+        const midShiftY = stillFrame ? 0 : Math.cos(sec * 1.1) * 2;
+        if (splashParallax.mid) {
+          ctx.drawImage(
+            splashParallax.mid,
+            midShiftX - 8,
+            midShiftY - 4,
+            496,
+            278,
+          );
+        }
+        if (splashParallax.near) {
+          const nearShiftX = stillFrame ? 0 : Math.sin(sec * 1.6) * 16;
+          ctx.drawImage(splashParallax.near, nearShiftX - 18, -6, 516, 282);
+        }
+      } else {
+        const fgShiftX = stillFrame ? 0 : Math.sin(sec * 1.4) * 4;
+        ctx.drawImage(source, fgShiftX, 0, 480, 270);
+      }
 
       const arcFrame = Math.floor(elapsed / 90) % 3;
       ctx.save();
@@ -253,19 +282,70 @@ export function BootTitleOverlay({
         overflow: "hidden",
       }}
     >
+      {/* Nano Banana 3-Plane Boot Title Parallax Backdrop + Halftone Overlays */}
+      {atlas?.parallaxLayers.bootTitle?.scene && (
+        <img
+          src={atlas.parallaxLayers.bootTitle.scene.src}
+          alt=""
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            opacity: 0.62,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+      {atlas?.parallaxLayers.bootTitle?.mid && (
+        <img
+          src={atlas.parallaxLayers.bootTitle.mid.src}
+          alt=""
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            opacity: 0.78,
+            pointerEvents: "none",
+          }}
+        />
+      )}
+      {atlas?.parallaxLayers.bootTitle?.near && (
+        <img
+          src={atlas.parallaxLayers.bootTitle.near.src}
+          alt=""
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            inset: 0,
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            opacity: 0.85,
+            pointerEvents: "none",
+          }}
+        />
+      )}
       {/* Pixelated Magenta Checkerboard + Beveled Wallpaper SCENE Watermark (Ref 01) */}
       <div
         aria-hidden="true"
         style={{
           position: "absolute",
           inset: 0,
-          backgroundImage: `linear-gradient(45deg, rgba(13,10,20,0.28) 25%, transparent 25%), linear-gradient(-45deg, rgba(13,10,20,0.28) 25%, transparent 25%), radial-gradient(${PALETTE.DEEP_PURPLE} 2.6px, transparent 2.6px)`,
+          backgroundImage: `linear-gradient(45deg, rgba(13,10,20,0.42) 25%, transparent 25%), linear-gradient(-45deg, rgba(13,10,20,0.42) 25%, transparent 25%), radial-gradient(${PALETTE.DEEP_PURPLE} 2.6px, transparent 2.6px)`,
           backgroundSize: "14px 14px, 14px 14px, 10px 10px",
-          opacity: 0.78,
+          opacity: 0.65,
           pointerEvents: "none",
         }}
       />
-      <SceneWatermarkBackdrop />
+      <SceneWatermarkBackdrop
+        emblemUrl={atlas?.parallaxLayers.sceneEmblem?.scene?.src ?? null}
+      />
       {/* Center Vertical Vignette Column (Ref 01) */}
       <div
         aria-hidden="true"

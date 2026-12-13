@@ -161,6 +161,7 @@ export class GameEngine {
   private nearMissPopup: { label: string; ttlMs: number } | null = null;
   private doubleSyncChain: DoubleSyncChain | null = null;
   private aathiramPerfectDrop: boolean | null = null;
+  private climaxPreviewFrozen = false;
   private clashCounter: ClashCounterState = createClashCounterState();
   private bonus2D: BonusStageState | null = null;
   private bonus2DStandalone = false;
@@ -1341,6 +1342,7 @@ export class GameEngine {
   }
 
   private tickAathiramClimax(stepMs: number): void {
+    if (this.climaxPreviewFrozen) return;
     const res = this.aathiram.step(stepMs);
     if (res.state.chromaticSliceMs > 0) {
       this.rgbSliceMs = Math.max(this.rgbSliceMs, res.state.chromaticSliceMs);
@@ -2000,6 +2002,16 @@ export class GameEngine {
   public setExternal3DPlayer(enabled: boolean): void {
     this.external3DPlayer = enabled;
     this.worldScratch.use3DCharacters = enabled;
+  }
+
+  /** Test/screenshot helper: inspect exact Aathiram beat-drop timing without altering PRD progression. */
+  public previewClimaxFrame(elapsedMs: number): void {
+    this.climaxPreviewFrozen = false;
+    this.enterAathiramClimax();
+    this.tickAathiramClimax(Math.max(0, Math.min(3500, elapsedMs)));
+    this.climaxPreviewFrozen = this.phase === "AATHIRAM_CLIMAX";
+    this.renderFrame();
+    this.pushHudSnapshot(true);
   }
 
   public getWorldSnapshot(): RenderableWorld {

@@ -13,3 +13,4 @@ graphify-out/
 build/
 __pycache__/
 *.pyc
+work/

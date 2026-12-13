@@ -58,11 +58,15 @@ export function CharacterLocker({
     profile.selectedCharacter,
   );
   const [bannerActive, setBannerActive] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(() =>
-    typeof window !== "undefined" && window.matchMedia
-      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      : false,
-  );
+  const [reducedMotion, setReducedMotion] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const force =
+      new URLSearchParams(window.location.search).get("reducedMotion") === "1";
+    return (
+      force ||
+      Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)
+    );
+  });
   const [passwordInput, setPasswordInput] = useState("");
   const [tagInput, setTagInput] = useState(profile.playerTag);
   const passwordInputRef = useRef<HTMLInputElement | null>(null);

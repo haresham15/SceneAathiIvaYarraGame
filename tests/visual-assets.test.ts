@@ -52,5 +52,8 @@ describe("Visual replica assets and tokens", () => {
     );
     expect(manifest.comics.inbaComms).toBe("/assets/comics/inba_comms.webp");
     expect(manifest.comics.mayaComms).toBe("/assets/comics/maya_comms.webp");
+    expect(manifest.parallax).toBeDefined();
+    expect(manifest.expressions).toBeDefined();
+    expect(manifest.spriteStrips).toBeDefined();
   });
 });

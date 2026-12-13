@@ -18,6 +18,27 @@ import type { ShopfrontKind } from "./StorefrontPainter";
 import { bakeComicAtlas, type ComicAtlas } from "./ComicPortraitPainter";
 import { PersistenceService } from "../storage/Persistence";
 
+export interface ParallaxImageLayerSet {
+  scene: HTMLImageElement | null;
+  mid: HTMLImageElement | null;
+  near: HTMLImageElement | null;
+  wipe: HTMLImageElement | null;
+}
+
+export interface CommsExpressionImages {
+  neutral: HTMLImageElement | null;
+  alert: HTMLImageElement | null;
+  hype: HTMLImageElement | null;
+}
+
+export interface SpriteStripAsset {
+  image: HTMLImageElement;
+  whiteRimImage: HTMLImageElement | null;
+  frames: number;
+  frameWidth: number;
+  frameHeight: number;
+}
+
 export interface GameAssetAtlas {
   sprites: Record<CharacterId, CharacterSpriteSet>;
   easwaran: VillainSpriteSet;
@@ -27,6 +48,9 @@ export interface GameAssetAtlas {
   comics: ComicAtlas;
   tierBManifest: TierBAssetManifest | null;
   tierBImages: Record<string, HTMLImageElement>;
+  parallaxLayers: Record<string, ParallaxImageLayerSet>;
+  expressionImages: Record<string, CommsExpressionImages>;
+  spriteStrips: Record<string, SpriteStripAsset>;
 }
 
 function yieldFrame(): Promise<void> {
@@ -47,46 +71,155 @@ async function waitForFontsWithTimeout(timeoutMs = 1500): Promise<void> {
   ]);
 }
 
+function loadImageSafe(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    if (typeof Image === "undefined" || !src) {
+      resolve(null);
+      return;
+    }
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null); // Clean Tier-A fallback, zero console errors
+    img.src = src;
+  });
+}
+
+function warmDecodeOffscreenImages(images: HTMLImageElement[]): void {
+  const kick = () => {
+    for (const img of images) {
+      if (typeof img.decode === "function") {
+        img.decode().catch(() => undefined);
+      }
+    }
+  };
+  if (typeof requestAnimationFrame !== "undefined") {
+    requestAnimationFrame(() => setTimeout(kick, 60));
+  } else {
+    setTimeout(kick, 60);
+  }
+}
+
 async function loadOptionalTierBManifest(): Promise<{
   manifest: TierBAssetManifest | null;
   images: Record<string, HTMLImageElement>;
+  parallaxLayers: Record<string, ParallaxImageLayerSet>;
+  expressionImages: Record<string, CommsExpressionImages>;
+  spriteStrips: Record<string, SpriteStripAsset>;
 }> {
   const images: Record<string, HTMLImageElement> = {};
-  if (typeof fetch === "undefined") return { manifest: null, images };
+  const parallaxLayers: Record<string, ParallaxImageLayerSet> = {};
+  const expressionImages: Record<string, CommsExpressionImages> = {};
+  const spriteStrips: Record<string, SpriteStripAsset> = {};
+  if (typeof fetch === "undefined") {
+    return {
+      manifest: null,
+      images,
+      parallaxLayers,
+      expressionImages,
+      spriteStrips,
+    };
+  }
   try {
     const res = await fetch("/assets/manifest.json", { cache: "no-cache" });
-    if (!res.ok) return { manifest: null, images };
+    if (!res.ok) {
+      return {
+        manifest: null,
+        images,
+        parallaxLayers,
+        expressionImages,
+        spriteStrips,
+      };
+    }
     const manifest = (await res.json()) as TierBAssetManifest;
     const entries = [
       ...Object.entries(manifest.sprites ?? {}),
       ...Object.entries(manifest.comics ?? {}),
+      ...Object.entries(manifest.tierBImages ?? {}),
     ].filter(
       (pair): pair is [string, string] =>
         typeof pair[1] === "string" && pair[1].length > 0,
     );
 
-    await Promise.all(
-      entries.map(
-        ([key, src]) =>
-          new Promise<void>((resolve) => {
-            if (typeof Image === "undefined") {
-              resolve();
-              return;
-            }
-            const img = new Image();
-            img.onload = () => {
-              images[key] = img;
-              resolve();
-            };
-            img.onerror = () => resolve(); // Clean Tier-A fallback, zero console errors
-            img.src = src;
-          }),
-      ),
+    const offscreenWarmList: HTMLImageElement[] = [];
+
+    const coreLoads = entries.map(async ([key, src]) => {
+      const img = await loadImageSafe(src);
+      if (img) images[key] = img;
+    });
+
+    const parallaxLoads = Object.entries(manifest.parallax ?? {}).map(
+      async ([key, layerSpec]) => {
+        if (!layerSpec) return;
+        const [scene, mid, near, wipe] = await Promise.all([
+          layerSpec.scene ? loadImageSafe(layerSpec.scene) : null,
+          layerSpec.mid ? loadImageSafe(layerSpec.mid) : null,
+          layerSpec.near ? loadImageSafe(layerSpec.near) : null,
+          layerSpec.wipe ? loadImageSafe(layerSpec.wipe) : null,
+        ]);
+        parallaxLayers[key] = { scene, mid, near, wipe };
+        for (const el of [scene, mid, near, wipe]) {
+          if (el && key !== "bootTitle") offscreenWarmList.push(el);
+        }
+      },
     );
 
-    return { manifest, images };
+    const expressionLoads = Object.entries(manifest.expressions ?? {}).map(
+      async ([key, exprSpec]) => {
+        if (!exprSpec) return;
+        const [neutral, alert, hype] = await Promise.all([
+          exprSpec.neutral ? loadImageSafe(exprSpec.neutral) : null,
+          exprSpec.alert ? loadImageSafe(exprSpec.alert) : null,
+          exprSpec.hype ? loadImageSafe(exprSpec.hype) : null,
+        ]);
+        expressionImages[key] = { neutral, alert, hype };
+      },
+    );
+
+    const stripLoads = Object.entries(manifest.spriteStrips ?? {}).map(
+      async ([key, stripSpec]) => {
+        if (!stripSpec || !stripSpec.src) return;
+        const [image, whiteRimImage] = await Promise.all([
+          loadImageSafe(stripSpec.src),
+          stripSpec.whiteRimSrc ? loadImageSafe(stripSpec.whiteRimSrc) : null,
+        ]);
+        if (image) {
+          spriteStrips[key] = {
+            image,
+            whiteRimImage,
+            frames: Math.max(1, stripSpec.frames),
+            frameWidth: stripSpec.frameWidth,
+            frameHeight: stripSpec.frameHeight,
+          };
+        }
+      },
+    );
+
+    await Promise.all([
+      ...coreLoads,
+      ...parallaxLoads,
+      ...expressionLoads,
+      ...stripLoads,
+    ]);
+
+    if (offscreenWarmList.length > 0) {
+      warmDecodeOffscreenImages(offscreenWarmList);
+    }
+
+    return {
+      manifest,
+      images,
+      parallaxLayers,
+      expressionImages,
+      spriteStrips,
+    };
   } catch {
-    return { manifest: null, images };
+    return {
+      manifest: null,
+      images,
+      parallaxLayers,
+      expressionImages,
+      spriteStrips,
+    };
   }
 }
 
@@ -169,5 +302,8 @@ export async function compileGameAtlas(
     comics,
     tierBManifest: tierB.manifest,
     tierBImages: tierB.images,
+    parallaxLayers: tierB.parallaxLayers,
+    expressionImages: tierB.expressionImages,
+    spriteStrips: tierB.spriteStrips,
   };
 }

@@ -242,12 +242,11 @@ export function InbarajLockerStage({
       <CanvasErrorBoundary fallback={null}>
         <Canvas
           shadows
-          dpr={0.38}
-          className="pixel-canvas"
+          dpr={[0.8, 1.5]}
           camera={{ position: [0, 1.03, 3.28], fov: 31, near: 0.1, far: 30 }}
           gl={{
             alpha: true,
-            antialias: false,
+            antialias: true,
             powerPreference: "high-performance",
             toneMapping: THREE.ACESFilmicToneMapping,
             toneMappingExposure: 1.06,

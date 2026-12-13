@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Optional Tier-B user-supplied PNG/MP3 asset overrides. Null entries cleanly fall back to Tier-A procedural offscreen canvas & Web Audio assets.",
+  "description": "Optional Tier-B user-supplied PNG/MP3/WebP/GLB overrides. Null entries cleanly fall back to Tier-A procedural offscreen canvas & Web Audio assets.",
   "sprites": {
     "inbarajSheet": "/assets/sprites/inba_locker_rear.png",
     "mayaSheet": null,
@@ -18,10 +18,131 @@
     "iSeeYouGesture": "/assets/comics/i_see_you_inba.webp",
     "loungingMaya": "/assets/comics/lounging_maya.webp",
     "inbaComms": "/assets/comics/inba_comms.webp",
-    "mayaComms": "/assets/comics/maya_comms.webp"
+    "mayaComms": "/assets/comics/maya_comms.webp",
+    "loungingMaya": "/assets/comics/lounging_maya.webp"
+  },
+  "parallax": {
+    "bootTitle": {
+      "scene": "/assets/parallax/boot_scene.webp",
+      "mid": "/assets/parallax/boot_mid.webp",
+      "near": "/assets/parallax/boot_near.webp"
+    },
+    "suriyaSplash": {
+      "scene": "/assets/parallax/suriya_splash_scene.webp",
+      "mid": "/assets/parallax/suriya_splash_mid.webp",
+      "near": "/assets/parallax/suriya_splash_near.webp"
+    },
+    "mayaUnlockedSplash": {
+      "scene": "/assets/parallax/maya_unlocked_scene.webp",
+      "mid": "/assets/parallax/maya_unlocked_mid.webp",
+      "near": "/assets/parallax/maya_unlocked_near.webp"
+    },
+    "carRoofInba": {
+      "scene": "/assets/parallax/car_roof_inba_scene.webp",
+      "mid": "/assets/parallax/car_roof_inba_mid.webp",
+      "near": "/assets/parallax/car_roof_inba_near.webp"
+    },
+    "iSeeYouGesture": {
+      "scene": "/assets/parallax/i_see_you_inba_scene.webp",
+      "mid": "/assets/parallax/i_see_you_inba_mid.webp",
+      "near": "/assets/parallax/i_see_you_inba_near.webp"
+    },
+    "bazaarArena": {
+      "scene": "/assets/parallax/arena_sky.webp",
+      "mid": "/assets/parallax/arena_mid.webp",
+      "near": "/assets/parallax/arena_near.webp"
+    },
+    "horizonSunset": {
+      "scene": "/assets/parallax/horizon_sunset.webp"
+    },
+    "horizonMonsoon": {
+      "scene": "/assets/parallax/horizon_monsoon.webp"
+    },
+    "horizonMidnight": {
+      "scene": "/assets/parallax/horizon_midnight.webp"
+    },
+    "suriya_splash": {
+      "scene": "/assets/parallax/suriya_splash_scene.webp",
+      "mid": "/assets/parallax/suriya_splash_mid.webp",
+      "near": "/assets/parallax/suriya_splash_near.webp"
+    },
+    "maya_unlocked": {
+      "scene": "/assets/parallax/maya_unlocked_scene.webp",
+      "mid": "/assets/parallax/maya_unlocked_mid.webp",
+      "near": "/assets/parallax/maya_unlocked_near.webp"
+    },
+    "car_roof_inba": {
+      "scene": "/assets/parallax/car_roof_inba_scene.webp",
+      "mid": "/assets/parallax/car_roof_inba_mid.webp",
+      "near": "/assets/parallax/car_roof_inba_near.webp"
+    },
+    "i_see_you_inba": {
+      "scene": "/assets/parallax/i_see_you_inba_scene.webp",
+      "mid": "/assets/parallax/i_see_you_inba_mid.webp",
+      "near": "/assets/parallax/i_see_you_inba_near.webp"
+    },
+    "sceneEmblem": {
+      "scene": "/assets/vectors/scene_emblem_plate.webp"
+    }
+  },
+  "expressions": {
+    "mayaComms": {
+      "neutral": "/assets/expressions/maya_comms_neutral.webp",
+      "alert": "/assets/expressions/maya_comms_alert.webp",
+      "hype": "/assets/expressions/maya_comms_hype.webp"
+    },
+    "inbaComms": {
+      "neutral": "/assets/expressions/inba_comms_neutral.webp",
+      "alert": "/assets/expressions/inba_comms_alert.webp",
+      "hype": "/assets/expressions/inba_comms_hype.webp"
+    }
+  },
+  "spriteStrips": {
+    "inbarajCombat2D": {
+      "src": "/assets/sprites/inbaraj_combat_strip.webp",
+      "frames": 8,
+      "frameWidth": 192,
+      "frameHeight": 256
+    },
+    "mayaCombat2D": {
+      "src": "/assets/sprites/maya_combat_strip.webp",
+      "frames": 8,
+      "frameWidth": 192,
+      "frameHeight": 256
+    },
+    "easwaranCombat2D": {
+      "src": "/assets/sprites/easwaran_combat_strip.webp",
+      "frames": 8,
+      "frameWidth": 192,
+      "frameHeight": 256
+    },
+    "bystanders": {
+      "src": "/assets/sprites/bystanders_strip.webp",
+      "frames": 4,
+      "frameWidth": 160,
+      "frameHeight": 224
+    },
+    "trophyCup": {
+      "src": "/assets/sprites/trophy_cup.webp",
+      "frames": 1,
+      "frameWidth": 256,
+      "frameHeight": 256
+    },
+    "autoRickshaw": {
+      "src": "/assets/sprites/auto_rickshaw_strip.webp",
+      "frames": 2,
+      "frameWidth": 320,
+      "frameHeight": 256
+    }
+  },
+  "models": {
+    "ambassadorCar": "/models/ambassador_car.glb"
   },
   "audio": {
     "chaseLoop": null,
     "aathiramDrop": null
+  },
+  "tierBImages": {
+    "loungingMaya": "/assets/comics/lounging_maya_2k.webp"
   }
 }

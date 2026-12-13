@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 
 interface GltfJson {
   nodes: { name?: string }[];
-  meshes: { name?: string }[];
+  meshes: {
+    name?: string;
+    primitives?: { attributes?: Record<string, number> }[];
+  }[];
   skins?: { joints: number[] }[];
   animations?: { name?: string }[];
   images?: { mimeType?: string }[];
@@ -13,11 +16,15 @@ interface GltfJson {
 
 const CLIPS = [
   "car_roof_gesture",
+  "clash_block",
+  "clash_knockout",
   "idle_hero",
   "jump",
   "punch_combo",
   "run_chase",
   "slide",
+  "stumble",
+  "taunt_toss",
 ];
 const MAX_BYTES = 430 * 1024;
 
@@ -51,9 +58,12 @@ describe.each([
     expect(clips).toEqual(CLIPS);
   });
 
-  it("is named for its own character", () => {
+  it("is named for its own character and includes smoothed outline normals", () => {
     const names = json.nodes.map((n) => n.name);
     expect(names).toContain(`${name}_Mesh`);
     expect(names).toContain(`${name}_Rig`);
+    expect(
+      json.meshes?.[0]?.primitives?.[0]?.attributes?.COLOR_0,
+    ).toBeDefined();
   });
 });

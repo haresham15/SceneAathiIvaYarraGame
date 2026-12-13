@@ -35,6 +35,9 @@ export interface ArcadeToonUniforms {
   uRimPower: { value: number };
   uRimStrength: { value: number };
   uOverdriveBoost: { value: number };
+  uGlitchSlice: { value: number };
+  uNegativeFlash: { value: number };
+  uClipMaskTop: { value: number };
 }
 
 export function createToonGradientTexture(): THREE.DataTexture {
@@ -72,6 +75,9 @@ export function createArcadeToonMaterial(
     uRimPower: { value: INBARAJ_SHADER_CONFIG.rimPower },
     uRimStrength: { value: INBARAJ_SHADER_CONFIG.rimStrength },
     uOverdriveBoost: { value: 0.0 },
+    uGlitchSlice: { value: 0.0 },
+    uNegativeFlash: { value: 0.0 },
+    uClipMaskTop: { value: 0.0 },
   };
 
   const toon = new THREE.MeshToonMaterial({
@@ -83,17 +89,19 @@ export function createArcadeToonMaterial(
       INBARAJ_SHADER_CONFIG.normalScale,
     ),
     gradientMap,
+    side: THREE.FrontSide,
+    vertexColors: false,
   });
 
   if (toon.map) {
     toon.map.colorSpace = THREE.SRGBColorSpace;
-    toon.map.minFilter = THREE.NearestFilter;
-    toon.map.magFilter = THREE.NearestFilter;
-    toon.map.generateMipmaps = false;
+    toon.map.minFilter = THREE.LinearMipmapLinearFilter;
+    toon.map.magFilter = THREE.LinearFilter;
+    toon.map.generateMipmaps = true;
     toon.map.needsUpdate = true;
   }
 
-  toon.customProgramCacheKey = () => "inbaraj-arcade-toon-v1";
+  toon.customProgramCacheKey = () => "inbaraj-arcade-toon-v2";
   toon.onBeforeCompile = (shader) => {
     shader.uniforms.uShadowTint = uniforms.uShadowTint;
     shader.uniforms.uShadowFloor = uniforms.uShadowFloor;
@@ -102,6 +110,26 @@ export function createArcadeToonMaterial(
     shader.uniforms.uRimPower = uniforms.uRimPower;
     shader.uniforms.uRimStrength = uniforms.uRimStrength;
     shader.uniforms.uOverdriveBoost = uniforms.uOverdriveBoost;
+    shader.uniforms.uGlitchSlice = uniforms.uGlitchSlice;
+    shader.uniforms.uNegativeFlash = uniforms.uNegativeFlash;
+    shader.uniforms.uClipMaskTop = uniforms.uClipMaskTop;
+
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+uniform float uGlitchSlice;
+varying float vObjY;`,
+      )
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+vObjY = transformed.y;
+if ( uGlitchSlice > 0.001 ) {
+  float band = step( 0.35, fract( transformed.y * 7.5 + uGlitchSlice * 3.1 ) );
+  transformed.x += sin( transformed.y * 44.0 + uGlitchSlice * 28.0 ) * 0.055 * uGlitchSlice * band;
+}`,
+      );
 
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -113,11 +141,15 @@ uniform vec3 uCyanRimColor;
 uniform vec3 uMagentaRimColor;
 uniform float uRimPower;
 uniform float uRimStrength;
-uniform float uOverdriveBoost;`,
+uniform float uOverdriveBoost;
+uniform float uNegativeFlash;
+uniform float uClipMaskTop;
+varying float vObjY;`,
       )
       .replace(
         "#include <opaque_fragment>",
-        `vec3 viewDir = normalize( vViewPosition );
+        `if ( uClipMaskTop > 0.001 && vObjY < uClipMaskTop * 1.9 ) discard;
+vec3 viewDir = normalize( vViewPosition );
 vec3 nrm = normalize( normal );
 float fresnel = pow( clamp( 1.0 - max( dot( nrm, viewDir ), 0.0 ), 0.0, 1.0 ), uRimPower );
 float rimMask = smoothstep( 0.25, 0.72, fresnel );
@@ -126,6 +158,9 @@ float magentaWeight = smoothstep( -0.25, 0.65, nrm.x ) * 0.3;
 vec3 rimGlow = ( uCyanRimColor * cyanWeight + uMagentaRimColor * magentaWeight ) * rimMask * ( uRimStrength + uOverdriveBoost * 0.9 );
 vec3 tintedFloor = diffuseColor.rgb * uShadowTint * uShadowFloor;
 outgoingLight = max( outgoingLight, tintedFloor ) + rimGlow;
+if ( uNegativeFlash > 0.001 ) {
+  outgoingLight = mix( outgoingLight, vec3( 1.0 ) - clamp( outgoingLight, 0.0, 1.0 ), clamp( uNegativeFlash, 0.0, 1.0 ) );
+}
 #include <opaque_fragment>`,
       );
   };
@@ -135,24 +170,34 @@ outgoingLight = max( outgoingLight, tintedFloor ) + rimGlow;
 
 export function createInvertedHullOutlineMaterial(
   width: number = INBARAJ_SHADER_CONFIG.outlineWidth,
+  useSmoothColorAttr: boolean = false,
 ): THREE.MeshBasicMaterial {
   const mat = new THREE.MeshBasicMaterial({
     color: INBARAJ_SHADER_CONFIG.outlineColorHex,
     side: THREE.BackSide,
+    vertexColors: false,
   });
 
-  mat.customProgramCacheKey = () => `inbaraj-outline-${width}`;
+  mat.customProgramCacheKey = () =>
+    `inbaraj-outline-${width}-${useSmoothColorAttr ? "c0" : "nrm"}`;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uOutlineWidth = { value: width };
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
         `#include <common>
-uniform float uOutlineWidth;`,
+uniform float uOutlineWidth;
+${useSmoothColorAttr ? "#ifndef USE_COLOR\nattribute vec3 color;\n#endif" : ""}`,
       )
       .replace(
         "#include <begin_vertex>",
-        `#include <begin_vertex>
+        useSmoothColorAttr
+          ? `#include <begin_vertex>
+vec3 smoothN = color * 2.0 - 1.0;
+float sLen = length( smoothN );
+vec3 outDir = sLen > 0.001 ? smoothN / sLen : normalize( normal );
+transformed += outDir * uOutlineWidth;`
+          : `#include <begin_vertex>
 transformed += normalize( normal ) * uOutlineWidth;`,
       );
   };

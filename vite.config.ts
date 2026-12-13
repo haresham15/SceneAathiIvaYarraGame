@@ -52,7 +52,11 @@ function devLeaderboardApi(): Plugin {
     name: "dev-leaderboard-api",
     apply: "serve",
     configureServer(server) {
-      server.middlewares.use("/api/leaderboard", async (req, res) => {
+      server.middlewares.use("/api/leaderboard", async (req, res, next) => {
+        // connect also prefix-matches "/api/leaderboard.ts" (the module the
+        // client imports types from); only the bare endpoint is the API.
+        const path = (req.originalUrl ?? "").split("?")[0];
+        if (path !== "/api/leaderboard") return next();
         try {
           let body = "";
           for await (const c of req) body += String(c);

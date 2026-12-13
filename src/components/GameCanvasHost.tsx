@@ -83,13 +83,16 @@ export function GameCanvasHost({ engine, onUserGesture }: GameCanvasHostProps) {
     engine.attachCanvas(ctx, orientation);
   }, [engine, orientation]);
 
-  // Reduced motion media query sync
+  // Reduced motion media query sync (+ ?reducedMotion=1 test flag)
   useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return;
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    engine.setReducedMotion(mq.matches);
+    if (typeof window === "undefined") return;
+    const forceReduced =
+      new URLSearchParams(window.location.search).get("reducedMotion") === "1";
+    const mq = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    engine.setReducedMotion(forceReduced || Boolean(mq?.matches));
+    if (!mq) return;
     const onChange = (e: MediaQueryListEvent) =>
-      engine.setReducedMotion(e.matches);
+      engine.setReducedMotion(forceReduced || e.matches);
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, [engine]);
@@ -135,6 +138,7 @@ export function GameCanvasHost({ engine, onUserGesture }: GameCanvasHostProps) {
     hudPhase === "CHASE_3D" ||
     hudPhase === "AATHIRAM_CLIMAX" ||
     hudPhase === "CLASH_2D" ||
+    hudPhase === "BONUS_2D" ||
     hudPhase === "PAUSED" ||
     hudPhase === "RESUME_COUNTDOWN" ||
     hudPhase === "WAVE_CHECKPOINT" ||
@@ -143,6 +147,7 @@ export function GameCanvasHost({ engine, onUserGesture }: GameCanvasHostProps) {
 
   const isRunner3DVisible =
     hudPhase === "CHASE_3D" ||
+    hudPhase === "AATHIRAM_CLIMAX" ||
     hudPhase === "PAUSED" ||
     hudPhase === "RESUME_COUNTDOWN";
 

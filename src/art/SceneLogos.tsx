@@ -179,50 +179,81 @@ export function SceneHeroLogo() {
 }
 
 /**
- * Giant beveled dark-purple wallpaper watermark behind Boot Title Screen (Ref 01).
+ * Giant beveled dark-purple wallpaper watermark behind Boot Title Screen (Ref 01),
+ * optionally framed behind the crisp Nano Banana vector crest emblem plate.
  */
-export function SceneWatermarkBackdrop() {
+export function SceneWatermarkBackdrop({
+  emblemUrl,
+}: {
+  emblemUrl?: string | null;
+}) {
   return (
-    <svg
-      viewBox="0 0 960 540"
-      width="100%"
-      height="100%"
-      preserveAspectRatio="xMidYMid slice"
+    <div
       aria-hidden="true"
       style={{
         position: "absolute",
         inset: 0,
-        opacity: 0.28,
         pointerEvents: "none",
       }}
     >
-      <g transform="translate(480 285) rotate(-14) skewX(-16) translate(-480 -285)">
-        <text
-          x="490"
-          y="355"
-          textAnchor="middle"
-          fontFamily='"Press Start 2P", monospace'
-          fontSize="168"
-          letterSpacing="12"
-          fill="#1B052E"
-        >
-          SCENE
-        </text>
-        <text
-          x="480"
-          y="340"
-          textAnchor="middle"
-          fontFamily='"Press Start 2P", monospace'
-          fontSize="168"
-          letterSpacing="12"
-          fill="#5B0FA8"
-          stroke="#2A0845"
-          strokeWidth="6"
-        >
-          SCENE
-        </text>
-      </g>
-    </svg>
+      {emblemUrl && (
+        <img
+          src={emblemUrl}
+          alt=""
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: "31%",
+            transform: "translate(-50%, -50%)",
+            width: "min(680px, 86vw)",
+            height: "auto",
+            opacity: 0.34,
+            filter: "drop-shadow(0 6px 24px rgba(13, 10, 20, 0.72))",
+            pointerEvents: "none",
+          }}
+        />
+      )}
+      <svg
+        viewBox="0 0 960 540"
+        width="100%"
+        height="100%"
+        preserveAspectRatio="xMidYMid slice"
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          inset: 0,
+          opacity: 0.28,
+          pointerEvents: "none",
+        }}
+      >
+        <g transform="translate(480 285) rotate(-14) skewX(-16) translate(-480 -285)">
+          <text
+            x="490"
+            y="355"
+            textAnchor="middle"
+            fontFamily='"Press Start 2P", monospace'
+            fontSize="168"
+            letterSpacing="12"
+            fill="#1B052E"
+          >
+            SCENE
+          </text>
+          <text
+            x="480"
+            y="340"
+            textAnchor="middle"
+            fontFamily='"Press Start 2P", monospace'
+            fontSize="168"
+            letterSpacing="12"
+            fill="#5B0FA8"
+            stroke="#2A0845"
+            strokeWidth="6"
+          >
+            SCENE
+          </text>
+        </g>
+      </svg>
+    </div>
   );
 }
 

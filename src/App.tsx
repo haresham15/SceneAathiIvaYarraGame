@@ -44,6 +44,7 @@ export function App() {
   );
 
   const [atlas, setAtlas] = useState<GameAssetAtlas | null>(null);
+  const [screenshotPhase, setScreenshotPhase] = useState<string | null>(null);
   const compiledOnce = useRef(false);
 
   const profile = useGameStore((s) => s.profile);
@@ -105,6 +106,9 @@ export function App() {
       const targetScore = params.get("target");
       const tag = params.get("tag");
       const cMode = params.get("mode");
+      if (params.get("reducedMotion") === "1") {
+        engine.setReducedMotion(true);
+      }
       if (challengeSeed && /^\d+$/.test(challengeSeed)) {
         engine.setChallengeParams({
           seed: Number(challengeSeed),
@@ -124,11 +128,58 @@ export function App() {
       persistence,
       (progress) => setBoot(progress),
       () => audio.init(),
-    ).then((builtAtlas) => {
+    ).then(async (builtAtlas) => {
       audio.attachTierBAudio(builtAtlas.tierBManifest?.audio);
       engine.attachAtlas(builtAtlas);
       setAtlas(builtAtlas);
-      engine.setPhase("BOOT_TITLE");
+
+      const params =
+        typeof window !== "undefined"
+          ? new URLSearchParams(window.location.search)
+          : null;
+      const isShot = params?.get("screenshot") === "1";
+      const reqPhase = params?.get("phase") as GamePhase | null;
+      if (isShot && reqPhase) {
+        if (reqPhase === "BONUS_2D") {
+          engine.startBonusStage2D(
+            useGameStore.getState().profile.selectedCharacter,
+            false,
+          );
+        } else if (
+          reqPhase === "CHASE_3D" ||
+          reqPhase === "AATHIRAM_CLIMAX" ||
+          reqPhase === "CLASH_2D" ||
+          reqPhase === "PAUSED"
+        ) {
+          engine.startNewRun(
+            "TAKEDOWN_SPEEDRUN",
+            useGameStore.getState().profile.selectedCharacter,
+          );
+          if (reqPhase === "AATHIRAM_CLIMAX") {
+            const climaxMs = Number(params?.get("climaxMs") ?? 1420);
+            engine.previewClimaxFrame(
+              Number.isFinite(climaxMs) ? climaxMs : 1420,
+            );
+          } else if (reqPhase === "CLASH_2D") {
+            engine.previewClimaxFrame(3500);
+          } else if (reqPhase !== "CHASE_3D") {
+            engine.setPhase(reqPhase);
+          }
+        } else {
+          engine.setPhase(reqPhase);
+        }
+      } else {
+        engine.setPhase("BOOT_TITLE");
+      }
+
+      if (isShot && typeof document !== "undefined") {
+        await document.fonts?.ready;
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() =>
+            setScreenshotPhase(reqPhase ?? "BOOT_TITLE"),
+          ),
+        );
+      }
     });
   }, [audio, engine, persistence, setBoot, setProfile, setSavedSnapshot]);
 
@@ -234,6 +285,14 @@ export function App() {
       }}
     >
       <GameCanvasHost engine={engine} onUserGesture={unlockAudio} />
+      {screenshotPhase && (
+        <div
+          id="screenshot-ready"
+          data-phase={screenshotPhase}
+          aria-hidden="true"
+          style={{ display: "none" }}
+        />
+      )}
       <HudOverlay
         atlas={atlas}
         onAction={(action) => engine.handleAction(action)}

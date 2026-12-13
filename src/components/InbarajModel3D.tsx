@@ -18,7 +18,11 @@ export type InbarajClipName =
   | "jump"
   | "slide"
   | "punch_combo"
-  | "car_roof_gesture";
+  | "car_roof_gesture"
+  | "taunt_toss"
+  | "stumble"
+  | "clash_block"
+  | "clash_knockout";
 
 const MODEL_PATHS: Record<Character3DId, string> = {
   INBARAJ: "/models/inbaraj.glb",
@@ -32,6 +36,9 @@ interface InbarajModel3DProps {
   clip: InbarajClipName;
   timeScale?: number;
   overdriveActive?: boolean;
+  glitchSlice?: number;
+  negativeFlash?: number;
+  clipMaskTop?: number;
   outlineWidth?: number;
   castShadow?: boolean;
 }
@@ -41,6 +48,9 @@ export function InbarajModel3D({
   clip,
   timeScale = 1,
   overdriveActive = false,
+  glitchSlice = 0,
+  negativeFlash = 0,
+  clipMaskTop = 0,
   outlineWidth = 0.0085,
   castShadow = true,
 }: InbarajModel3DProps) {
@@ -53,8 +63,15 @@ export function InbarajModel3D({
   const { clonedScene, disposeAssets } = useMemo(() => {
     const cloned = skeletonClone(gltf.scene) as THREE.Group;
     const gradientTex = createToonGradientTexture();
-    const outlineMat = createInvertedHullOutlineMaterial(outlineWidth);
-    const createdMats: THREE.Material[] = [outlineMat];
+    const outlineMatSmooth = createInvertedHullOutlineMaterial(
+      outlineWidth,
+      true,
+    );
+    const outlineMatFlat = createInvertedHullOutlineMaterial(
+      outlineWidth,
+      false,
+    );
+    const createdMats: THREE.Material[] = [outlineMatSmooth, outlineMatFlat];
     const collectedUniforms: ArcadeToonUniforms[] = [];
     const outlineMeshes: THREE.SkinnedMesh[] = [];
 
@@ -77,7 +94,11 @@ export function InbarajModel3D({
 
         if ((mesh as THREE.SkinnedMesh).isSkinnedMesh && outlineWidth > 0) {
           const skinned = mesh as THREE.SkinnedMesh;
-          const hull = new THREE.SkinnedMesh(skinned.geometry, outlineMat);
+          const hasSmooth = Boolean(skinned.geometry.attributes.color);
+          const hull = new THREE.SkinnedMesh(
+            skinned.geometry,
+            hasSmooth ? outlineMatSmooth : outlineMatFlat,
+          );
           hull.name = `${skinned.name}_Outline`;
           hull.bind(skinned.skeleton, skinned.bindMatrix);
           hull.castShadow = false;
@@ -114,7 +135,10 @@ export function InbarajModel3D({
       if (
         animClip.name === "jump" ||
         animClip.name === "punch_combo" ||
-        animClip.name === "car_roof_gesture"
+        animClip.name === "car_roof_gesture" ||
+        animClip.name === "taunt_toss" ||
+        animClip.name === "stumble" ||
+        animClip.name === "clash_knockout"
       ) {
         action.setLoop(THREE.LoopOnce, 1);
         action.clampWhenFinished = true;
@@ -170,6 +194,9 @@ export function InbarajModel3D({
     const targetBoost = overdriveActive ? 1.0 : 0.0;
     for (const u of uniformsRef.current) {
       u.uOverdriveBoost.value = targetBoost;
+      u.uGlitchSlice.value = glitchSlice;
+      u.uNegativeFlash.value = negativeFlash;
+      u.uClipMaskTop.value = clipMaskTop;
     }
   });
 

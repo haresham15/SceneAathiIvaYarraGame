@@ -334,11 +334,37 @@ export interface BootProgress {
   complete: boolean;
 }
 
+export interface ParallaxLayerSet {
+  scene: string | null;
+  mid: string | null;
+  near: string | null;
+  wipe?: string | null;
+}
+
+export interface CommsExpressionSet {
+  neutral: string | null;
+  alert: string | null;
+  hype: string | null;
+}
+
+export interface SpriteStripSpec {
+  src: string;
+  frames: number;
+  frameWidth: number;
+  frameHeight: number;
+  whiteRimSrc?: string | null;
+}
+
 export interface TierBAssetManifest {
   version: number;
   sprites: Record<string, string | null>;
   comics: Record<string, string | null>;
   audio: Record<string, string | null>;
+  parallax?: Record<string, ParallaxLayerSet | null>;
+  expressions?: Record<string, CommsExpressionSet | null>;
+  spriteStrips?: Record<string, SpriteStripSpec | null>;
+  models?: Record<string, string | null>;
+  tierBImages?: Record<string, string | null>;
 }
 
 export interface HudSnapshot {
